@@ -224,18 +224,29 @@ if (!function_exists('generateIntelligentBurmeseReply')) {
  * @return array ['ok' => bool, 'reply' => string, 'provider' => string, 'model' => string, 'products' => array, 'fallback' => bool]
  */
 if (!function_exists('processAiChatbotQuery')) {
-    function processAiChatbotQuery($pdo, $message, $history = []) {
+    function processAiChatbotQuery($pdo, $message, $history = [], $overrideConfig = null) {
         $message = trim((string)$message);
         if ($message === '') {
             return ['ok' => false, 'reply' => 'မေးခွန်း မတွေ့ရှိပါ။', 'products' => []];
         }
 
-        // 1. Get bot config from database
+        // 1. Get bot config from database (optionally merged with admin test override)
         $cfg = null;
         try {
             $cfgStmt = $pdo->query("SELECT * FROM chatbot_config WHERE id = 1 LIMIT 1");
             $cfg = $cfgStmt->fetch(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {}
+
+        if (is_array($overrideConfig)) {
+            $cfg = is_array($cfg) ? $cfg : [];
+            if (!empty($overrideConfig['provider'])) $cfg['provider'] = trim((string)$overrideConfig['provider']);
+            if (!empty($overrideConfig['apiKey'])) $cfg['apiKey'] = trim((string)$overrideConfig['apiKey']);
+            if (isset($overrideConfig['apiUrl']) && trim((string)$overrideConfig['apiUrl']) !== '') $cfg['apiUrl'] = trim((string)$overrideConfig['apiUrl']);
+            if (!empty($overrideConfig['region'])) $cfg['region'] = trim((string)$overrideConfig['region']);
+            if (!empty($overrideConfig['model'])) $cfg['model'] = trim((string)$overrideConfig['model']);
+            if (isset($overrideConfig['systemPrompt']) && trim((string)$overrideConfig['systemPrompt']) !== '') $cfg['systemPrompt'] = trim((string)$overrideConfig['systemPrompt']);
+            $cfg['enabled'] = 1;
+        }
 
         if (!$cfg || empty($cfg['enabled'])) {
             return [
@@ -249,7 +260,7 @@ if (!function_exists('processAiChatbotQuery')) {
         $provider = $cfg['provider'] ?? 'mock';
         $apiKey = trim($cfg['apiKey'] ?? '');
         $apiUrl = trim($cfg['apiUrl'] ?? '');
-        $model = trim($cfg['model'] ?? 'gemini-1.5-flash');
+        $model = trim($cfg['model'] ?? 'gemini-flash-lite-latest');
         $systemPrompt = trim($cfg['systemPrompt'] ?? '');
         $liveShopContext = buildLiveShopContextForAI($pdo);
 
@@ -292,9 +303,15 @@ if (!function_exists('processAiChatbotQuery')) {
 
         $lastAiError = null;
 
-        // Gemini AI Provider
+        // Gemini AI Provider (supports both AIzaSy... and AQ.... Google AI keys)
         if ($provider === 'gemini' && $apiKey) {
-            $modelsToTry = array_unique([$model, 'gemini-flash-lite-latest', 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-flash-latest']);
+            $modelsToTry = array_values(array_unique(array_filter([
+                $model,
+                'gemini-flash-lite-latest',
+                'gemini-3.1-flash-lite',
+                'gemini-3-flash-preview',
+                'gemini-3.1-flash-lite-preview'
+            ])));
             $geminiContents = [];
             foreach ($cleanHistory as $h) {
                 $geminiContents[] = [
@@ -320,8 +337,11 @@ if (!function_exists('processAiChatbotQuery')) {
 
             foreach ($modelsToTry as $tryModel) {
                 if (empty($tryModel)) continue;
-                $geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent?key={$apiKey}";
-                $res = makeHttpRequest($geminiUrl, 'POST', ['Content-Type' => 'application/json'], $payload, 20);
+                $geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent?key=" . urlencode($apiKey);
+                $res = makeHttpRequest($geminiUrl, 'POST', [
+                    'Content-Type' => 'application/json',
+                    'x-goog-api-key' => $apiKey
+                ], $payload, 14);
                 if ($res['status'] >= 200 && $res['status'] < 300 && $res['body']) {
                     $data = json_decode($res['body'], true);
                     $parts = $data['candidates'][0]['content']['parts'] ?? [];
@@ -333,7 +353,7 @@ if (!function_exists('processAiChatbotQuery')) {
                     }
                     $reply = !empty($replyParts) ? implode('', $replyParts) : null;
                     if ($reply) {
-                        if ($tryModel !== $model) {
+                        if ($tryModel !== $model && !is_array($overrideConfig)) {
                             try {
                                 $upd = $pdo->prepare("UPDATE chatbot_config SET model = ? WHERE id = 1");
                                 $upd->execute([$tryModel]);
@@ -349,9 +369,9 @@ if (!function_exists('processAiChatbotQuery')) {
                         ];
                     }
                 } else {
-                    $errDec = json_decode($res['body'], true);
-                    $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed');
-                    $lastAiError = "Google Gemini API Error (HTTP {$res['status']}): {$errMsg}";
+                    $errDec = json_decode($res['body'] ?? '', true);
+                    $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed or timed out');
+                    $lastAiError = "Google Gemini API Error (HTTP {$res['status']}, {$tryModel}): {$errMsg}";
                 }
             }
         }

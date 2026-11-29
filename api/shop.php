@@ -1275,20 +1275,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cleanHistory[] = ['role' => $hRole, 'text' => mb_substr($hText, 0, 1500)];
         }
 
-        $res = processAiChatbotQuery($pdo, $message, $cleanHistory);
+        $overrideConfig = null;
+        if ($sessionUser && $sessionUser['role'] === 'admin' && is_array($body['overrideConfig'] ?? null)) {
+            $overrideConfig = $body['overrideConfig'];
+        }
+
+        $res = processAiChatbotQuery($pdo, $message, $cleanHistory, $overrideConfig);
         echo json_encode($res, JSON_UNESCAPED_UNICODE);
         exit;
     }
 
 
 
-    // 5.2. FETCH_AI_MODELS (Fetch AI Models dynamically from Provider API - No hardcoded presets)
+    // 5.2. FETCH_AI_MODELS (Fetch AI Models dynamically from Provider API)
     if ($action === 'FETCH_AI_MODELS') {
         $provider = trim($body['provider'] ?? '');
         $apiKey = trim($body['apiKey'] ?? '');
         $apiUrl = trim($body['apiUrl'] ?? '');
         $models = [];
         $apiError = null;
+
+        // If admin left API key blank, reuse saved key from DB
+        if ($apiKey === '' && $sessionUser && $sessionUser['role'] === 'admin') {
+            try {
+                $kStmt = $pdo->query("SELECT apiKey FROM chatbot_config WHERE id = 1 LIMIT 1");
+                $kRow = $kStmt->fetch();
+                if ($kRow && !empty($kRow['apiKey'])) {
+                    $apiKey = trim((string)$kRow['apiKey']);
+                }
+            } catch (\Throwable $e) {}
+        }
 
         if ($provider === 'bedrock') {
             echo json_encode([
@@ -1309,16 +1325,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         try {
-            if ($provider === 'gemini' || (!$provider && strpos($apiKey, 'AIzaSy') === 0)) {
+            $isGeminiKey = (strpos($apiKey, 'AIzaSy') === 0 || strpos($apiKey, 'AQ.') === 0);
+            if ($provider === 'gemini' || (!$provider && $isGeminiKey)) {
                 if (!$apiKey) {
                     echo json_encode(['ok' => false, 'models' => [], 'error' => 'Google Gemini API Key ဖြည့်သွင်းရန် လိုအပ်ပါသည်။'], JSON_UNESCAPED_UNICODE);
                     exit;
                 }
-                $url = $apiUrl ?: "https://generativelanguage.googleapis.com/v1beta/models?key={$apiKey}";
+                $url = $apiUrl ?: "https://generativelanguage.googleapis.com/v1beta/models?key=" . urlencode($apiKey);
                 if (strpos($url, 'key=') === false) {
-                    $url .= (strpos($url, '?') === false ? '?' : '&') . "key={$apiKey}";
+                    $url .= (strpos($url, '?') === false ? '?' : '&') . "key=" . urlencode($apiKey);
                 }
-                $res = makeHttpRequest($url, 'GET', [], null, 15);
+                $res = makeHttpRequest($url, 'GET', ['x-goog-api-key' => $apiKey], null, 15);
                 if ($res['status'] === 200 && $res['body']) {
                     $data = json_decode($res['body'], true);
                     if (isset($data['models']) && is_array($data['models'])) {
@@ -1327,9 +1344,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $name = $m['name'] ?? '';
                             if (in_array('generateContent', $methods) || strpos($name, 'gemini') !== false) {
                                 $cleanName = str_replace('models/', '', $name);
-                                if ($cleanName) $models[] = $cleanName;
+                                if ($cleanName && !preg_match('/(tts|image|nano-banana|embedding|imagen|veo)/i', $cleanName)) {
+                                    $models[] = $cleanName;
+                                }
                             }
                         }
+                        // Prioritize fast reliable text chat models at the top
+                        $preferred = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview'];
+                        usort($models, function($a, $b) use ($preferred) {
+                            $ia = array_search($a, $preferred, true);
+                            $ib = array_search($b, $preferred, true);
+                            $pa = ($ia === false) ? 999 : $ia;
+                            $pb = ($ib === false) ? 999 : $ib;
+                            return $pa <=> $pb;
+                        });
                     }
                 } else {
                     $errDec = json_decode($res['body'], true);
@@ -1745,7 +1773,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $apiUrl = trim($cfg['apiUrl'] ?? '');
         $region = trim($cfg['region'] ?? 'us-east-1');
         $apiKey = trim($cfg['apiKey'] ?? '');
-        $model = trim($cfg['model'] ?? 'gemini-flash-lite-latest');
+        $model = trim($cfg['model'] ?? '');
+        if (!$model && $provider === 'gemini') {
+            $model = 'gemini-flash-lite-latest';
+        } elseif (!$model) {
+            $model = 'gemini-flash-lite-latest';
+        }
         $systemPrompt = trim($cfg['systemPrompt'] ?? '');
         $botName = trim($cfg['botName'] ?? 'ပုံ့ပုံ့ AI အကူအညီ');
         $welcomeMm = trim($cfg['welcomeMessageMm'] ?? 'မင်္ဂလာပါရှင် 👋 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်။');
@@ -1909,6 +1942,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $verifyRes = verifyFacebookPageAccessToken($token);
         echo json_encode($verifyRes, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 27. TEST_CHATBOT_CONNECTION (Verify AI Provider API Key & Model)
+    if ($action === 'TEST_CHATBOT_CONNECTION') {
+        $override = is_array($body['chatbotConfig'] ?? null) ? $body['chatbotConfig'] : [];
+        $res = processAiChatbotQuery($pdo, 'Reply with only the word OK.', [], $override);
+        if (!empty($res['ok']) && empty($res['fallback'])) {
+            echo json_encode([
+                'ok'       => true,
+                'provider' => $res['provider'] ?? 'gemini',
+                'model'    => $res['model'] ?? '',
+                'reply'    => $res['reply'] ?? 'OK'
+            ], JSON_UNESCAPED_UNICODE);
+        } else {
+            echo json_encode([
+                'ok'    => false,
+                'error' => $res['aiError'] ?? 'AI API ချိတ်ဆက်မှု မအောင်မြင်ပါ (API Key နှင့် Provider ကို စစ်ဆေးပါ)'
+            ], JSON_UNESCAPED_UNICODE);
+        }
         exit;
     }
     http_response_code(400);

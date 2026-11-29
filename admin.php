@@ -1253,7 +1253,12 @@ require_once __DIR__ . '/config/db.php';
                                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="fetchModelsIcon"></i>
                                             <span id="btnFetchModelsText">Fetch Models</span>
                                         </button>
+                                        <button type="button" onclick="testAiConnection()" id="btnTestAiKey" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-xl font-bold flex items-center gap-1.5 transition shrink-0">
+                                            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+                                            <span id="btnTestAiKeyText">Test Key</span>
+                                        </button>
                                     </div>
+                                    <div id="aiConnectionTestResult" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
                                     <p class="text-[11px] text-stone-400">Fetch Models ခလုတ်ကို နှိပ်၍ Provider API မှ Live Models များကို ဆွဲယူနိုင်ပါသည် (သို့မဟုတ် မိမိစိတ်ကြိုက် မော်ဒယ်အမည် ရိုက်ထည့်နိုင်ပါသည်)</p>
                                 </div>
                             </div>
@@ -4404,7 +4409,7 @@ Store Information:
             if (key.startsWith('ABSK') && prov !== 'bedrock') {
                 warningEl.innerHTML = `⚠️ <strong>သတိပြုရန်:</strong> ဤ Key သည် <strong>Amazon Bedrock Key</strong> ဖြစ်နေပါသည်။ Provider တွင် <strong>"Amazon Bedrock (AWS Bearer Token)"</strong> ကို ရွေးချယ်ပေးပါရှင်။`;
                 warningEl.classList.remove('hidden');
-            } else if (key.startsWith('AIzaSy') && prov !== 'gemini') {
+            } else if ((key.startsWith('AIzaSy') || key.startsWith('AQ.')) && prov !== 'gemini') {
                 warningEl.innerHTML = `⚠️ <strong>သတိပြုရန်:</strong> ဤ Key သည် <strong>Google Gemini Key</strong> ဖြစ်နေပါသည်။ Provider တွင် <strong>"Google Gemini API"</strong> ကို ရွေးချယ်ပေးပါရှင်။`;
                 warningEl.classList.remove('hidden');
             } else if (key.startsWith('gsk_') && prov !== 'groq') {
@@ -4467,12 +4472,18 @@ Store Information:
                 });
                 const data = await res.json();
                 if (data.ok && data.models && data.models.length > 0) {
+                    const preferredModels = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview'];
+                    let selectedModel = (inp.value && data.models.includes(inp.value))
+                        ? inp.value
+                        : (preferredModels.find(pm => data.models.includes(pm)) || data.models[0]);
+                    inp.value = selectedModel;
+
                     select.innerHTML = '<option value="">-- ရရှိနိုင်သော Models များထဲမှ ရွေးပါ --</option>';
                     data.models.forEach(m => {
                         const opt = document.createElement('option');
                         opt.value = m;
                         opt.innerText = m;
-                        if (m === inp.value) opt.selected = true;
+                        if (m === selectedModel) opt.selected = true;
                         select.appendChild(opt);
                     });
                     select.classList.remove('hidden');
@@ -4725,6 +4736,60 @@ Store Information:
             }
         }
 
+        async function testAiConnection() {
+            const prov = document.getElementById('adminBotProvider').value;
+            const model = document.getElementById('adminBotModel').value.trim();
+            const apiUrl = document.getElementById('adminBotApiUrl').value.trim();
+            const region = document.getElementById('adminBotRegion') ? document.getElementById('adminBotRegion').value : 'us-east-1';
+            const apiKey = document.getElementById('adminBotApiKey').value.trim();
+            const btn = document.getElementById('btnTestAiKey');
+            const btnTxt = document.getElementById('btnTestAiKeyText');
+            const resultBox = document.getElementById('aiConnectionTestResult');
+
+            if (prov === 'mock') {
+                if (resultBox) {
+                    resultBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-200 text-amber-900 block';
+                    resultBox.innerText = 'Built-in Rule Engine သည် API Key မလိုဘဲ အလုပ်လုပ်ပါသည်။';
+                }
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            if (btnTxt) btnTxt.innerText = 'Testing...';
+            if (resultBox) {
+                resultBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 block';
+                resultBox.innerText = '⚡ AI API ချိတ်ဆက်မှု စစ်ဆေးနေပါသည်...';
+            }
+
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'TEST_CHATBOT_CONNECTION',
+                        chatbotConfig: { provider: prov, model, apiUrl, region, apiKey }
+                    })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    if (data.model && document.getElementById('adminBotModel')) {
+                        document.getElementById('adminBotModel').value = data.model;
+                    }
+                    resultBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900 block';
+                    resultBox.innerHTML = `✓ ချိတ်ဆက်မှု အောင်မြင်ပါသည်! 🎉 (Provider: <b>${escapeHtml(data.provider)}</b> | Model: <b>${escapeHtml(data.model)}</b>) — သိမ်းဆည်းရန် အောက်ခြေရှိ Save ခလုတ်ကို နှိပ်ပါ။`;
+                } else {
+                    resultBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                    resultBox.innerText = '✗ ' + (data.error || 'AI API ချိတ်ဆက်မှု မအောင်မြင်ပါ');
+                }
+            } catch (err) {
+                resultBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                resultBox.innerText = '✗ Error: ' + err;
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnTxt) btnTxt.innerText = 'Test Key';
+            }
+        }
+
         async function testAdminChatbot() {
             const queryInp = document.getElementById('adminTestQuery');
             const q = queryInp.value.trim();
@@ -4746,10 +4811,18 @@ Store Information:
             btnText.innerText = 'ဖြေကြားနေသည်...';
 
             try {
+                const overrideConfig = {
+                    provider: document.getElementById('adminBotProvider') ? document.getElementById('adminBotProvider').value : '',
+                    model: document.getElementById('adminBotModel') ? document.getElementById('adminBotModel').value.trim() : '',
+                    apiUrl: document.getElementById('adminBotApiUrl') ? document.getElementById('adminBotApiUrl').value.trim() : '',
+                    region: document.getElementById('adminBotRegion') ? document.getElementById('adminBotRegion').value : '',
+                    apiKey: document.getElementById('adminBotApiKey') ? document.getElementById('adminBotApiKey').value.trim() : '',
+                    systemPrompt: document.getElementById('adminBotSystemPrompt') ? document.getElementById('adminBotSystemPrompt').value.trim() : ''
+                };
                 const res = await fetch('api/shop.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'CHAT_MESSAGE', message: q, includeDebug: true })
+                    body: JSON.stringify({ action: 'CHAT_MESSAGE', message: q, includeDebug: true, overrideConfig })
                 });
                 const data = await res.json();
                 let reply = data.reply;
