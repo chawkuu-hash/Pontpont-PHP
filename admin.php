@@ -1454,6 +1454,37 @@ require_once __DIR__ . '/config/db.php';
                             <div id="fbTokenTestResult" class="hidden mt-2 p-3 rounded-2xl text-xs font-semibold"></div>
                             <span class="text-[11px] text-stone-400 block">Meta Developer > Messenger > Generate Token မှ မိမိ Page ရဲ့ Page Access Token ကို ထည့်ပါ (လမ်းညွှန်ကို connect facebook developer app.md တွင် ကြည့်နိုင်ပါသည်)</span>
                         </div>
+
+                        <!-- Facebook App Secret & Meta App Review URLs -->
+                        <div class="pt-3 border-t border-blue-200/70 space-y-3">
+                            <div>
+                                <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">Facebook App Secret (Data Deletion &amp; Webhook Signature စစ်ရန်)</label>
+                                <div class="relative">
+                                    <input type="password" id="adminFbAppSecret" placeholder="Meta App Dashboard > App Settings > Basic > App Secret ထည့်ပါ" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 pr-10 text-[11px]">
+                                    <button type="button" onclick="toggleInputPasswordVisibility('adminFbAppSecret', 'fbSecretEyeIcon')" class="absolute right-3 top-2.5 text-stone-400 hover:text-stone-700 p-1">
+                                        <i data-lucide="eye" id="fbSecretEyeIcon" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <span class="text-[11px] text-stone-400 block mt-1">Meta App Review အတွက် Data Deletion Callback (<code>signed_request</code>) နှင့် Webhook <code>X-Hub-Signature-256</code> တို့ကို စစ်ဆေးပေးပါမည်။</span>
+                            </div>
+
+                            <div class="grid md:grid-cols-2 gap-3 text-[11px]">
+                                <div>
+                                    <label class="block font-bold mb-1 uppercase tracking-wider text-stone-700">Privacy Policy URL (Meta App Basic)</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="adminFbPrivacyUrl" readonly value="https://pontpontbagshop.com/privacy.php" class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 font-mono text-stone-700">
+                                        <button type="button" onclick="copyAdminInputValue('adminFbPrivacyUrl', 'Privacy Policy URL')" class="px-3 py-2 bg-stone-200 hover:bg-stone-300 rounded-xl font-bold text-stone-700 shrink-0">Copy</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block font-bold mb-1 uppercase tracking-wider text-stone-700">Data Deletion Callback URL (Meta App Basic)</label>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="adminFbDeletionCallbackUrl" readonly value="https://fgk.ije.mybluehost.me/api/data_deletion.php" class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 font-mono text-stone-700">
+                                        <button type="button" onclick="copyAdminInputValue('adminFbDeletionCallbackUrl', 'Data Deletion Callback URL')" class="px-3 py-2 bg-stone-200 hover:bg-stone-300 rounded-xl font-bold text-stone-700 shrink-0">Copy</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Submit Actions -->
@@ -4528,10 +4559,28 @@ Store Information:
             lucide.createIcons();
         }
 
+        async function safeParseJsonResponse(res) {
+            const text = await res.text();
+            const trimmed = text.trim();
+            try {
+                return JSON.parse(trimmed);
+            } catch (parseErr) {
+                const isHtml = /^<!DOCTYPE/i.test(trimmed) || /<html[\s>]/i.test(trimmed);
+                const isCloudflare = /just a moment|cf-mitigated|cf-challenge|cloudflare/i.test(trimmed) || res.status === 403;
+                if (isHtml && isCloudflare) {
+                    throw new Error(`Security/Cloudflare စစ်ဆေးမှုကြောင့် Session သက်တမ်းကုန်သွားပါသည် (HTTP ${res.status})။ စာမျက်နှာကို Reload (F5) လုပ်ပြီး ထပ်စမ်းကြည့်ပါ (သို့မဟုတ် fgk.ije.mybluehost.me/admin.php မှ ဝင်သုံးပါ)။`);
+                }
+                if (isHtml) {
+                    throw new Error(`Server မှ JSON အစား HTML စာမျက်နှာ ပြန်ပေးနေပါသည် (HTTP ${res.status})။ စာမျက်နှာကို Reload လုပ်ပြီး ထပ်စမ်းကြည့်ပါ။`);
+                }
+                throw new Error(`HTTP ${res.status}: ${trimmed.slice(0, 140) || 'Empty response'}`);
+            }
+        }
+
         async function fetchAvailableModels() {
             const prov = document.getElementById('adminBotProvider').value;
             const apiKey = document.getElementById('adminBotApiKey').value.trim();
-            const apiUrl = document.getElementById('adminBotApiUrl').value.trim();
+            const apiUrl = prov === 'custom' ? document.getElementById('adminBotApiUrl').value.trim() : '';
             const btnText = document.getElementById('btnFetchModelsText');
             const badge = document.getElementById('modelStatusBadge');
             const select = document.getElementById('adminBotModelSelect');
@@ -4561,7 +4610,7 @@ Store Information:
                         apiUrl: apiUrl
                     })
                 });
-                const data = await res.json();
+                const data = await safeParseJsonResponse(res);
                 if (data.ok && data.models && data.models.length > 0) {
                     const preferredModels = ['gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview'];
                     let selectedModel = (inp.value && data.models.includes(inp.value))
@@ -4590,7 +4639,7 @@ Store Information:
             } catch (err) {
                 select.classList.add('hidden');
                 inp.classList.remove('hidden');
-                badge.innerText = '⚠️ API ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + err;
+                badge.innerText = '⚠️ API ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + (err?.message || err);
                 badge.className = 'text-[11px] text-red-600 font-bold';
             } finally {
                 btnText.innerText = 'Fetch Models';
@@ -4680,6 +4729,11 @@ Store Information:
                 fbVerifyEl.value = sets.facebook_verify_token || 'pontpont_fb_verify_2026';
             }
 
+            const fbSecretEl = document.getElementById('adminFbAppSecret');
+            if (fbSecretEl) {
+                fbSecretEl.value = sets.facebook_app_secret || '';
+            }
+
             const webhookEl = document.getElementById('adminFbWebhookUrl');
             if (webhookEl) {
                 webhookEl.value = 'https://fgk.ije.mybluehost.me/api/webhook_facebook.php';
@@ -4690,7 +4744,7 @@ Store Information:
             e.preventDefault();
             const provider = document.getElementById('adminBotProvider').value;
             const model = document.getElementById('adminBotModel').value.trim();
-            const apiUrl = document.getElementById('adminBotApiUrl').value.trim();
+            const apiUrl = provider === 'custom' ? document.getElementById('adminBotApiUrl').value.trim() : '';
             const region = document.getElementById('adminBotRegion') ? document.getElementById('adminBotRegion').value : 'us-east-1';
             const apiKey = document.getElementById('adminBotApiKey').value.trim();
             const botName = document.getElementById('adminBotName').value.trim();
@@ -4721,14 +4775,15 @@ Store Information:
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                const data = await res.json();
+                const data = await safeParseJsonResponse(res);
 
                 // Save Facebook Messenger settings
                 const fbEnabled = document.getElementById('adminFbEnabled')?.checked ? '1' : '0';
                 const fbToken = document.getElementById('adminFbToken')?.value.trim() || '';
                 const fbVerifyToken = document.getElementById('adminFbVerifyToken')?.value.trim() || 'pontpont_fb_verify_2026';
+                const fbAppSecret = document.getElementById('adminFbAppSecret')?.value.trim() || '';
 
-                await fetch('api/shop.php', {
+                const fbRes = await fetch('api/shop.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -4736,46 +4791,56 @@ Store Information:
                         settings: {
                             facebook_messenger_enabled: fbEnabled,
                             facebook_page_access_token: fbToken,
-                            facebook_verify_token: fbVerifyToken
+                            facebook_verify_token: fbVerifyToken,
+                            facebook_app_secret: fbAppSecret
                         }
                     })
                 });
+                const fbData = await safeParseJsonResponse(fbRes);
 
-                if (data.ok) {
+                if (data.ok && fbData.ok !== false) {
                     alert('AI Chatbot နှင့် Facebook Messenger ဆက်တင်များ အားလုံး အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ! ✅');
                     loadData();
                 } else {
-                    alert('Error: ' + (data.error || 'Failed to update chatbot config'));
+                    alert('Error: ' + (data.error || fbData.error || 'Failed to update chatbot config'));
                 }
             } catch (err) {
-                alert('Chatbot ဆက်တင် သိမ်းဆည်းမှု မအောင်မြင်ပါ: ' + err);
+                alert('Chatbot ဆက်တင် သိမ်းဆည်းမှု မအောင်မြင်ပါ: ' + (err?.message || err));
             }
         }
 
-        function toggleFbTokenVisibility() {
-            const tokenInput = document.getElementById('adminFbToken');
-            const eyeIcon = document.getElementById('fbTokenEyeIcon');
-            if (!tokenInput) return;
-            if (tokenInput.type === 'password') {
-                tokenInput.type = 'text';
-                eyeIcon.setAttribute('data-lucide', 'eye-off');
+        function toggleInputPasswordVisibility(inputId, iconId) {
+            const targetInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(iconId);
+            if (!targetInput) return;
+            if (targetInput.type === 'password') {
+                targetInput.type = 'text';
+                if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye-off');
             } else {
-                tokenInput.type = 'password';
-                eyeIcon.setAttribute('data-lucide', 'eye');
+                targetInput.type = 'password';
+                if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
             }
             if (window.lucide) lucide.createIcons();
         }
 
-        function copyFbWebhookUrl() {
-            const urlInput = document.getElementById('adminFbWebhookUrl');
-            if (!urlInput) return;
-            navigator.clipboard.writeText(urlInput.value).then(() => {
-                alert('Facebook Webhook Callback URL ကို Clipboard သို့ ကူးယူပြီးပါပြီ! 📋\n\n' + urlInput.value);
+        function toggleFbTokenVisibility() {
+            toggleInputPasswordVisibility('adminFbToken', 'fbTokenEyeIcon');
+        }
+
+        function copyAdminInputValue(inputId, label) {
+            const targetInput = document.getElementById(inputId);
+            if (!targetInput) return;
+            navigator.clipboard.writeText(targetInput.value).then(() => {
+                alert(label + ' ကို Clipboard သို့ ကူးယူပြီးပါပြီ! 📋\n\n' + targetInput.value);
             }).catch(() => {
-                urlInput.select();
+                targetInput.select();
                 document.execCommand('copy');
-                alert('Facebook Webhook Callback URL ကို ကူးယူပြီးပါပြီ!');
+                alert(label + ' ကို ကူးယူပြီးပါပြီ!');
             });
+        }
+
+        function copyFbWebhookUrl() {
+            copyAdminInputValue('adminFbWebhookUrl', 'Facebook Webhook Callback URL');
         }
 
         async function testFacebookTokenConnection() {
@@ -4803,13 +4868,7 @@ Store Information:
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'TEST_FACEBOOK_CONNECTION', token })
                 });
-                const text = await res.text();
-                let data = {};
-                try {
-                    data = JSON.parse(text);
-                } catch (pe) {
-                    throw new Error(`Server status ${res.status}: ${text.slice(0, 150) || 'Empty response'}`);
-                }
+                const data = await safeParseJsonResponse(res);
 
                 if (data.ok && data.page) {
                     resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900 block';
@@ -4830,7 +4889,7 @@ Store Information:
         async function testAiConnection() {
             const prov = document.getElementById('adminBotProvider').value;
             const model = document.getElementById('adminBotModel').value.trim();
-            const apiUrl = document.getElementById('adminBotApiUrl').value.trim();
+            const apiUrl = prov === 'custom' ? document.getElementById('adminBotApiUrl').value.trim() : '';
             const region = document.getElementById('adminBotRegion') ? document.getElementById('adminBotRegion').value : 'us-east-1';
             const apiKey = document.getElementById('adminBotApiKey').value.trim();
             const btn = document.getElementById('btnTestAiKey');
@@ -4861,7 +4920,7 @@ Store Information:
                         chatbotConfig: { provider: prov, model, apiUrl, region, apiKey }
                     })
                 });
-                const data = await res.json();
+                const data = await safeParseJsonResponse(res);
                 if (data.ok) {
                     if (data.model && document.getElementById('adminBotModel')) {
                         document.getElementById('adminBotModel').value = data.model;
@@ -4874,7 +4933,7 @@ Store Information:
                 }
             } catch (err) {
                 resultBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
-                resultBox.innerText = '✗ Error: ' + err;
+                resultBox.innerText = '✗ Error: ' + (err?.message || err);
             } finally {
                 if (btn) btn.disabled = false;
                 if (btnTxt) btnTxt.innerText = 'Test Key';
@@ -4902,10 +4961,11 @@ Store Information:
             btnText.innerText = 'ဖြေကြားနေသည်...';
 
             try {
+                const prov = document.getElementById('adminBotProvider') ? document.getElementById('adminBotProvider').value : '';
                 const overrideConfig = {
-                    provider: document.getElementById('adminBotProvider') ? document.getElementById('adminBotProvider').value : '',
+                    provider: prov,
                     model: document.getElementById('adminBotModel') ? document.getElementById('adminBotModel').value.trim() : '',
-                    apiUrl: document.getElementById('adminBotApiUrl') ? document.getElementById('adminBotApiUrl').value.trim() : '',
+                    apiUrl: (prov === 'custom' && document.getElementById('adminBotApiUrl')) ? document.getElementById('adminBotApiUrl').value.trim() : '',
                     region: document.getElementById('adminBotRegion') ? document.getElementById('adminBotRegion').value : '',
                     apiKey: document.getElementById('adminBotApiKey') ? document.getElementById('adminBotApiKey').value.trim() : '',
                     systemPrompt: document.getElementById('adminBotSystemPrompt') ? document.getElementById('adminBotSystemPrompt').value.trim() : ''
@@ -4915,7 +4975,7 @@ Store Information:
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'CHAT_MESSAGE', message: q, includeDebug: true, overrideConfig })
                 });
-                const data = await res.json();
+                const data = await safeParseJsonResponse(res);
                 let reply = data.reply;
                 let badge = '';
                 if (data.model) {
@@ -4942,7 +5002,7 @@ Store Information:
             } catch (err) {
                 const errMsg = document.createElement('div');
                 errMsg.className = 'text-red-400 text-xs';
-                errMsg.innerText = '⚠️ ချိတ်ဆက်မှု အမှားဖြစ်ပေါ်ပါသည်: ' + err;
+                errMsg.innerText = '⚠️ ချိတ်ဆက်မှု အမှားဖြစ်ပေါ်ပါသည်: ' + (err?.message || err);
                 output.appendChild(errMsg);
             } finally {
                 btn.disabled = false;

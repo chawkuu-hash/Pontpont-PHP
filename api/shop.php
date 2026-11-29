@@ -1376,15 +1376,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         try {
             $isGeminiKey = (strpos($apiKey, 'AIzaSy') === 0 || strpos($apiKey, 'AQ.') === 0);
+            $effectiveApiUrl = ($provider === 'custom') ? $apiUrl : '';
             if ($provider === 'gemini' || (!$provider && $isGeminiKey)) {
                 if (!$apiKey) {
                     echo json_encode(['ok' => false, 'models' => [], 'error' => 'Google Gemini API Key ဖြည့်သွင်းရန် လိုအပ်ပါသည်။'], JSON_UNESCAPED_UNICODE);
                     exit;
                 }
-                $url = $apiUrl ?: "https://generativelanguage.googleapis.com/v1beta/models?key=" . urlencode($apiKey);
-                if (strpos($url, 'key=') === false) {
-                    $url .= (strpos($url, '?') === false ? '?' : '&') . "key=" . urlencode($apiKey);
-                }
+                $url = "https://generativelanguage.googleapis.com/v1beta/models?key=" . urlencode($apiKey);
                 $res = makeHttpRequest($url, 'GET', ['x-goog-api-key' => $apiKey], null, 15);
                 if ($res['status'] === 200 && $res['body']) {
                     $data = json_decode($res['body'], true);
@@ -1408,13 +1406,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $pb = ($ib === false) ? 999 : $ib;
                             return $pa <=> $pb;
                         });
+                    } elseif (!empty($res['body'])) {
+                        $snippet = mb_substr(trim(strip_tags($res['body'])), 0, 160);
+                        $apiError = "Gemini API မှ JSON မဟုတ်သော တုံ့ပြန်မှု ရရှိပါသည်: {$snippet}";
                     }
                 } else {
                     $errDec = json_decode($res['body'], true);
-                    $apiError = $errDec['error']['message'] ?? ("HTTP " . $res['status'] . ": " . ($res['body'] ?: 'Google Gemini API မှ Models ဆွဲယူ၍ မရရှိပါ'));
+                    $fallbackBody = mb_substr(trim(strip_tags((string)($res['body'] ?? ''))), 0, 160);
+                    $apiError = $errDec['error']['message'] ?? ("HTTP " . $res['status'] . ": " . ($fallbackBody ?: 'Google Gemini API မှ Models ဆွဲယူ၍ မရရှိပါ'));
                 }
             } else {
-                $url = $apiUrl;
+                $url = $effectiveApiUrl;
                 if (!$url) {
                     $url = ($provider === 'groq') ? 'https://api.groq.com/openai/v1/models' : 'https://api.openai.com/v1/models';
                 } else {
@@ -1438,10 +1440,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             if (!empty($m['id'])) $models[] = $m['id'];
                             elseif (!empty($m['name'])) $models[] = $m['name'];
                         }
+                    } elseif (!empty($res['body'])) {
+                        $snippet = mb_substr(trim(strip_tags($res['body'])), 0, 160);
+                        $apiError = "Provider API မှ JSON မဟုတ်သော တုံ့ပြန်မှု ရရှိပါသည်: {$snippet}";
                     }
                 } else {
                     $errDec = json_decode($res['body'], true);
-                    $apiError = $errDec['error']['message'] ?? ("HTTP " . $res['status'] . ": " . ($res['body'] ?: 'API မှ Models ဆွဲယူ၍ မရရှိပါ'));
+                    $fallbackBody = mb_substr(trim(strip_tags((string)($res['body'] ?? ''))), 0, 160);
+                    $apiError = $errDec['error']['message'] ?? ("HTTP " . $res['status'] . ": " . ($fallbackBody ?: 'API မှ Models ဆွဲယူ၍ မရရှိပါ'));
                 }
             }
         } catch (Exception $e) {
@@ -1821,7 +1827,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'UPDATE_CHATBOT_CONFIG') {
         $cfg = $body['chatbotConfig'] ?? [];
         $provider = in_array($cfg['provider'] ?? '', ['mock', 'gemini', 'openai', 'groq', 'bedrock', 'custom']) ? $cfg['provider'] : 'mock';
-        $apiUrl = trim($cfg['apiUrl'] ?? '');
+        $apiUrl = ($provider === 'custom') ? trim($cfg['apiUrl'] ?? '') : '';
         $region = trim($cfg['region'] ?? 'us-east-1');
         $apiKey = trim($cfg['apiKey'] ?? '');
         $model = trim($cfg['model'] ?? '');
@@ -1999,6 +2005,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 27. TEST_CHATBOT_CONNECTION (Verify AI Provider API Key & Model)
     if ($action === 'TEST_CHATBOT_CONNECTION') {
         $override = is_array($body['chatbotConfig'] ?? null) ? $body['chatbotConfig'] : [];
+        if (($override['provider'] ?? '') !== 'custom') {
+            $override['apiUrl'] = '';
+        }
         $res = processAiChatbotQuery($pdo, 'Reply with only the word OK.', [], $override);
         if (!empty($res['ok']) && empty($res['fallback'])) {
             echo json_encode([
