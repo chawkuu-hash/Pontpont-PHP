@@ -1516,7 +1516,7 @@ require_once __DIR__ . '/config/db.php';
                     <div>
                         <h2 class="text-xl md:text-2xl font-black text-stone-900" id="invShopName">ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး)</h2>
                         <p class="text-xs text-stone-500 font-medium">Pont Pont Handbag Shop & Fashion Store</p>
-                        <p class="text-xs text-stone-600 mt-1">၇၃ လမ်း၊ ၃၆ လမ်းနှင့် ၃၇ လမ်းကြား၊ မန္တလေးမြို့။</p>
+                        <p class="text-xs text-stone-600 mt-1">ပင်မဆိုင်: ၆၅ လမ်း၊ ၁၀၇ လမ်းနှင့် ၁၀၈ လမ်းကြား၊ မန္တလေးမြို့။</p>
                         <p class="text-xs text-stone-600">ဖုန်း: <span id="invShopPhones" class="font-bold">09-963000502, 09-750072752</span></p>
                     </div>
                     <div class="text-right">
@@ -3179,7 +3179,8 @@ require_once __DIR__ . '/config/db.php';
 
             const settings = shopData.settings || {};
             document.getElementById('invShopName').innerText = settings.shop_name_mm || 'ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး)';
-            const phones = [settings.phone_1 || '09-963000502', settings.phone_2 || '09-750072752'].filter(Boolean).join(', ');
+            const parsedPhones = safeParseJsonArray(settings.contact_phones, []).map(p => p.number).filter(Boolean);
+            const phones = (parsedPhones.length > 0 ? parsedPhones : [settings.phone_1 || '09-963000502', settings.phone_2 || '09-750072752'].filter(Boolean)).join(', ');
             document.getElementById('invShopPhones').innerText = phones;
 
             document.getElementById('invOrderId').innerText = `#${o.id}`;
