@@ -326,6 +326,8 @@ function buildScopedResponse($pdo, $sessionUser) {
             UPDATE products
             SET isPromotion = 0,
                 promotionEndDate = NULL,
+                price = CASE WHEN originalPrice IS NOT NULL AND originalPrice > price THEN originalPrice ELSE price END,
+                originalPrice = NULL,
                 badge = CASE WHEN LOWER(COALESCE(badge, '')) IN ('promotion', 'promo', 'sale') THEN NULL ELSE badge END
             WHERE isPromotion = 1
               AND promotionEndDate IS NOT NULL
@@ -1498,7 +1500,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $category = trim($p['category'] ?? 'Tote');
         $categoryMm = trim($p['categoryMm'] ?? 'လက်ဆွဲအိတ်');
         $price = max(0, (int)($p['price'] ?? 0));
-        $originalPrice = !empty($p['originalPrice']) ? (int)$p['originalPrice'] : null;
+        $rawOriginal = !empty($p['originalPrice']) ? (int)$p['originalPrice'] : null;
+        $originalPrice = ($rawOriginal !== null && $rawOriginal > $price) ? $rawOriginal : null;
         $wholesalePrice = !empty($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : null;
         $image = !empty($p['image']) ? trim($p['image']) : 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80';
         $colorsJson = is_array($p['colors'] ?? null) ? json_encode($p['colors'], JSON_UNESCAPED_UNICODE) : (string)($p['colorsJson'] ?? '[]');
@@ -1539,7 +1542,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $category = trim($p['category'] ?? '');
             $categoryMm = trim($p['categoryMm'] ?? '');
             $price = max(0, (int)($p['price'] ?? 0));
-            $originalPrice = !empty($p['originalPrice']) ? (int)$p['originalPrice'] : null;
+            $rawOriginal = !empty($p['originalPrice']) ? (int)$p['originalPrice'] : null;
+            $originalPrice = ($rawOriginal !== null && $rawOriginal > $price) ? $rawOriginal : null;
             $wholesalePrice = !empty($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : null;
             $image = !empty($p['image']) ? trim($p['image']) : '';
             $colorsJson = is_array($p['colors'] ?? null) ? json_encode($p['colors'], JSON_UNESCAPED_UNICODE) : (string)($p['colorsJson'] ?? '[]');

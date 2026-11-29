@@ -683,6 +683,11 @@ require_once __DIR__ . '/config/db.php';
                                 <input type="checkbox" id="pFormIsPromotion" onchange="togglePromotionDatePicker()" class="w-4 h-4 accent-amber-600 rounded">
                                 <span class="font-bold text-amber-900">🔥 Promotion Item စာမျက်နှာတွင် ပြသမည် (Featured Promotion)</span>
                             </label>
+                            <div id="pFormPromotionPriceBox" class="hidden flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-xl">
+                                <label for="pFormPromoPrice" class="font-bold text-amber-900 whitespace-nowrap">🏷️ Promotion ဈေး (MMK):</label>
+                                <input type="number" id="pFormPromoPrice" min="1" placeholder="ဥပမာ - 35000" class="w-36 px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-stone-800">
+                                <span class="text-[10px] text-amber-700 font-medium">(မူလဈေးထက် လျှော့ဈေးထည့်ရန်)</span>
+                            </div>
                             <div id="pFormPromotionDateBox" class="hidden flex items-center gap-2 bg-rose-50/80 border border-rose-200 px-3 py-1.5 rounded-xl">
                                 <label for="pFormPromotionEndDate" class="font-bold text-rose-900 whitespace-nowrap">📅 ကုန်ဆုံးမည့်ရက်:</label>
                                 <input type="date" id="pFormPromotionEndDate" class="px-2.5 py-1 rounded-lg border border-rose-300 bg-white text-xs font-semibold text-stone-800">
@@ -2460,10 +2465,13 @@ require_once __DIR__ . '/config/db.php';
         function togglePromotionDatePicker() {
             const cb = document.getElementById('pFormIsPromotion');
             const box = document.getElementById('pFormPromotionDateBox');
+            const priceBox = document.getElementById('pFormPromotionPriceBox');
             const dateInput = document.getElementById('pFormPromotionEndDate');
-            if (!cb || !box) return;
+            const promoPriceInput = document.getElementById('pFormPromoPrice');
+            if (!cb) return;
             if (cb.checked) {
-                box.classList.remove('hidden');
+                if (box) box.classList.remove('hidden');
+                if (priceBox) priceBox.classList.remove('hidden');
                 if (dateInput && !dateInput.min) {
                     const now = new Date();
                     const y = now.getFullYear();
@@ -2472,8 +2480,10 @@ require_once __DIR__ . '/config/db.php';
                     dateInput.min = `${y}-${m}-${d}`;
                 }
             } else {
-                box.classList.add('hidden');
+                if (box) box.classList.add('hidden');
+                if (priceBox) priceBox.classList.add('hidden');
                 if (dateInput) dateInput.value = '';
+                if (promoPriceInput) promoPriceInput.value = '';
             }
         }
 
@@ -2486,6 +2496,7 @@ require_once __DIR__ . '/config/db.php';
             document.getElementById('pFormPrice').value = '';
             document.getElementById('pFormOutOfStock').checked = false;
             document.getElementById('pFormIsPromotion').checked = false;
+            if (document.getElementById('pFormPromoPrice')) document.getElementById('pFormPromoPrice').value = '';
             document.getElementById('pFormPromotionEndDate').value = '';
             togglePromotionDatePicker();
             document.getElementById('pFormBadge').value = '';
@@ -2504,15 +2515,19 @@ require_once __DIR__ . '/config/db.php';
         function editProduct(productId) {
             const p = (shopData.products || []).find(item => item.id === productId);
             if (!p) return;
+            const hasPromoDiscount = p.originalPrice && Number(p.originalPrice) > Number(p.price);
             populateProductCategoryDropdown(p.category);
             populateProductBadgeDropdown(p.badge || '');
             document.getElementById('pFormId').value = p.id;
             document.getElementById('pFormNameEn').value = p.nameEn;
             document.getElementById('pFormNameMm').value = p.nameMm;
             document.getElementById('pFormCategory').value = p.category;
-            document.getElementById('pFormPrice').value = p.price;
+            document.getElementById('pFormPrice').value = hasPromoDiscount ? p.originalPrice : p.price;
             document.getElementById('pFormOutOfStock').checked = Boolean(p.outOfStock);
-            document.getElementById('pFormIsPromotion').checked = Boolean(p.isPromotion);
+            document.getElementById('pFormIsPromotion').checked = Boolean(p.isPromotion || hasPromoDiscount);
+            if (document.getElementById('pFormPromoPrice')) {
+                document.getElementById('pFormPromoPrice').value = hasPromoDiscount ? p.price : '';
+            }
             document.getElementById('pFormPromotionEndDate').value = p.promotionEndDate || '';
             togglePromotionDatePicker();
             document.getElementById('pFormBadge').value = p.badge || '';
@@ -2532,6 +2547,24 @@ require_once __DIR__ . '/config/db.php';
             const categoryMm = catObj ? (catObj.labelMm || catObj.labelEn) : 'အိတ်';
             const isPromoChecked = document.getElementById('pFormIsPromotion').checked;
             const promoEndVal = document.getElementById('pFormPromotionEndDate') ? document.getElementById('pFormPromotionEndDate').value : '';
+            const regularPrice = parseInt(document.getElementById('pFormPrice').value, 10) || 0;
+            const rawPromoPrice = document.getElementById('pFormPromoPrice') ? document.getElementById('pFormPromoPrice').value.trim() : '';
+            const promoPriceVal = rawPromoPrice !== '' ? parseInt(rawPromoPrice, 10) : null;
+
+            if (isPromoChecked && promoPriceVal !== null) {
+                if (isNaN(promoPriceVal) || promoPriceVal <= 0) {
+                    alert('Promotion ဈေးနှုန်းသည် 0 ထက် ကြီးရပါမည်။');
+                    return;
+                }
+                if (regularPrice > 0 && promoPriceVal >= regularPrice) {
+                    alert(`Promotion ဈေးနှုန်းသည် မူလဈေးနှုန်း (${regularPrice.toLocaleString()} Ks) ထက် နည်းရပါမည်။`);
+                    return;
+                }
+            }
+
+            const hasValidPromoPrice = isPromoChecked && promoPriceVal !== null && promoPriceVal > 0 && (regularPrice <= 0 || promoPriceVal < regularPrice);
+            const finalPrice = hasValidPromoPrice ? promoPriceVal : regularPrice;
+            const finalOriginalPrice = (hasValidPromoPrice && regularPrice > 0) ? regularPrice : null;
 
             const product = {
                 id: id || ('pp-bag-' + Date.now()),
@@ -2539,9 +2572,9 @@ require_once __DIR__ . '/config/db.php';
                 nameMm: document.getElementById('pFormNameMm').value.trim(),
                 category: selectedCat,
                 categoryMm: categoryMm,
-                price: parseInt(document.getElementById('pFormPrice').value),
+                price: finalPrice,
                 wholesalePrice: null,
-                originalPrice: null,
+                originalPrice: finalOriginalPrice,
                 outOfStock: document.getElementById('pFormOutOfStock').checked,
                 isPromotion: isPromoChecked,
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
@@ -2753,7 +2786,7 @@ require_once __DIR__ . '/config/db.php';
                                 <span class="text-stone-400">Category:</span>
                                 <span class="bg-stone-100 text-stone-800 px-2 py-0.5 rounded text-[10px] font-bold">${escapeHtml(p.category)}</span>
                             </span>
-                            <span>ဈေးနှုန်း: <strong class="text-amber-700">${p.price.toLocaleString()} Ks</strong></span>
+                            <span>ဈေးနှုန်း: <strong class="text-amber-700">${p.price.toLocaleString()} Ks</strong>${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="text-stone-400 line-through text-[11px]">${p.originalPrice.toLocaleString()} Ks</span>` : ''}</span>
                             ${p.salesCount > 0 ? `<span>ရောင်းရ: <strong class="text-stone-900">${p.salesCount} လုံး</strong></span>` : ''}
                             ${p.outOfStock
                                 ? `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[10px] font-black">Out of Stock (ပစ္စည်းပြတ်)</span>`

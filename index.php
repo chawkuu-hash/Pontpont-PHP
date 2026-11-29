@@ -465,7 +465,11 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
             <div class="mt-12 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
                 <p>© 2026 Pont Pont Handbag Shop (မန္တလေး). All rights reserved.</p>
-                <p>Designed for Bluehost Web Hosting & Mobile Flutter App Interoperability</p>
+                <div class="flex flex-wrap items-center gap-4">
+                    <a href="privacy.php" class="text-stone-400 hover:text-amber-300 transition">Privacy Policy</a>
+                    <a href="data-deletion.php" class="text-stone-400 hover:text-amber-300 transition">User Data Deletion</a>
+                    <span>Designed for Bluehost Web Hosting &amp; Mobile Flutter App</span>
+                </div>
             </div>
         </div>
     </footer>
@@ -999,6 +1003,10 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                                     <input type="checkbox" id="pFormIsPromotion" onchange="toggleInlinePromoDatePicker()" class="w-4 h-4 accent-amber-600 rounded">
                                     <span>🔥 Promotion Item စာမျက်နှာတွင် ပြသမည်</span>
                                 </label>
+                                <div id="pFormPromotionPriceBox" class="hidden flex items-center gap-1.5 bg-amber-50 border border-amber-300 px-2.5 py-1 rounded-xl text-xs">
+                                    <label for="pFormPromoPrice" class="font-bold text-amber-900">Promotion ဈေး:</label>
+                                    <input type="number" id="pFormPromoPrice" min="1" placeholder="ဥပမာ - 35000" class="w-28 px-2 py-0.5 rounded-lg border border-amber-300 bg-white text-xs font-bold">
+                                </div>
                                 <div id="pFormPromotionDateBox" class="hidden flex items-center gap-1.5 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-xl text-xs">
                                     <label for="pFormPromotionEndDate" class="font-bold text-rose-900">ကုန်ဆုံးရက်:</label>
                                     <input type="date" id="pFormPromotionEndDate" class="px-2 py-0.5 rounded-lg border border-rose-300 bg-white text-xs">
@@ -1855,6 +1863,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 grid.appendChild(buildCompactShowcaseCard(p, {
                     tagText: `#${idx + 1}`,
                     tagClass: 'bg-amber-500 text-stone-950',
+                    showOriginal: true,
                     extraPill: p.salesCount > 0 ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">${p.salesCount} ခု</span>` : ''
                 }));
             });
@@ -3161,7 +3170,7 @@ Store Information:
                     <img src="${escapeHtml(p.image)}" class="w-12 h-12 rounded-xl object-cover border border-stone-200">
                     <div class="flex-1 min-w-0">
                         <h5 class="font-bold text-stone-900 truncate">${escapeHtml(p.nameEn)}</h5>
-                        <p class="text-stone-500">${escapeHtml(p.category)} • ဈေးနှုန်း: ${p.price.toLocaleString()} Ks • ${p.outOfStock ? '<span class="text-red-600 font-bold">Out of Stock</span>' : '<span class="text-emerald-700 font-bold">In Stock</span>'}</p>
+                        <p class="text-stone-500">${escapeHtml(p.category)} • ဈေးနှုန်း: ${p.price.toLocaleString()} Ks${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="line-through text-stone-400">${p.originalPrice.toLocaleString()} Ks</span>` : ''} • ${p.outOfStock ? '<span class="text-red-600 font-bold">Out of Stock</span>' : '<span class="text-emerald-700 font-bold">In Stock</span>'}</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="editProduct('${escapeHtml(p.id)}')" class="px-3 py-1 bg-white border border-stone-300 rounded-lg font-bold hover:bg-stone-100">Edit</button>
@@ -3175,13 +3184,18 @@ Store Information:
         function toggleInlinePromoDatePicker() {
             const cb = document.getElementById('pFormIsPromotion');
             const box = document.getElementById('pFormPromotionDateBox');
+            const priceBox = document.getElementById('pFormPromotionPriceBox');
             const inp = document.getElementById('pFormPromotionEndDate');
-            if (!cb || !box) return;
+            const promoPriceInp = document.getElementById('pFormPromoPrice');
+            if (!cb) return;
             if (cb.checked) {
-                box.classList.remove('hidden');
+                if (box) box.classList.remove('hidden');
+                if (priceBox) priceBox.classList.remove('hidden');
             } else {
-                box.classList.add('hidden');
+                if (box) box.classList.add('hidden');
+                if (priceBox) priceBox.classList.add('hidden');
                 if (inp) inp.value = '';
+                if (promoPriceInp) promoPriceInp.value = '';
             }
         }
 
@@ -3193,6 +3207,7 @@ Store Information:
             document.getElementById('pFormPrice').value = '';
             document.getElementById('pFormOutOfStock').checked = false;
             document.getElementById('pFormIsPromotion').checked = false;
+            if (document.getElementById('pFormPromoPrice')) document.getElementById('pFormPromoPrice').value = '';
             if (document.getElementById('pFormPromotionEndDate')) document.getElementById('pFormPromotionEndDate').value = '';
             toggleInlinePromoDatePicker();
             document.getElementById('pFormImage').value = '';
@@ -3215,14 +3230,18 @@ Store Information:
         function editProduct(productId) {
             const p = shopData.products.find(item => item.id === productId);
             if (!p) return;
+            const hasPromoDiscount = p.originalPrice && Number(p.originalPrice) > Number(p.price);
             populateInlineBadgeSelect(p.badge || '');
             document.getElementById('pFormId').value = p.id;
             document.getElementById('pFormNameEn').value = p.nameEn;
             document.getElementById('pFormNameMm').value = p.nameMm;
             document.getElementById('pFormCategory').value = p.category;
-            document.getElementById('pFormPrice').value = p.price;
+            document.getElementById('pFormPrice').value = hasPromoDiscount ? p.originalPrice : p.price;
             document.getElementById('pFormOutOfStock').checked = Boolean(p.outOfStock);
-            document.getElementById('pFormIsPromotion').checked = Boolean(p.isPromotion);
+            document.getElementById('pFormIsPromotion').checked = Boolean(p.isPromotion || hasPromoDiscount);
+            if (document.getElementById('pFormPromoPrice')) {
+                document.getElementById('pFormPromoPrice').value = hasPromoDiscount ? p.price : '';
+            }
             if (document.getElementById('pFormPromotionEndDate')) document.getElementById('pFormPromotionEndDate').value = p.promotionEndDate || '';
             toggleInlinePromoDatePicker();
             document.getElementById('pFormBadge').value = p.badge || '';
@@ -3237,15 +3256,34 @@ Store Information:
             const id = document.getElementById('pFormId').value;
             const isPromoChecked = document.getElementById('pFormIsPromotion').checked;
             const promoEndVal = document.getElementById('pFormPromotionEndDate') ? document.getElementById('pFormPromotionEndDate').value : '';
+            const regularPrice = parseInt(document.getElementById('pFormPrice').value, 10) || 0;
+            const rawPromoPrice = document.getElementById('pFormPromoPrice') ? document.getElementById('pFormPromoPrice').value.trim() : '';
+            const promoPriceVal = rawPromoPrice !== '' ? parseInt(rawPromoPrice, 10) : null;
+
+            if (isPromoChecked && promoPriceVal !== null) {
+                if (isNaN(promoPriceVal) || promoPriceVal <= 0) {
+                    alert('Promotion ဈေးနှုန်းသည် 0 ထက် ကြီးရပါမည်။');
+                    return;
+                }
+                if (regularPrice > 0 && promoPriceVal >= regularPrice) {
+                    alert(`Promotion ဈေးနှုန်းသည် မူလဈေးနှုန်း (${regularPrice.toLocaleString()} Ks) ထက် နည်းရပါမည်။`);
+                    return;
+                }
+            }
+
+            const hasValidPromoPrice = isPromoChecked && promoPriceVal !== null && promoPriceVal > 0 && (regularPrice <= 0 || promoPriceVal < regularPrice);
+            const finalPrice = hasValidPromoPrice ? promoPriceVal : regularPrice;
+            const finalOriginalPrice = (hasValidPromoPrice && regularPrice > 0) ? regularPrice : null;
+
             const product = {
                 id: id || ('pp-bag-' + Date.now()),
                 nameEn: document.getElementById('pFormNameEn').value.trim(),
                 nameMm: document.getElementById('pFormNameMm').value.trim(),
                 category: document.getElementById('pFormCategory').value,
                 categoryMm: 'အိတ်',
-                price: parseInt(document.getElementById('pFormPrice').value),
+                price: finalPrice,
                 wholesalePrice: null,
-                originalPrice: null,
+                originalPrice: finalOriginalPrice,
                 outOfStock: document.getElementById('pFormOutOfStock').checked,
                 isPromotion: isPromoChecked,
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
