@@ -217,82 +217,67 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-rose-500/15 rounded-full blur-3xl pointer-events-none"></div>
         </div>
         <?php else: ?>
-        <!-- Hero Section -->
-        <div id="heroBanner" class="rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950">
-            <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 lg:gap-8">
-                <div class="flex-1 max-w-2xl space-y-4">
-                    <div class="inline-flex items-center gap-2 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full text-xs font-bold">
+        <!-- Hero Section (Compact) -->
+        <div id="heroBanner" class="rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950">
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-2 max-w-2xl">
+                    <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
                         <span>✨ မန္တလေး လက်လီ/လက်ကား ဆိုင်ကြီး</span>
                     </div>
-                    <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
                         ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး
                     </h1>
-                    <p class="text-stone-300 text-sm sm:text-base leading-relaxed">
+                    <p class="text-stone-300 text-xs sm:text-sm leading-relaxed line-clamp-2">
                         ရုံးတက်၊ ကျောင်းတက်၊ ပွဲတက်နှင့် နေ့စဉ်သုံး လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်များကို မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်မှ လက်လီ/လက်ကား စိတ်ကြိုက်ရွေးချယ် မှာယူနိုင်ပါပြီ။
                     </p>
-                    <div class="flex flex-wrap gap-2 pt-2">
-                        <span class="inline-flex items-center gap-1.5 bg-stone-800/80 px-3 py-1.5 rounded-xl text-xs text-amber-200">
-                            <i data-lucide="truck" class="w-3.5 h-3.5 text-amber-400"></i> မြန်မာတစ်နိုင်ငံလုံး ကားဂိတ်ပို့
-                        </span>
-                        <span class="inline-flex items-center gap-1.5 bg-stone-800/80 px-3 py-1.5 rounded-xl text-xs text-amber-200">
-                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-amber-400"></i> လက်ကား (၅) လုံးဈေး သီးသန့်
-                        </span>
-                        <span class="inline-flex items-center gap-1.5 bg-stone-800/80 px-3 py-1.5 rounded-xl text-xs text-amber-200">
-                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-400"></i> KPay / WavePay / COD
-                        </span>
-                    </div>
-                    <div class="flex flex-wrap gap-3 pt-2">
-                        <a href="promotions.php" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-xs sm:text-sm font-extrabold shadow-lg transition">
-                            <i data-lucide="flame" class="w-4 h-4"></i> Promotion ပစ္စည်းများ ကြည့်မည်
-                        </a>
-                        <a href="#bestSellersSection" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs sm:text-sm font-bold backdrop-blur-xs transition">
-                            <i data-lucide="award" class="w-4 h-4 text-amber-300"></i> အရောင်းရဆုံး အိတ်များ
-                        </a>
-                    </div>
                 </div>
 
-                <!-- Hero Right Box: TikTok Video Slideshow -->
-                <div id="heroTiktokBox" class="hidden w-full md:w-[300px] lg:w-[320px] flex-shrink-0">
-                    <div class="rounded-2xl bg-black/50 backdrop-blur-md border border-white/15 shadow-2xl overflow-hidden flex flex-col">
-                        <!-- Top Header -->
-                        <div class="px-3.5 py-2.5 bg-black/40 border-b border-white/10 flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-6 h-6 rounded-lg bg-pink-600 text-white flex items-center justify-center flex-shrink-0">
-                                    <i data-lucide="video" class="w-3.5 h-3.5"></i>
-                                </span>
-                                <span id="heroTiktokSlideTitle" class="text-xs font-extrabold text-white truncate">TikTok ဗီဒီယိုများ</span>
-                            </div>
-                            <div id="heroTiktokNavControls" class="flex items-center gap-1 flex-shrink-0">
-                                <button type="button" onclick="prevHeroTiktokSlide()" title="ရှေ့သို့" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition">
-                                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-                                </button>
-                                <button type="button" onclick="nextHeroTiktokSlide()" title="နောက်သို့" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition">
-                                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Slides Viewport -->
-                        <div class="relative overflow-hidden w-full bg-stone-950">
-                            <div id="heroTiktokTrack" class="flex transition-transform duration-500 ease-out w-full">
-                                <!-- TikTok slides injected dynamically -->
-                            </div>
-                        </div>
-
-                        <!-- Bottom Dots & Follow Bar -->
-                        <div class="px-3.5 py-2 bg-black/45 border-t border-white/10 flex items-center justify-between gap-2">
-                            <div id="heroTiktokDots" class="flex items-center gap-1.5"></div>
-                            <div class="flex items-center gap-2">
-                                <a id="heroTiktokOpenLink" href="#" target="_blank" rel="noopener" class="text-[11px] font-bold text-amber-300 hover:underline whitespace-nowrap">ဖွင့်ကြည့်မည် ↗</a>
-                                <a id="tiktokProfileFollowBtn" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-bold bg-pink-600 hover:bg-pink-700 text-white px-2 py-0.5 rounded-md transition whitespace-nowrap">Follow</a>
-                            </div>
-                        </div>
+                <div class="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-2.5 flex-shrink-0">
+                    <div class="flex flex-wrap gap-1.5">
+                        <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
+                            <i data-lucide="truck" class="w-3 h-3 text-amber-400"></i> ကားဂိတ်ပို့
+                        </span>
+                        <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
+                            <i data-lucide="check-circle-2" class="w-3 h-3 text-amber-400"></i> လက်ကား (၅) လုံး+
+                        </span>
+                        <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
+                            <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i> KPay / Wave / COD
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="promotions.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-xs font-extrabold shadow-md transition">
+                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> Promotion ပစ္စည်းများ
+                        </a>
+                        <a href="#bestSellersSection" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold backdrop-blur-xs transition">
+                            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> အရောင်းရဆုံးများ
+                        </a>
                     </div>
                 </div>
             </div>
             <!-- Decorative circle -->
-            <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
         </div>
+
+        <!-- TikTok Video Section (Below Hero Banner) -->
+        <section id="tiktokSection" class="space-y-3 hidden">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-stone-900 text-pink-400 flex items-center justify-center shadow-xs">
+                        <i data-lucide="video" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900">🎵 TikTok ဗီဒီယိုများ</h2>
+                        <p class="text-[11px] text-stone-500 font-medium">အိတ်ဒီဇိုင်းအသစ်များနှင့် အပြင်ပုံစံ ဗီဒီယိုများကို တိုက်ရိုက်ကြည့်ရှုပါ</p>
+                    </div>
+                </div>
+                <a id="tiktokProfileFollowBtn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold transition shadow-xs">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> TikTok Follow လုပ်မည်
+                </a>
+            </div>
+            <div id="tiktokVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- TikTok autoplay videos injected dynamically -->
+            </div>
+        </section>
 
         <!-- Announcements / Promotion Slideshow -->
         <div id="announcementsSection" class="space-y-3">
@@ -1401,11 +1386,11 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
             const hero = document.getElementById('heroBanner');
             if (theme === 'rose-paris') {
-                hero.className = 'rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-rose-950 via-rose-900 to-pink-900';
+                hero.className = 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-rose-950 via-rose-900 to-pink-900';
             } else if (theme === 'minimal-noir') {
-                hero.className = 'rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-stone-950 via-neutral-900 to-emerald-950';
+                hero.className = 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-950 via-neutral-900 to-emerald-950';
             } else {
-                hero.className = 'rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950';
+                hero.className = 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950';
             }
         }
 
@@ -1689,53 +1674,46 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             }
         }
 
-        let heroTiktokSlides = [];
-        let currentHeroTiktokSlide = 0;
-        let heroTiktokTimer = null;
-
         function extractTiktokVideoId(url) {
             const match = String(url || '').match(/\/video\/(\d+)/);
             return match ? match[1] : null;
         }
 
         function renderTiktokVideos() {
-            const box = document.getElementById('heroTiktokBox');
-            const track = document.getElementById('heroTiktokTrack');
-            const dotsBox = document.getElementById('heroTiktokDots');
-            const navControls = document.getElementById('heroTiktokNavControls');
-            if (!box || !track) return;
-
-            if (heroTiktokTimer) {
-                clearInterval(heroTiktokTimer);
-                heroTiktokTimer = null;
-            }
+            const section = document.getElementById('tiktokSection');
+            const grid = document.getElementById('tiktokVideosGrid');
+            if (!section || !grid) return;
 
             const s = shopData.settings || {};
             if (s.tiktok_enabled === '0') {
-                box.classList.add('hidden');
+                section.classList.add('hidden');
                 return;
             }
             const videos = safeParseJsonArray(s.tiktok_videos, []).filter(v => v && v.url);
             if (videos.length === 0) {
-                box.classList.add('hidden');
+                section.classList.add('hidden');
                 return;
             }
 
-            heroTiktokSlides = videos;
-            box.classList.remove('hidden');
-
-            track.innerHTML = videos.map((v, idx) => {
+            section.classList.remove('hidden');
+            grid.innerHTML = videos.map(v => {
                 const videoId = extractTiktokVideoId(v.url);
                 if (videoId) {
                     const playerUrl = `https://www.tiktok.com/player/v1/${escapeHtml(videoId)}?autoplay=1&muted=1&loop=1`;
                     return `
-                        <div class="w-full flex-shrink-0 min-w-full h-[300px] sm:h-[320px] bg-stone-950">
-                            <iframe data-slide-idx="${idx}" data-player-src="${playerUrl}" src="${idx === 0 ? playerUrl : 'about:blank'}" class="hero-tiktok-iframe w-full h-full border-0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+                        <div class="bg-white rounded-3xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col">
+                            <div class="relative w-full h-[360px] bg-stone-950">
+                                <iframe src="${playerUrl}" class="w-full h-full border-0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy"></iframe>
+                            </div>
+                            <div class="p-3 flex items-center justify-between gap-2 border-t border-stone-100">
+                                <span class="text-xs font-bold text-stone-800 truncate">${escapeHtml(v.title || 'Pont Pont TikTok')}</span>
+                                <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-pink-600 hover:underline whitespace-nowrap">TikTok ↗</a>
+                            </div>
                         </div>
                     `;
                 }
                 return `
-                    <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="w-full flex-shrink-0 min-w-full h-[300px] sm:h-[320px] bg-gradient-to-br from-stone-900 via-stone-900 to-pink-950 text-white p-6 flex flex-col items-center justify-center text-center gap-3 group">
+                    <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="bg-gradient-to-br from-stone-900 via-stone-800 to-pink-950 text-white rounded-3xl p-6 flex flex-col items-center justify-center text-center gap-3 h-[360px] shadow-md hover:shadow-xl transition group">
                         <div class="w-14 h-14 rounded-2xl bg-pink-600/25 border border-pink-400/40 flex items-center justify-center group-hover:scale-110 transition">
                             <i data-lucide="play" class="w-7 h-7 text-pink-300"></i>
                         </div>
@@ -1744,72 +1722,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     </a>
                 `;
             }).join('');
-
-            if (dotsBox) {
-                dotsBox.innerHTML = videos.map((_, idx) => `
-                    <button type="button" onclick="goToHeroTiktokSlide(${idx})" class="h-1.5 rounded-full transition-all duration-300 ${idx === 0 ? 'w-5 bg-pink-500' : 'w-1.5 bg-white/40 hover:bg-white/75'}" title="Video ${idx + 1}"></button>
-                `).join('');
-                dotsBox.style.display = videos.length > 1 ? 'flex' : 'none';
-            }
-            if (navControls) {
-                navControls.style.display = videos.length > 1 ? 'flex' : 'none';
-            }
-
-            goToHeroTiktokSlide(0);
-            if (videos.length > 1) {
-                heroTiktokTimer = setInterval(() => nextHeroTiktokSlide(), 15000);
-                box.onmouseenter = () => { if (heroTiktokTimer) { clearInterval(heroTiktokTimer); heroTiktokTimer = null; } };
-                box.onmouseleave = () => {
-                    if (!heroTiktokTimer && heroTiktokSlides.length > 1) {
-                        heroTiktokTimer = setInterval(() => nextHeroTiktokSlide(), 15000);
-                    }
-                };
-            }
             lucide.createIcons();
-        }
-
-        function goToHeroTiktokSlide(idx) {
-            if (!heroTiktokSlides.length) return;
-            currentHeroTiktokSlide = (idx + heroTiktokSlides.length) % heroTiktokSlides.length;
-            const track = document.getElementById('heroTiktokTrack');
-            if (track) {
-                track.style.transform = `translateX(-${currentHeroTiktokSlide * 100}%)`;
-                // Activate autoplay only on the currently visible slide
-                track.querySelectorAll('.hero-tiktok-iframe').forEach(iframe => {
-                    const sIdx = parseInt(iframe.getAttribute('data-slide-idx'), 10);
-                    const targetSrc = iframe.getAttribute('data-player-src');
-                    if (sIdx === currentHeroTiktokSlide) {
-                        if (iframe.getAttribute('src') !== targetSrc) {
-                            iframe.setAttribute('src', targetSrc);
-                        }
-                    } else if (iframe.getAttribute('src') !== 'about:blank') {
-                        iframe.setAttribute('src', 'about:blank');
-                    }
-                });
-            }
-            const cur = heroTiktokSlides[currentHeroTiktokSlide];
-            const titleEl = document.getElementById('heroTiktokSlideTitle');
-            if (titleEl) {
-                titleEl.innerText = cur.title || `TikTok (${currentHeroTiktokSlide + 1}/${heroTiktokSlides.length})`;
-            }
-            const openLink = document.getElementById('heroTiktokOpenLink');
-            if (openLink) {
-                openLink.href = cur.url || '#';
-            }
-            const dots = document.querySelectorAll('#heroTiktokDots button');
-            dots.forEach((d, i) => {
-                d.className = i === currentHeroTiktokSlide
-                    ? 'w-5 h-1.5 rounded-full bg-pink-500 transition-all duration-300'
-                    : 'w-1.5 h-1.5 rounded-full bg-white/40 hover:bg-white/75 transition-all duration-300';
-            });
-        }
-
-        function nextHeroTiktokSlide() {
-            goToHeroTiktokSlide(currentHeroTiktokSlide + 1);
-        }
-
-        function prevHeroTiktokSlide() {
-            goToHeroTiktokSlide(currentHeroTiktokSlide - 1);
         }
 
         function buildProductCard(p, options = {}) {
