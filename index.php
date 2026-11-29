@@ -588,7 +588,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                             <span>ကျသင့်ငွေ စုစုပေါင်း:</span>
                             <span id="cartTotalText" class="text-amber-700">0 Ks</span>
                         </div>
-                        <p class="text-[10px] text-amber-700 pt-1">* ၁ သိန်းကျပ်အထက် ဝယ်ယူပါက ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ဖြစ်ပါသည်။</p>
+                        <p id="freeDeliveryNoteText" class="text-[10px] text-amber-700 pt-1">* ၁ သိန်းကျပ်အထက် ဝယ်ယူပါက ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ဖြစ်ပါသည်။</p>
                     </div>
                 </div>
 
@@ -1344,6 +1344,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 }
 
                 renderCategories();
+                renderDeliveryZonesDropdown();
                 if (IS_PROMO_PAGE) {
                     renderPromoCouponsBar();
                 } else {
@@ -2168,8 +2169,23 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 discount = Math.round(subtotal * 0.1);
             }
             const cityFee = getSelectedCityFee();
-            const deliveryFee = (subtotal - discount >= 100000) ? 0 : cityFee;
+            const delCfg = shopData.deliveryConfig || {};
+            const s = shopData.settings || {};
+            const freeEnabled = delCfg.freeEnabled !== undefined ? Boolean(delCfg.freeEnabled) : (s.free_delivery_enabled !== '0');
+            const freeThreshold = delCfg.freeThreshold !== undefined ? Number(delCfg.freeThreshold) : Number(s.free_delivery_threshold || 100000);
+            const isFreeDelivery = freeEnabled && freeThreshold > 0 && ((subtotal - discount) >= freeThreshold);
+            const deliveryFee = isFreeDelivery ? 0 : cityFee;
             const total = Math.max(0, subtotal - discount + deliveryFee);
+
+            const freeNoteEl = document.getElementById('freeDeliveryNoteText');
+            if (freeNoteEl) {
+                if (freeEnabled && freeThreshold > 0) {
+                    freeNoteEl.innerText = `* ${freeThreshold.toLocaleString()} ကျပ်အထက် ဝယ်ယူပါက ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ဖြစ်ပါသည်။`;
+                    freeNoteEl.classList.remove('hidden');
+                } else {
+                    freeNoteEl.classList.add('hidden');
+                }
+            }
 
             document.getElementById('cartSubtotalText').innerText = subtotal.toLocaleString() + ' Ks';
             document.getElementById('cartDiscountText').innerText = '-' + discount.toLocaleString() + ' Ks';
@@ -2180,10 +2196,31 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             lucide.createIcons();
         }
 
+        function renderDeliveryZonesDropdown() {
+            const select = document.getElementById('orderCity');
+            if (!select) return;
+            const zones = Array.isArray(shopData.deliveryZones) && shopData.deliveryZones.length > 0
+                ? shopData.deliveryZones
+                : safeParseJsonArray(shopData.settings && shopData.settings.delivery_zones, []);
+            if (!zones || zones.length === 0) return;
+
+            const prevVal = select.value;
+            select.innerHTML = zones.map(z => {
+                const feeNum = Math.max(0, parseInt(z.fee) || 0);
+                const feeLabel = feeNum === 0 ? 'Free (အခမဲ့)' : `${feeNum.toLocaleString()} Ks`;
+                return `<option value="${escapeHtml(z.name)}" data-fee="${feeNum}">${escapeHtml(z.name)} - ${escapeHtml(feeLabel)}</option>`;
+            }).join('');
+            if (prevVal && zones.some(z => z.name === prevVal)) {
+                select.value = prevVal;
+            }
+            updateCartUI();
+        }
+
         function getSelectedCityFee() {
             const select = document.getElementById('orderCity');
             if (!select || !select.selectedOptions[0]) return 2500;
-            return parseInt(select.selectedOptions[0].getAttribute('data-fee') || '2500');
+            const parsed = parseInt(select.selectedOptions[0].getAttribute('data-fee'), 10);
+            return isNaN(parsed) ? 2500 : parsed;
         }
 
         function updateDeliveryFeeFromCity() {

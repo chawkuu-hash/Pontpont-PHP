@@ -38,7 +38,7 @@ function isHttpsRequest() {
         || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 }
 
-// Supported cities with delivery fees
+// Supported cities with default delivery fees (overridable via settings.delivery_zones)
 $CITIES = [
     ['name' => 'Mandalay (မန္တလေး - မြို့တွင်း)', 'fee' => 2500],
     ['name' => 'Pyin Oo Lwin (ပြင်ဦးလွင်)', 'fee' => 3500],
@@ -49,6 +49,47 @@ $CITIES = [
     ['name' => 'Magway / Pakokku (မကွေး / ပခုက္ကူ)', 'fee' => 4000],
     ['name' => 'Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)', 'fee' => 4500],
 ];
+
+// Helper: Load configured delivery zones and free-delivery threshold
+function getDeliveryConfig($pdo, $defaultCities) {
+    $zones = $defaultCities;
+    $freeEnabled = true;
+    $freeThreshold = 100000;
+    try {
+        $stmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('delivery_zones', 'free_delivery_enabled', 'free_delivery_threshold')");
+        $rows = [];
+        while ($r = $stmt->fetch()) {
+            $rows[$r['key']] = $r['value'];
+        }
+        if (!empty($rows['delivery_zones'])) {
+            $decoded = json_decode($rows['delivery_zones'], true);
+            if (is_array($decoded) && count($decoded) > 0) {
+                $clean = [];
+                foreach ($decoded as $item) {
+                    $name = trim((string)($item['name'] ?? ''));
+                    if ($name !== '') {
+                        $clean[] = ['name' => $name, 'fee' => max(0, (int)($item['fee'] ?? 0))];
+                    }
+                }
+                if (!empty($clean)) {
+                    $zones = $clean;
+                }
+            }
+        }
+        if (isset($rows['free_delivery_enabled'])) {
+            $freeEnabled = ($rows['free_delivery_enabled'] !== '0');
+        }
+        if (isset($rows['free_delivery_threshold'])) {
+            $freeThreshold = max(0, (int)$rows['free_delivery_threshold']);
+        }
+    } catch (\Throwable $e) {}
+
+    return [
+        'zones'         => $zones,
+        'freeEnabled'   => $freeEnabled,
+        'freeThreshold' => $freeThreshold,
+    ];
+}
 
 // Helper: Sign session token
 function createSessionToken($userId) {
@@ -489,16 +530,20 @@ function buildScopedResponse($pdo, $sessionUser) {
         }
     }
 
+    $deliveryConfig = getDeliveryConfig($pdo, $GLOBALS['CITIES']);
+
     return [
-        'products'      => $products,
-        'categories'    => $categories,
-        'announcements' => $announcements,
-        'orders'        => $orders,
-        'users'         => $users,
-        'usersCount'    => $usersCount,
-        'coupons'       => $coupons,
-        'settings'      => $settings,
-        'currentUser'   => sanitizeUser($sessionUser),
+        'products'       => $products,
+        'categories'     => $categories,
+        'announcements'  => $announcements,
+        'orders'         => $orders,
+        'users'          => $users,
+        'usersCount'     => $usersCount,
+        'coupons'        => $coupons,
+        'settings'       => $settings,
+        'deliveryZones'  => $deliveryConfig['zones'],
+        'deliveryConfig' => $deliveryConfig,
+        'currentUser'    => sanitizeUser($sessionUser),
         'theme'         => $theme,
         'traffic'       => (function() use ($pdo, $isAdmin) {
             if (!$isAdmin) return null;
@@ -1071,17 +1116,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $discount = (int)round($calculatedSubtotal * 0.1);
             }
 
-            // Delivery fee calculation
-            $cityName = $incoming['city'] ?? $CITIES[0]['name'];
-            $fee = $CITIES[0]['fee'];
-            foreach ($CITIES as $c) {
+            // Delivery fee calculation (from configurable settings)
+            $deliveryCfg = getDeliveryConfig($pdo, $CITIES);
+            $zones = $deliveryCfg['zones'];
+            $cityName = $incoming['city'] ?? ($zones[0]['name'] ?? $CITIES[0]['name']);
+            $fee = $zones[0]['fee'] ?? 2500;
+            foreach ($zones as $c) {
                 if ($c['name'] === $cityName) {
-                    $fee = $c['fee'];
+                    $fee = (int)$c['fee'];
                     break;
                 }
             }
 
-            $deliveryFee = ($calculatedSubtotal - $discount >= 100000) ? 0 : $fee;
+            $isFreeDelivery = $deliveryCfg['freeEnabled']
+                && $deliveryCfg['freeThreshold'] > 0
+                && (($calculatedSubtotal - $discount) >= $deliveryCfg['freeThreshold']);
+            $deliveryFee = $isFreeDelivery ? 0 : $fee;
             $calculatedTotal = max(0, $calculatedSubtotal - $discount + $deliveryFee);
 
             $orderId = 'PP-2026-' . rand(1000, 9999);
@@ -1749,7 +1799,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_secret',
                 'app_version', 'app_min_version', 'app_download_url',
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
-                'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges'
+                'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges',
+                'delivery_zones', 'free_delivery_enabled', 'free_delivery_threshold'
             ];
             $stmt = $pdo->prepare("INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?");
             foreach ($incomingSettings as $k => $v) {
