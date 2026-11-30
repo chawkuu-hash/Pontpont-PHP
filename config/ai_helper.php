@@ -756,6 +756,34 @@ if (!function_exists('verifyFacebookPageAccessToken')) {
 }
 
 /**
+ * Enforce 10-day retention and max 200 Q&A lines (100 turns) per session on `ai_chat_logs`
+ */
+if (!function_exists('pruneAiChatLogs')) {
+    function pruneAiChatLogs($pdo, $sessionId = null) {
+        if (!$pdo) return;
+        try {
+            // 1. Delete chat logs older than 10 days
+            $cutoff = gmdate('Y-m-d\TH:i:s\Z', time() - (10 * 86400));
+            $delOld = $pdo->prepare("DELETE FROM `ai_chat_logs` WHERE `createdAt` < ?");
+            $delOld->execute([$cutoff]);
+
+            // 2. Keep at most 100 Q&A turns (200 lines: 100 user + 100 bot) per session
+            if ($sessionId !== null && $sessionId !== '') {
+                $boundStmt = $pdo->prepare("SELECT `id` FROM `ai_chat_logs` WHERE `sessionId` = ? ORDER BY `id` DESC LIMIT 1 OFFSET 99");
+                $boundStmt->execute([$sessionId]);
+                $boundary = $boundStmt->fetch(PDO::FETCH_ASSOC);
+                if ($boundary && !empty($boundary['id'])) {
+                    $delExcess = $pdo->prepare("DELETE FROM `ai_chat_logs` WHERE `sessionId` = ? AND `id` < ?");
+                    $delExcess->execute([$sessionId, (int)$boundary['id']]);
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('AI chat log prune warning: ' . $e->getMessage());
+        }
+    }
+}
+
+/**
  * Persist a single AI Chatbot conversation turn into MySQL `ai_chat_logs`
  */
 if (!function_exists('logAiChatTurn')) {
@@ -787,6 +815,8 @@ if (!function_exists('logAiChatTurn')) {
                 $model,
                 $createdAt
             ]);
+
+            pruneAiChatLogs($pdo, $sessionId);
         } catch (\Throwable $e) {
             error_log('AI chat log insert warning: ' . $e->getMessage());
         }

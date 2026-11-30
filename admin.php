@@ -924,7 +924,7 @@ require_once __DIR__ . '/config/db.php';
                     <div class="lg:col-span-5 bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
                         <div class="px-4 py-3 border-b border-stone-100 flex items-center justify-between bg-stone-50/70">
                             <h5 class="font-extrabold text-stone-900 text-xs">စကားပြောဆိုမှု စာရင်းများ (<span id="chatSessionsShownCount">0</span>)</h5>
-                            <span class="text-[10px] text-stone-400 font-semibold">နောက်ဆုံး ၅၀၀ ခု</span>
+                            <span class="text-[10px] text-stone-400 font-semibold">၁၀ ရက် • စာကြောင်း ၂၀၀ ထိ</span>
                         </div>
                         <div id="chatSessionsList" class="divide-y divide-stone-100 max-h-[600px] overflow-y-auto">
                             <div class="p-8 text-center text-xs text-stone-400">ဖတ်ယူနေပါသည်...</div>

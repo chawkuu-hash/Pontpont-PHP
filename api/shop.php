@@ -636,10 +636,25 @@ function buildScopedResponse($pdo, $sessionUser) {
         'chatSessionsCount' => (function() use ($pdo, $isAnyAdmin) {
             if (!$isAnyAdmin) return 0;
             try {
-                $r = $pdo->query("SELECT COUNT(DISTINCT sessionId) AS c FROM ai_chat_logs")->fetch();
+                $cutoff = gmdate('Y-m-d\TH:i:s\Z', time() - (10 * 86400));
+                $st = $pdo->prepare("SELECT COUNT(DISTINCT sessionId) AS c FROM ai_chat_logs WHERE createdAt >= ?");
+                $st->execute([$cutoff]);
+                $r = $st->fetch();
                 return $r ? (int)$r['c'] : 0;
             } catch (\Throwable $e) {
                 return 0;
+            }
+        })(),
+        'myChatHistory' => (function() use ($pdo, $sessionUser) {
+            if (!$sessionUser) return [];
+            try {
+                $cutoff = gmdate('Y-m-d\TH:i:s\Z', time() - (10 * 86400));
+                $st = $pdo->prepare("SELECT sessionId, userMessage, botReply, createdAt FROM ai_chat_logs WHERE userId = ? AND createdAt >= ? ORDER BY id DESC LIMIT 100");
+                $st->execute([$sessionUser['id'], $cutoff]);
+                $rows = array_reverse($st->fetchAll(PDO::FETCH_ASSOC));
+                return $rows;
+            } catch (\Throwable $e) {
+                return [];
             }
         })(),
         'chatbotConfig' => $chatbotConfig,
@@ -2123,11 +2138,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         exit;
     }
-    // 28. GET_CHAT_LOGS (Admin & Sale Admin view AI chat history)
+    // 28. GET_CHAT_LOGS (Admin & Sale Admin view AI chat history - 10 days retention)
     if ($action === 'GET_CHAT_LOGS') {
         $logs = [];
         try {
-            $stmt = $pdo->query("SELECT id, sessionId, channel, userId, userName, userEmail, userMessage, botReply, provider, model, createdAt FROM ai_chat_logs ORDER BY id DESC LIMIT 500");
+            pruneAiChatLogs($pdo);
+            $cutoff = gmdate('Y-m-d\TH:i:s\Z', time() - (10 * 86400));
+            $stmt = $pdo->prepare("SELECT id, sessionId, channel, userId, userName, userEmail, userMessage, botReply, provider, model, createdAt FROM ai_chat_logs WHERE createdAt >= ? ORDER BY id DESC LIMIT 1000");
+            $stmt->execute([$cutoff]);
             $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {}
 

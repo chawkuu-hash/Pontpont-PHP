@@ -1402,6 +1402,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                         botBtn.classList.remove('hidden');
                     }
                 }
+                if (Array.isArray(data.myChatHistory) && data.myChatHistory.length > 0) {
+                    syncServerChatHistoryIfNeeded(data.myChatHistory);
+                }
             } catch (err) {
                 console.error("Failed loading shop data:", err);
             }
@@ -3787,25 +3790,64 @@ Store Information:
 
         const CHAT_HISTORY_KEY = 'pontpont_chat_history';
         const CHAT_SESSION_KEY = 'pontpont_chat_session_id';
+        const CHAT_MAX_ENTRIES = 200;
+        const CHAT_RETENTION_MS = 10 * 24 * 60 * 60 * 1000; // 10 days
 
         function getOrCreateChatSessionId() {
+            const now = Date.now();
             try {
-                let sid = sessionStorage.getItem(CHAT_SESSION_KEY);
-                if (!sid) {
-                    sid = 'web-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
-                    sessionStorage.setItem(CHAT_SESSION_KEY, sid);
+                const raw = localStorage.getItem(CHAT_SESSION_KEY);
+                if (raw) {
+                    if (raw.startsWith('{')) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.id && parsed.ts && (now - Number(parsed.ts)) <= CHAT_RETENTION_MS) {
+                            return parsed.id;
+                        }
+                    } else {
+                        localStorage.setItem(CHAT_SESSION_KEY, JSON.stringify({ id: raw, ts: now }));
+                        return raw;
+                    }
                 }
+                const legacy = sessionStorage.getItem(CHAT_SESSION_KEY);
+                if (legacy) {
+                    localStorage.setItem(CHAT_SESSION_KEY, JSON.stringify({ id: legacy, ts: now }));
+                    sessionStorage.removeItem(CHAT_SESSION_KEY);
+                    return legacy;
+                }
+                const sid = 'web-' + now + '-' + Math.random().toString(36).slice(2, 8);
+                localStorage.setItem(CHAT_SESSION_KEY, JSON.stringify({ id: sid, ts: now }));
                 return sid;
             } catch (e) {
-                return 'web-' + Date.now();
+                return 'web-' + now;
             }
+        }
+
+        function pruneStoredHistoryList(list) {
+            const now = Date.now();
+            const valid = (Array.isArray(list) ? list : []).filter(item => {
+                if (!item || !item.text) return false;
+                if (item.ts && (now - Number(item.ts)) > CHAT_RETENTION_MS) return false;
+                return true;
+            });
+            return valid.slice(-CHAT_MAX_ENTRIES);
         }
 
         function getStoredChatHistory() {
             try {
-                const raw = sessionStorage.getItem(CHAT_HISTORY_KEY);
+                let raw = localStorage.getItem(CHAT_HISTORY_KEY);
+                if (!raw) {
+                    const legacyRaw = sessionStorage.getItem(CHAT_HISTORY_KEY);
+                    if (legacyRaw) {
+                        raw = legacyRaw;
+                        sessionStorage.removeItem(CHAT_HISTORY_KEY);
+                    }
+                }
                 const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
+                const cleaned = pruneStoredHistoryList(parsed);
+                if (Array.isArray(parsed) && cleaned.length !== parsed.length) {
+                    localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(cleaned));
+                }
+                return cleaned;
             } catch (e) {
                 return [];
             }
@@ -3813,14 +3855,19 @@ Store Information:
 
         function saveChatHistoryEntry(role, text, products = null) {
             try {
+                const now = Date.now();
                 const history = getStoredChatHistory();
-                history.push({ role, text: String(text || ''), products: products || null });
-                sessionStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(history.slice(-12)));
+                const timeLabel = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                history.push({ role, text: String(text || ''), products: products || null, ts: now, time: timeLabel });
+                const capped = pruneStoredHistoryList(history);
+                localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(capped));
             } catch (e) {}
         }
 
         function clearChatHistory() {
             try {
+                localStorage.removeItem(CHAT_HISTORY_KEY);
+                localStorage.removeItem(CHAT_SESSION_KEY);
                 sessionStorage.removeItem(CHAT_HISTORY_KEY);
                 sessionStorage.removeItem(CHAT_SESSION_KEY);
             } catch (e) {}
@@ -3844,8 +3891,41 @@ Store Information:
             const history = getStoredChatHistory();
             history.forEach(item => {
                 if (item && item.text) {
-                    appendChatMessage(item.role === 'user' ? 'user' : 'bot', item.text, null, false, item.products || null);
+                    appendChatMessage(item.role === 'user' ? 'user' : 'bot', item.text, null, false, item.products || null, item.time || null);
                 }
+            });
+        }
+
+        function syncServerChatHistoryIfNeeded(serverTurns) {
+            const existing = getStoredChatHistory();
+            if (existing.length > 0 || !Array.isArray(serverTurns) || serverTurns.length === 0) return;
+
+            const converted = [];
+            let lastSid = null;
+            serverTurns.forEach(turn => {
+                if (turn.sessionId) lastSid = turn.sessionId;
+                const ts = turn.createdAt ? Date.parse(turn.createdAt) : Date.now();
+                const safeTs = isNaN(ts) ? Date.now() : ts;
+                const timeLabel = new Date(safeTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                if (turn.userMessage) {
+                    converted.push({ role: 'user', text: String(turn.userMessage), products: null, ts: safeTs, time: timeLabel });
+                }
+                if (turn.botReply) {
+                    converted.push({ role: 'bot', text: String(turn.botReply), products: null, ts: safeTs, time: timeLabel });
+                }
+            });
+
+            const capped = pruneStoredHistoryList(converted);
+            if (capped.length === 0) return;
+            try {
+                localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(capped));
+                if (lastSid) {
+                    localStorage.setItem(CHAT_SESSION_KEY, JSON.stringify({ id: lastSid, ts: Date.now() }));
+                }
+            } catch (e) {}
+
+            capped.forEach(item => {
+                appendChatMessage(item.role === 'user' ? 'user' : 'bot', item.text, null, false, null, item.time || null);
             });
         }
 
@@ -3959,12 +4039,12 @@ Store Information:
             }
         }
 
-        function appendChatMessage(sender, text, action, persist = true, products = null) {
+        function appendChatMessage(sender, text, action, persist = true, products = null, displayTime = null) {
             if (persist) {
                 saveChatHistoryEntry(sender === 'user' ? 'user' : 'bot', text, products);
             }
             const body = document.getElementById('chatMessages');
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const time = displayTime || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             const msgDiv = document.createElement('div');
             msgDiv.className = `flex gap-2 ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
 
