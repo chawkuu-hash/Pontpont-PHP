@@ -1602,9 +1602,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // Helper: Normalize and validate per-color images when named colors are configured
+    function normalizeAndValidateProductColors(array $p, ?string &$errorMsg = null): array {
+        $errorMsg = null;
+        $rawColors = $p['colors'] ?? null;
+        if (!is_array($rawColors)) {
+            $decoded = json_decode((string)($p['colorsJson'] ?? '[]'), true);
+            $rawColors = is_array($decoded) ? $decoded : [];
+        }
+        $normalized = [];
+        foreach ($rawColors as $c) {
+            if (!is_array($c)) continue;
+            $name = trim((string)($c['name'] ?? ''));
+            $hex  = trim((string)($c['hex'] ?? '#9C5B34'));
+            $img  = trim((string)($c['image'] ?? ''));
+            if ($name === '') continue;
+            if (!preg_match('/^#[0-9A-Fa-f]{3,8}$/', $hex)) {
+                $hex = '#9C5B34';
+            }
+            $item = ['name' => mb_substr($name, 0, 50), 'hex' => $hex];
+            if ($img !== '') {
+                $item['image'] = $img;
+            }
+            $normalized[] = $item;
+        }
+
+        $hasNamedColors = count($normalized) > 1 || (count($normalized) === 1 && strcasecmp($normalized[0]['name'], 'Default') !== 0);
+        if ($hasNamedColors) {
+            $missing = [];
+            foreach ($normalized as $c) {
+                if (empty($c['image'])) {
+                    $missing[] = $c['name'];
+                }
+            }
+            if (!empty($missing)) {
+                $count = count($normalized);
+                $errorMsg = "ရွေးထားသော အရောင် {$count} ရောင်အတွက် ဓာတ်ပုံ {$count} ပုံ အပြည့်အစုံ ထည့်သွင်းပေးပါ (ပုံမပါသေးသော အရောင်: " . implode(', ', $missing) . ")";
+                return [];
+            }
+        }
+        return $normalized;
+    }
+
     // 7. ADD_PRODUCT
     if ($action === 'ADD_PRODUCT') {
         $p = $body['product'] ?? [];
+        $colorError = null;
+        $normalizedColors = normalizeAndValidateProductColors($p, $colorError);
+        if ($colorError !== null) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => $colorError], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
         $id = !empty($p['id']) ? trim($p['id']) : ('pp-bag-' . time());
         $productCode = !empty($p['productCode']) ? trim((string)$p['productCode']) : null;
         $nameEn = trim($p['nameEn'] ?? 'New Pont Pont Handbag');
@@ -1615,8 +1665,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $rawOriginal = !empty($p['originalPrice']) ? (int)$p['originalPrice'] : null;
         $originalPrice = ($rawOriginal !== null && $rawOriginal > $price) ? $rawOriginal : null;
         $wholesalePrice = !empty($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : null;
-        $image = !empty($p['image']) ? trim($p['image']) : 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80';
-        $colorsJson = is_array($p['colors'] ?? null) ? json_encode($p['colors'], JSON_UNESCAPED_UNICODE) : (string)($p['colorsJson'] ?? '[]');
+        $firstColorImg = (!empty($normalizedColors[0]['image'])) ? trim((string)$normalizedColors[0]['image']) : '';
+        $image = !empty($p['image']) ? trim($p['image']) : ($firstColorImg ?: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80');
+        $colorsJson = json_encode($normalizedColors, JSON_UNESCAPED_UNICODE);
         $badge = !empty($p['badge']) ? trim($p['badge']) : null;
         $rating = !empty($p['rating']) ? (float)$p['rating'] : 5.0;
         $reviewsCount = !empty($p['reviewsCount']) ? (int)$p['reviewsCount'] : 1;
@@ -1649,6 +1700,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $p = $body['product'] ?? [];
         $id = trim($p['id'] ?? '');
         if ($id) {
+            $colorError = null;
+            $normalizedColors = normalizeAndValidateProductColors($p, $colorError);
+            if ($colorError !== null) {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => $colorError], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+
             $productCode = !empty($p['productCode']) ? trim((string)$p['productCode']) : null;
             $nameEn = trim($p['nameEn'] ?? '');
             $nameMm = trim($p['nameMm'] ?? '');
@@ -1658,8 +1717,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $rawOriginal = !empty($p['originalPrice']) ? (int)$p['originalPrice'] : null;
             $originalPrice = ($rawOriginal !== null && $rawOriginal > $price) ? $rawOriginal : null;
             $wholesalePrice = !empty($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : null;
-            $image = !empty($p['image']) ? trim($p['image']) : '';
-            $colorsJson = is_array($p['colors'] ?? null) ? json_encode($p['colors'], JSON_UNESCAPED_UNICODE) : (string)($p['colorsJson'] ?? '[]');
+            $firstColorImg = (!empty($normalizedColors[0]['image'])) ? trim((string)$normalizedColors[0]['image']) : '';
+            $image = !empty($p['image']) ? trim($p['image']) : $firstColorImg;
+            $colorsJson = json_encode($normalizedColors, JSON_UNESCAPED_UNICODE);
             $badge = !empty($p['badge']) ? trim($p['badge']) : null;
             $rating = !empty($p['rating']) ? (float)$p['rating'] : 5.0;
             $reviewsCount = !empty($p['reviewsCount']) ? (int)$p['reviewsCount'] : 1;

@@ -1031,7 +1031,20 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                                     <input type="date" id="pFormPromotionEndDate" class="px-2 py-0.5 rounded-lg border border-rose-300 bg-white text-xs">
                                 </div>
                             </div>
-                            <div>
+                            <div class="p-3 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="font-bold text-stone-800 text-xs">🎨 အရောင်များ ရွေးရန် (၃ ရောင်ထည့်လျှင် ပုံ ၃ ပုံ ထည့်ရမည်)</label>
+                                    <span id="inlineColorImageStatus" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-200 text-stone-700"></span>
+                                </div>
+                                <div id="inlineColorPresets" class="flex flex-wrap gap-1.5"></div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <input type="color" id="inlineCustomColorHex" value="#9C5B34" class="w-7 h-7 p-0.5 rounded-lg border border-stone-300 bg-white cursor-pointer">
+                                    <input type="text" id="inlineCustomColorName" placeholder="အခြား အရောင်အမည်" class="flex-1 min-w-[140px] px-2.5 py-1 rounded-xl border border-stone-300 text-xs">
+                                    <button type="button" onclick="addInlineCustomColorVariant()" class="px-2.5 py-1 rounded-xl bg-stone-900 text-white font-bold text-xs">+ ထည့်မည်</button>
+                                </div>
+                                <div id="inlineColorVariantsList" class="space-y-1.5"></div>
+                            </div>
+                            <div id="inlineMainImageBlock">
                                 <label class="block font-bold mb-1">ဓာတ်ပုံ URL (Image URL)</label>
                                 <input type="url" id="pFormImage" required class="w-full px-3 py-1.5 rounded-xl border border-stone-300">
                             </div>
@@ -1766,8 +1779,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             const card = document.createElement('div');
             card.className = 'group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between';
 
-            const colorsDots = (p.colors || []).map(c => `
-                <span class="w-3.5 h-3.5 rounded-full border border-stone-300 inline-block" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}"></span>
+            const colorsDots = (p.colors || []).map((c, idx) => `
+                <button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${idx === 0 ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}"></button>
             `).join('');
 
             const isOutOfStock = Boolean(p.outOfStock);
@@ -1782,8 +1795,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
-                    <div class="relative h-44 sm:h-60 w-full bg-stone-100 overflow-hidden cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
-                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                    <div class="relative h-44 sm:h-60 w-full bg-stone-100 overflow-hidden cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
+                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="card-main-img w-full h-full object-cover group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${rankTag}
                         ${isOutOfStock ? `<span class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-red-600 text-white font-black text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">Out of Stock</span>` : ''}
                         <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/90 backdrop-blur-xs px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
@@ -2097,14 +2110,35 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             lucide.createIcons();
         }
 
+        function previewProductCardColor(ev, btnEl, productId, colorIdx) {
+            if (ev) ev.stopPropagation();
+            const p = (shopData.products || []).find(item => item.id === productId);
+            if (!p || !Array.isArray(p.colors) || !p.colors[colorIdx]) return;
+            const c = p.colors[colorIdx];
+            const card = btnEl.closest('.group');
+            if (!card) return;
+            card.dataset.activeColor = c.name;
+            const imgEl = card.querySelector('.card-main-img');
+            if (imgEl && c.image) {
+                imgEl.src = c.image;
+            }
+            const siblings = btnEl.parentElement ? Array.from(btnEl.parentElement.querySelectorAll('button')) : [];
+            siblings.forEach((b, i) => {
+                b.className = `w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${i === colorIdx ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110`;
+            });
+        }
+
         // Open Product Detail Modal
-        function openProductModal(productId) {
+        function openProductModal(productId, initialColorName = null) {
             const p = shopData.products.find(item => item.id === productId);
             if (!p) return;
             selectedProductForModal = p;
-            selectedColorForModal = (p.colors && p.colors[0]) ? p.colors[0].name : 'Default';
+            const colorsArr = Array.isArray(p.colors) ? p.colors : [];
+            const matchedInitial = initialColorName ? colorsArr.find(c => c.name === initialColorName) : null;
+            const activeColorObj = matchedInitial || colorsArr[0] || null;
+            selectedColorForModal = activeColorObj ? activeColorObj.name : 'Default';
 
-            document.getElementById('modalProductImage').src = p.image;
+            document.getElementById('modalProductImage').src = (activeColorObj && activeColorObj.image) ? activeColorObj.image : p.image;
             document.getElementById('modalProductBadge').innerText = p.badge || 'Popular';
             document.getElementById('modalProductBadge').style.display = p.badge ? 'inline-block' : 'none';
             document.getElementById('modalProductCategory').innerText = p.category;
@@ -2168,12 +2202,13 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             (p.colors || []).forEach(c => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${c.name === selectedColorForModal ? 'border-amber-600 bg-amber-50 text-amber-950 ring-2 ring-amber-600/20' : 'border-stone-300 bg-white hover:border-stone-400 text-stone-700'}`;
-                btn.innerHTML = `<span class="w-3.5 h-3.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex)}"></span> <span>${escapeHtml(c.name)}</span>`;
+                const isSelected = c.name === selectedColorForModal;
+                btn.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${isSelected ? 'border-amber-600 bg-amber-50 text-amber-950 ring-2 ring-amber-600/20' : 'border-stone-300 bg-white hover:border-stone-400 text-stone-700'}`;
+                btn.innerHTML = c.image
+                    ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" class="w-5 h-5 rounded-md object-cover border border-black/15"><span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex)}"></span> <span>${escapeHtml(c.name)}</span>`
+                    : `<span class="w-3.5 h-3.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex)}"></span> <span>${escapeHtml(c.name)}</span>`;
                 btn.onclick = () => {
-                    selectedColorForModal = c.name;
-                    document.getElementById('selectedColorName').innerText = c.name;
-                    openProductModal(productId);
+                    openProductModal(productId, c.name);
                 };
                 colorsList.appendChild(btn);
             });
@@ -2283,10 +2318,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     const itemTotal = prod.price * item.quantity;
                     subtotal += itemTotal;
 
+                    const matchedColorObj = (prod.colors || []).find(c => c.name === item.selectedColor);
+                    const cartThumb = (matchedColorObj && matchedColorObj.image) ? matchedColorObj.image : prod.image;
                     const row = document.createElement('div');
                     row.className = 'flex gap-3 p-3 rounded-2xl bg-stone-50 border border-stone-200/80 items-center';
                     row.innerHTML = `
-                        <img src="${escapeHtml(prod.image)}" class="w-14 h-14 object-cover rounded-xl border border-stone-200">
+                        <img src="${escapeHtml(cartThumb)}" class="w-14 h-14 object-cover rounded-xl border border-stone-200">
                         <div class="flex-1 min-w-0">
                             <h4 class="font-bold text-xs text-stone-900 truncate">${escapeHtml(prod.nameEn)}</h4>
                             <p class="text-[11px] text-stone-500">အရောင်: ${escapeHtml(item.selectedColor)}</p>
@@ -3316,6 +3353,112 @@ Store Information:
             }
         }
 
+        const INLINE_COLOR_PRESETS = [
+            { name: 'Black (အနက်)', hex: '#1C1917' },
+            { name: 'Brown (အညို)', hex: '#9C5B34' },
+            { name: 'Cream (ခရင်မ်)', hex: '#E7DCCB' },
+            { name: 'White (အဖြူ)', hex: '#F8FAFC' },
+            { name: 'Red (အနီ)', hex: '#991B1B' },
+            { name: 'Pink (ပန်းရောင်)', hex: '#F472B6' },
+            { name: 'Navy (နီဗီပြာ)', hex: '#1E3A8A' },
+            { name: 'Green (အစိမ်း)', hex: '#065F46' },
+            { name: 'Grey (မီးခိုး)', hex: '#6B7280' },
+            { name: 'Gold (ရွှေရောင်)', hex: '#D4AF37' }
+        ];
+        let inlineColorVariants = [];
+
+        function toggleInlinePresetColor(name, hex) {
+            const idx = inlineColorVariants.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
+            if (idx !== -1) {
+                inlineColorVariants.splice(idx, 1);
+            } else {
+                const mainImg = document.getElementById('pFormImage') ? document.getElementById('pFormImage').value.trim() : '';
+                inlineColorVariants.push({ name, hex, image: (inlineColorVariants.length === 0 && mainImg) ? mainImg : '' });
+            }
+            renderInlineColorVariantsManager();
+        }
+
+        function addInlineCustomColorVariant() {
+            const nameEl = document.getElementById('inlineCustomColorName');
+            const hexEl = document.getElementById('inlineCustomColorHex');
+            const name = nameEl ? nameEl.value.trim() : '';
+            const hex = hexEl ? hexEl.value : '#9C5B34';
+            if (!name) {
+                alert('အရောင်အမည် ဖြည့်သွင်းပေးပါရှင်။');
+                if (nameEl) nameEl.focus();
+                return;
+            }
+            if (inlineColorVariants.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                alert('ဤအရောင်ကို ရွေးချယ်ပြီးသား ဖြစ်ပါသည်။');
+                return;
+            }
+            const mainImg = document.getElementById('pFormImage') ? document.getElementById('pFormImage').value.trim() : '';
+            inlineColorVariants.push({ name, hex, image: (inlineColorVariants.length === 0 && mainImg) ? mainImg : '' });
+            if (nameEl) nameEl.value = '';
+            renderInlineColorVariantsManager();
+        }
+
+        function removeInlineColorVariant(idx) {
+            inlineColorVariants.splice(idx, 1);
+            renderInlineColorVariantsManager();
+        }
+
+        function updateInlineColorField(idx, field, val) {
+            if (!inlineColorVariants[idx]) return;
+            inlineColorVariants[idx][field] = val;
+            if (field === 'image') updateInlineColorStatusOnly();
+        }
+
+        function updateInlineColorStatusOnly() {
+            const statusEl = document.getElementById('inlineColorImageStatus');
+            const mainBlock = document.getElementById('inlineMainImageBlock');
+            const mainInp = document.getElementById('pFormImage');
+            const total = inlineColorVariants.length;
+            const filled = inlineColorVariants.filter(c => (c.image || '').trim() !== '').length;
+            if (mainBlock && mainInp) {
+                if (total > 0) {
+                    mainBlock.classList.add('hidden');
+                    mainInp.required = false;
+                } else {
+                    mainBlock.classList.remove('hidden');
+                    mainInp.required = true;
+                }
+            }
+            if (!statusEl) return;
+            if (total === 0) {
+                statusEl.innerText = 'ပုံ ၁ ပုံသာ ထည့်မည်';
+                statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-200 text-stone-700';
+            } else if (filled === total) {
+                statusEl.innerText = `✓ ${total} ရောင် / ${filled} ပုံ ပြည့်စုံ`;
+                statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            } else {
+                statusEl.innerText = `⚠️ ${total} ရောင် → ပုံ ${total} ပုံလို (${filled}/${total})`;
+                statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900';
+            }
+        }
+
+        function renderInlineColorVariantsManager() {
+            const presetsEl = document.getElementById('inlineColorPresets');
+            const listEl = document.getElementById('inlineColorVariantsList');
+            if (presetsEl) {
+                presetsEl.innerHTML = INLINE_COLOR_PRESETS.map(p => {
+                    const active = inlineColorVariants.some(c => c.name.toLowerCase() === p.name.toLowerCase());
+                    return `<button type="button" onclick="toggleInlinePresetColor('${escapeHtml(p.name).replace(/'/g, "\\'")}', '${escapeHtml(p.hex)}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${active ? 'bg-amber-100 border-amber-500 text-amber-950' : 'bg-white border-stone-300 text-stone-700'}"><span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color:${escapeHtml(p.hex)}"></span>${escapeHtml(p.name)}</button>`;
+                }).join('');
+            }
+            if (listEl) {
+                listEl.innerHTML = inlineColorVariants.map((c, idx) => `
+                    <div class="flex items-center gap-1.5 bg-stone-50 p-1.5 rounded-xl border border-stone-200">
+                        <input type="color" value="${escapeHtml(c.hex || '#9C5B34')}" oninput="updateInlineColorField(${idx}, 'hex', this.value)" class="w-7 h-7 p-0.5 rounded border border-stone-300 shrink-0">
+                        <input type="text" value="${escapeHtml(c.name)}" oninput="updateInlineColorField(${idx}, 'name', this.value)" class="w-28 px-2 py-1 rounded-lg border border-stone-300 text-[11px] font-bold">
+                        <input type="url" value="${escapeHtml(c.image || '')}" oninput="updateInlineColorField(${idx}, 'image', this.value)" placeholder="ပုံ ${idx + 1} URL *" class="flex-1 px-2 py-1 rounded-lg border border-stone-300 text-[11px]">
+                        <button type="button" onclick="removeInlineColorVariant(${idx})" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 font-bold text-xs">&times;</button>
+                    </div>
+                `).join('');
+            }
+            updateInlineColorStatusOnly();
+        }
+
         function openAddProductForm() {
             populateInlineBadgeSelect('');
             document.getElementById('pFormId').value = '';
@@ -3329,6 +3472,8 @@ Store Information:
             if (document.getElementById('pFormPromotionEndDate')) document.getElementById('pFormPromotionEndDate').value = '';
             toggleInlinePromoDatePicker();
             document.getElementById('pFormImage').value = '';
+            inlineColorVariants = [];
+            renderInlineColorVariantsManager();
             document.getElementById('pFormDescMm').value = '';
             document.getElementById('productFormTitle').innerText = 'ပစ္စည်းအသစ် ထည့်သွင်းခြင်း';
             document.getElementById('productFormContainer').classList.remove('hidden');
@@ -3365,6 +3510,12 @@ Store Information:
             toggleInlinePromoDatePicker();
             document.getElementById('pFormBadge').value = p.badge || '';
             document.getElementById('pFormImage').value = p.image;
+            const rawColors = Array.isArray(p.colors) ? p.colors : [];
+            const hasNamedColors = rawColors.length > 1 || (rawColors.length === 1 && String(rawColors[0].name || '').toLowerCase() !== 'default');
+            inlineColorVariants = hasNamedColors
+                ? rawColors.map((c, idx) => ({ name: c.name || `Color ${idx + 1}`, hex: c.hex || '#9C5B34', image: c.image || (idx === 0 ? (p.image || '') : '') }))
+                : [];
+            renderInlineColorVariantsManager();
             document.getElementById('pFormDescMm').value = p.descriptionMm;
             document.getElementById('productFormTitle').innerText = 'ပစ္စည်း ပြင်ဆင်ခြင်း';
             document.getElementById('productFormContainer').classList.remove('hidden');
@@ -3390,6 +3541,28 @@ Store Information:
                 }
             }
 
+            let finalColors = [];
+            let finalMainImage = document.getElementById('pFormImage').value.trim();
+            if (inlineColorVariants.length > 0) {
+                const missing = inlineColorVariants.filter(c => !(c.image || '').trim());
+                if (missing.length > 0) {
+                    alert(`ရွေးချယ်ထားသော အရောင် (${inlineColorVariants.length} ရောင်) အတွက် ဓာတ်ပုံ ${inlineColorVariants.length} ပုံ အပြည့်အစုံ ထည့်သွင်းပေးပါရှင်။`);
+                    return;
+                }
+                finalColors = inlineColorVariants.map(c => ({
+                    name: c.name.trim() || 'Color',
+                    hex: c.hex || '#9C5B34',
+                    image: c.image.trim()
+                }));
+                finalMainImage = finalColors[0].image;
+            } else {
+                if (!finalMainImage) {
+                    alert('ဓာတ်ပုံ URL ထည့်သွင်းပေးပါရှင်။');
+                    return;
+                }
+                finalColors = [{ name: 'Default', hex: '#9C5B34', image: finalMainImage }];
+            }
+
             const hasValidPromoPrice = isPromoChecked && promoPriceVal !== null && promoPriceVal > 0 && (regularPrice <= 0 || promoPriceVal < regularPrice);
             const finalPrice = hasValidPromoPrice ? promoPriceVal : regularPrice;
             const finalOriginalPrice = (hasValidPromoPrice && regularPrice > 0) ? regularPrice : null;
@@ -3408,19 +3581,24 @@ Store Information:
                 isPromotion: isPromoChecked,
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
                 badge: document.getElementById('pFormBadge').value || null,
-                image: document.getElementById('pFormImage').value.trim(),
+                image: finalMainImage,
                 descriptionMm: document.getElementById('pFormDescMm').value.trim(),
                 descriptionEn: '',
-                colors: [{ name: 'Default', hex: '#9C5B34' }]
+                colors: finalColors
             };
 
             const action = id ? 'UPDATE_PRODUCT' : 'ADD_PRODUCT';
             try {
-                await fetch('api/shop.php', {
+                const res = await fetch('api/shop.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action, product })
                 });
+                const data = await res.json();
+                if (!res.ok || data.ok === false) {
+                    alert(data.error || 'သိမ်းဆည်းမှု မအောင်မြင်ပါ');
+                    return;
+                }
                 document.getElementById('productFormContainer').classList.add('hidden');
                 loadShopData();
                 renderAdminProducts();
