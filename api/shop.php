@@ -8,21 +8,49 @@
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 ini_set('display_errors', 0);
 
-// Setup CORS and JSON headers
+// Setup CORS and JSON headers (Strict Origin Allowlist to prevent credentialed CSRF/CORS abuse)
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if (!empty($origin)) {
+$allowedHosts = ['pontpontbagshop.com', 'www.pontpontbagshop.com', 'fgk.ije.mybluehost.me', 'localhost', '127.0.0.1'];
+if (!empty($_SERVER['HTTP_HOST'])) {
+    $currentHost = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST']));
+    if ($currentHost !== '') $allowedHosts[] = $currentHost;
+}
+$originAllowed = false;
+if ($origin !== '') {
+    $parsedOrigin = parse_url($origin);
+    $originHost = strtolower($parsedOrigin['host'] ?? '');
+    $originScheme = strtolower($parsedOrigin['scheme'] ?? '');
+    if (in_array($originScheme, ['http', 'https'], true) && in_array($originHost, $allowedHosts, true)) {
+        $originAllowed = true;
+    }
+}
+
+if ($originAllowed) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Access-Control-Allow-Credentials: true');
-} else {
+    header('Vary: Origin');
+} elseif ($origin === '') {
     header('Access-Control-Allow-Origin: *');
 }
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, Cookie');
 header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
 
 // Handle preflight OPTIONS request
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    if ($origin !== '' && !$originAllowed) {
+        http_response_code(403);
+        exit;
+    }
     http_response_code(204);
+    exit;
+}
+
+// Block untrusted cross-origin state-changing POST requests from browsers
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $origin !== '' && !$originAllowed) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'Forbidden: Untrusted origin.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -251,21 +279,14 @@ function handleSecureImageUpload($fileOrBase64, $subDir, $prefix = 'img') {
 
     // Case 2: Base64 data string (data:image/png;base64,...)
     if (is_string($fileOrBase64) && !empty($fileOrBase64)) {
-        if (preg_match('/^data:image\/(\w+);base64,(.+)$/', $fileOrBase64, $matches)) {
-            $ext = strtolower($matches[1]);
+        if (preg_match('/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/s', $fileOrBase64, $matches)) {
             $base64Data = $matches[2];
         } else {
-            $ext = 'jpg';
             $base64Data = $fileOrBase64;
         }
 
-        if ($ext === 'jpeg') $ext = 'jpg';
-        if (!in_array($ext, $allowedExts)) {
-            $ext = 'jpg';
-        }
-
-        $decoded = base64_decode($base64Data);
-        if ($decoded === false) {
+        $decoded = base64_decode($base64Data, true);
+        if ($decoded === false || strlen($decoded) === 0) {
             return ['ok' => false, 'error' => 'Invalid image data'];
         }
 
@@ -273,6 +294,16 @@ function handleSecureImageUpload($fileOrBase64, $subDir, $prefix = 'img') {
             return ['ok' => false, 'error' => 'ပုံအရွယ်အစားသည် 5MB ထက် မကျော်ရပါ'];
         }
 
+        // Verify actual image bytes via finfo and getimagesizefromstring (prevents HTML/SVG/polyglot uploads)
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo ? finfo_buffer($finfo, $decoded) : '';
+        if ($finfo) finfo_close($finfo);
+        $imgInfo = @getimagesizefromstring($decoded);
+        if (!in_array($mime, $allowedMimes, true) || $imgInfo === false) {
+            return ['ok' => false, 'error' => 'လက်ခံသော ပုံအမျိုးအစားများမှာ JPG, PNG, WEBP သာ ဖြစ်ပါသည်'];
+        }
+
+        $ext = ($mime === 'image/png') ? 'png' : (($mime === 'image/webp') ? 'webp' : 'jpg');
         $filename = $prefix . '_' . bin2hex(random_bytes(8)) . '_' . time() . '.' . $ext;
         $destPath = $uploadDir . $filename;
 
@@ -925,13 +956,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($body['newPassword'])) {
             $newPwd = trim($body['newPassword']);
             if (mb_strlen($newPwd) < 6) {
-            http_response_code(400);
+                http_response_code(400);
                 echo json_encode(['error' => 'စကားဝှက်အသစ်သည် အနည်းဆုံး ၆ လုံး ရှိရပါမည်'], JSON_UNESCAPED_UNICODE);
                 exit;
             }
-            if (isset($body['currentPassword']) && $body['currentPassword'] !== '') {
-                if (!password_verify($body['currentPassword'], $existing['password'])) {
-                http_response_code(400);
+            $isSelfUpdate = ($sessionUser['id'] === $userId);
+            if ($isSelfUpdate) {
+                $curPwd = (string)($body['currentPassword'] ?? '');
+                if ($curPwd === '' || !password_verify($curPwd, $existing['password'])) {
+                    http_response_code(400);
                     echo json_encode(['error' => 'လက်ရှိစကားဝှက် မှားယွင်းနေပါသည်'], JSON_UNESCAPED_UNICODE);
                     exit;
                 }
@@ -1122,9 +1155,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $incCpn->execute([$coupon['id']]);
                     }
                 }
-            } elseif (!empty($incoming['discount']) && (int)$incoming['discount'] > 0) {
-                // Fallback for promo
-                $discount = (int)round($calculatedSubtotal * 0.1);
             }
 
             // Delivery fee abolished (always 0)
@@ -1138,16 +1168,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $phone = mb_substr(trim($incoming['phone'] ?? ''), 0, 30);
             $address = mb_substr(trim($incoming['address'] ?? ''), 0, 250);
             $note = !empty($incoming['note']) ? mb_substr(trim($incoming['note']), 0, 200) : null;
-            $paymentMethod = in_array($incoming['paymentMethod'] ?? '', ['KPay', 'WavePay', 'COD'])
+            $allowedMethods = ['KPay', 'WavePay', 'AYAPay', 'COD'];
+            try {
+                $pmCodes = $pdo->query("SELECT code FROM payment_methods WHERE isActive = 1")->fetchAll(PDO::FETCH_COLUMN);
+                if (!empty($pmCodes)) {
+                    $allowedMethods = array_values(array_unique(array_merge($allowedMethods, $pmCodes)));
+                }
+            } catch (\Throwable $e) {}
+            $paymentMethod = in_array($incoming['paymentMethod'] ?? '', $allowedMethods, true)
                 ? $incoming['paymentMethod']
                 : 'COD';
             $transactionRef = !empty($incoming['transactionRef'])
                 ? mb_substr(trim($incoming['transactionRef']), 0, 50)
                 : null;
-            $paymentSlip = !empty($incoming['paymentSlip'])
-                ? mb_substr(trim($incoming['paymentSlip']), 0, 250)
+            $rawSlip = !empty($incoming['paymentSlip']) ? trim((string)$incoming['paymentSlip']) : '';
+            $paymentSlip = (preg_match('#^assets/uploads/slips/[a-zA-Z0-9_.\-]+$#', $rawSlip))
+                ? mb_substr($rawSlip, 0, 250)
                 : null;
-            $userEmail = $sessionUser ? $sessionUser['email'] : ($incoming['userEmail'] ?? null);
+            $userEmail = $sessionUser ? $sessionUser['email'] : null;
 
             $insOrder = $pdo->prepare("INSERT INTO orders (id, customerName, phone, city, address, note, paymentMethod, transactionRef, paymentSlip, couponCode, itemsJson, subtotal, discount, deliveryFee, total, status, createdAt, userEmail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $insOrder->execute([
@@ -1273,8 +1311,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 5.2 UPLOAD_SLIP (Public / Customer for Checkout)
+    // 5.2 UPLOAD_SLIP (Public / Customer for Checkout with per-IP rate limiting)
     if ($action === 'UPLOAD_SLIP') {
+        $clientIp = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        $now = time();
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS upload_attempts (
+                ip VARCHAR(45) NOT NULL PRIMARY KEY,
+                attempts INT NOT NULL DEFAULT 1,
+                lastAttempt INT NOT NULL
+            ) ENGINE=InnoDB");
+            $uRate = $pdo->prepare("SELECT attempts, lastAttempt FROM upload_attempts WHERE ip = ?");
+            $uRate->execute([$clientIp]);
+            $uRow = $uRate->fetch();
+            if ($uRow && ($now - (int)$uRow['lastAttempt'] < 600) && (int)$uRow['attempts'] >= 20) {
+                http_response_code(429);
+                echo json_encode(['ok' => false, 'error' => 'Upload အကြိမ်ရေ များနေပါသဖြင့် ခေတ္တစောင့်ဆိုင်းပေးပါ'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            $pdo->prepare("INSERT INTO upload_attempts (ip, attempts, lastAttempt) VALUES (?, 1, ?)
+                ON DUPLICATE KEY UPDATE attempts = IF(? - lastAttempt > 600, 1, attempts + 1), lastAttempt = ?")
+                ->execute([$clientIp, $now, $now, $now]);
+        } catch (\Throwable $e) {}
+
         $file = $_FILES['slip'] ?? ($body['slip_data'] ?? null);
         $res = handleSecureImageUpload($file, 'slips', 'slip');
         if ($res['ok']) {
@@ -1448,6 +1507,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (substr($url, -7) !== '/models') {
                         $url = rtrim($url, '/') . '/models';
                     }
+                }
+                if (!isSafeExternalUrl($url)) {
+                    echo json_encode(['ok' => false, 'models' => [], 'error' => 'Invalid or disallowed API URL.'], JSON_UNESCAPED_UNICODE);
+                    exit;
                 }
                 $headers = [];
                 if ($apiKey) {
@@ -1896,6 +1959,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cfg = $body['chatbotConfig'] ?? [];
         $provider = in_array($cfg['provider'] ?? '', ['mock', 'gemini', 'openai', 'groq', 'bedrock', 'custom']) ? $cfg['provider'] : 'mock';
         $apiUrl = ($provider === 'custom') ? trim($cfg['apiUrl'] ?? '') : '';
+        if ($provider === 'custom' && $apiUrl !== '' && !isSafeExternalUrl($apiUrl)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Invalid or disallowed Custom API URL.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         $region = trim($cfg['region'] ?? 'us-east-1');
         $apiKey = trim($cfg['apiKey'] ?? '');
         $model = trim($cfg['model'] ?? '');

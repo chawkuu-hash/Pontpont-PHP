@@ -73,11 +73,11 @@ require_once __DIR__ . '/config/db.php';
             <form onsubmit="handleAdminLogin(event)" class="space-y-4 text-left">
                 <div>
                     <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Admin Email)</label>
-                    <input type="email" id="loginEmail" required value="admin@pontpont.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <input type="email" id="loginEmail" required placeholder="admin@pontpont.com" autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>
-                    <input type="password" id="loginPassword" required value="admin123" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <button type="submit" id="loginSubmitBtn" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-lg shadow-amber-600/30 transition flex items-center justify-center gap-2">
                     <i data-lucide="log-in" class="w-4 h-4"></i>
@@ -89,7 +89,7 @@ require_once __DIR__ . '/config/db.php';
                 <a href="index.php" class="text-stone-500 hover:text-stone-900 flex items-center gap-1 font-semibold">
                     <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> စတိုးဆိုင်သို့ ပြန်သွားမည်
                 </a>
-                <span class="text-stone-400">Default: admin@pontpont.com</span>
+                <span class="text-stone-400">Protected Admin Portal</span>
             </div>
         </div>
     </div>

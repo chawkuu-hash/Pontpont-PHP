@@ -4,8 +4,8 @@
  * (ပုံ့ပုံ့ အိတ်ဆိုင် - Database အလိုအလျောက် သွင်းပေးသည့် စနစ်)
  */
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
+ini_set('display_errors', 0);
 
 $configFile = __DIR__ . '/config/db.php';
 $sqlFile = __DIR__ . '/database/pontpont_db.sql';

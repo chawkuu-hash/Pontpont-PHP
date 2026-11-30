@@ -4,9 +4,42 @@
  * AI Assistant & Facebook Messenger Integration Helper
  */
 
+if (!function_exists('isSafeExternalUrl')) {
+    /**
+     * Validate outbound URLs to prevent SSRF against localhost / private / link-local metadata networks
+     */
+    function isSafeExternalUrl($url) {
+        $parts = @parse_url((string)$url);
+        if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme']);
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return false;
+        }
+        $host = strtolower(trim($parts['host'], '[]'));
+        if ($host === 'localhost' || substr($host, -6) === '.local') {
+            return false;
+        }
+        // If host is already an IP literal, validate it directly
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+        $resolved = @gethostbynamel($host);
+        if (is_array($resolved) && !empty($resolved)) {
+            foreach ($resolved as $ip) {
+                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+}
+
 if (!function_exists('makeHttpRequest')) {
     /**
-     * Resilient HTTP requests using cURL or stream context
+     * Resilient HTTP requests using cURL or stream context with TLS verification enabled
      */
     function makeHttpRequest($url, $method = 'GET', $headers = [], $postData = null, $timeout = 20) {
         if (function_exists('curl_init')) {
@@ -14,8 +47,8 @@ if (!function_exists('makeHttpRequest')) {
             curl_setopt($ch, CURLOPT_URL, $url);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 
             $headerList = [];
             foreach ($headers as $k => $v) {
@@ -53,8 +86,8 @@ if (!function_exists('makeHttpRequest')) {
                     'ignore_errors' => true,
                 ],
                 'ssl' => [
-                    'verify_peer' => false,
-                    'verify_peer_name' => false,
+                    'verify_peer' => true,
+                    'verify_peer_name' => true,
                 ]
             ];
             if (strtoupper($method) === 'POST' && $postData !== null) {
@@ -480,6 +513,17 @@ if (!function_exists('processAiChatbotQuery')) {
 
         // Custom OpenAI-Compatible Provider (OpenWebUI, Ollama, LM Studio, etc.)
         if ($provider === 'custom' && $apiUrl) {
+            if (!isSafeExternalUrl($apiUrl)) {
+                return [
+                    'ok' => false,
+                    'reply' => generateIntelligentBurmeseReply($message, $pdo),
+                    'provider' => 'custom',
+                    'model' => ($model ?: 'custom'),
+                    'products' => $matchingProducts,
+                    'fallback' => true,
+                    'aiError' => 'Invalid or disallowed Custom API URL.'
+                ];
+            }
             $endpoint = (substr($apiUrl, -17) === '/chat/completions')
                 ? $apiUrl
                 : rtrim($apiUrl, '/') . '/chat/completions';

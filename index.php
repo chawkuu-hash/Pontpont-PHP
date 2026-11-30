@@ -863,6 +863,10 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     <input type="text" id="editAddress" class="w-full px-3 py-1.5 rounded-xl border border-stone-300">
                 </div>
                 <div>
+                    <label class="block font-semibold text-stone-700 mb-1">လက်ရှိ စကားဝှက် (စကားဝှက်ပြောင်းလိုမှသာ ဖြည့်ပါ)</label>
+                    <input type="password" id="editCurrentPassword" placeholder="••••••••" class="w-full px-3 py-1.5 rounded-xl border border-stone-300">
+                </div>
+                <div>
                     <label class="block font-semibold text-stone-700 mb-1">စကားဝှက်အသစ် (မပြောင်းလိုပါက အလွတ်ထားပါ)</label>
                     <input type="password" id="editPassword" placeholder="အနည်းဆုံး ၆ လုံး" class="w-full px-3 py-1.5 rounded-xl border border-stone-300">
                 </div>
@@ -1275,6 +1279,13 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 .replace(/'/g, '&#39;');
         }
 
+        function sanitizeSafeUrl(url) {
+            const raw = String(url || '').trim();
+            if (!raw) return '#';
+            if (/^(https?:\/\/|tel:|mailto:|assets\/)/i.test(raw)) return raw;
+            return '#';
+        }
+
         // Global App State
         let shopData = {
             products: [],
@@ -1680,9 +1691,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     };
                     socialBox.innerHTML = socials.map(item => {
                         const cls = styleMap[item.platform] || 'bg-stone-800 text-stone-200 border-stone-700 hover:bg-stone-700';
-                        const href = normalizeSocialUrl(item.platform, item.url);
+                        const href = sanitizeSafeUrl(normalizeSocialUrl(item.platform, item.url));
                         const txt = item.label ? `${item.platform}: ${item.label}` : item.platform;
-                        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${cls}">${escapeHtml(txt)}</a>`;
+                        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${cls}">${escapeHtml(txt)}</a>`;
                     }).join('');
                 }
             }
@@ -2656,7 +2667,6 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     transactionRef: txRef,
                     paymentSlip: uploadedSlipUrl,
                     couponCode: appliedCoupon ? appliedCoupon.code : null,
-                    discount: (appliedCoupon || appliedPromo) ? 10 : 0,
                     items: items
                 }
             };
@@ -2850,7 +2860,13 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             const phone = document.getElementById('editPhone').value.trim();
             const city = document.getElementById('editCity').value.trim();
             const address = document.getElementById('editAddress').value.trim();
+            const currentPassword = document.getElementById('editCurrentPassword') ? document.getElementById('editCurrentPassword').value : '';
             const newPassword = document.getElementById('editPassword').value;
+
+            if (newPassword && !currentPassword) {
+                alert('စကားဝှက်ပြောင်းရန် လက်ရှိစကားဝှက်ကို ထည့်သွင်းပေးပါ');
+                return;
+            }
 
             try {
                 const res = await fetch('api/shop.php', {
@@ -2859,11 +2875,13 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     body: JSON.stringify({
                         action: 'UPDATE_PROFILE',
                         userId: shopData.currentUser.id,
-                        name, phone, city, address, newPassword
+                        name, phone, city, address, currentPassword, newPassword
                     })
                 });
                 const data = await res.json();
                 if (data.ok) {
+                    if (document.getElementById('editCurrentPassword')) document.getElementById('editCurrentPassword').value = '';
+                    document.getElementById('editPassword').value = '';
                     shopData.currentUser = data.user;
                     alert('ကိုယ်ရေးအချက်အလက်များကို သိမ်းဆည်းပြီးပါပြီ။');
                     openProfileModal();
@@ -2979,12 +2997,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 div.className = 'p-3.5 rounded-2xl border border-stone-200 bg-stone-50 flex items-center justify-between text-xs';
                 div.innerHTML = `
                     <div>
-                        <span class="text-[10px] font-bold uppercase text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">${cat.id}</span>
-                        <h5 class="font-bold text-stone-900 mt-1">${cat.labelEn}</h5>
+                        <span class="text-[10px] font-bold uppercase text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">${escapeHtml(cat.id)}</span>
+                        <h5 class="font-bold text-stone-900 mt-1">${escapeHtml(cat.labelEn)}</h5>
                         <p class="text-[11px] text-stone-500">${count} items</p>
                     </div>
                     <div>
-                        <button onclick="handleDeleteCategory('${cat.id}')" class="px-2.5 py-1 text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold transition">Delete</button>
+                        <button onclick="handleDeleteCategory('${escapeHtml(cat.id)}')" class="px-2.5 py-1 text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold transition">Delete</button>
                     </div>
                 `;
                 container.appendChild(div);
@@ -3909,9 +3927,12 @@ Store Information:
 
             // Parse Markdown Images: ![alt](url)
             safe = safe.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|assets\/[^\s)]+)\)/g, function(match, alt, url) {
+                const safeHref = escapeHtml(sanitizeSafeUrl(url));
                 return `
                     <div class="my-2 rounded-2xl overflow-hidden border border-stone-200 bg-stone-100 shadow-xs max-w-full">
-                        <img src="${url}" alt="${alt}" class="w-full h-44 object-cover cursor-pointer hover:scale-[1.02] transition duration-300" onclick="window.open('${url}', '_blank')">
+                        <a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="block">
+                            <img src="${safeHref}" alt="${alt}" class="w-full h-44 object-cover hover:scale-[1.02] transition duration-300">
+                        </a>
                         ${alt ? `<div class="px-2.5 py-1 bg-white text-[10px] text-stone-600 font-semibold truncate flex items-center gap-1"><i data-lucide="tag" class="w-3 h-3 text-amber-600"></i> ${alt}</div>` : ''}
                     </div>
                 `;
