@@ -86,17 +86,14 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-        /* Christmas Upper Backdrop & Snowy UI Styling */
-        .christmas-santa-bg {
+        /* Fixed Full-Viewport Christmas Santa Sleigh Background & Snowy UI Styling */
+        .christmas-global-bg {
             background-image: url('assets/images/christmas_santa_bg.jpg');
-            background-position: center top;
+            background-position: center center;
             background-repeat: no-repeat;
             background-size: cover;
-            opacity: 0.48;
+            opacity: 0.45;
             filter: saturate(1.05);
-        }
-        .christmas-upper-fade {
-            background: linear-gradient(to bottom, rgba(250, 247, 242, 0.08) 0%, rgba(250, 247, 242, 0) 35%, rgba(250, 247, 242, 0.72) 86%, #FAF7F2 100%);
         }
         .christmas-snow-flake {
             position: fixed;
@@ -151,11 +148,14 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 </head>
 <body class="text-stone-800 antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900 overflow-x-hidden" id="appBody">
 
+    <!-- Fixed Full-Screen Christmas Santa Background (Stays Pinned While Scrolling) -->
+    <div id="christmasGlobalBg" class="christmas-global-bg fixed inset-0 pointer-events-none" style="z-index: 0;" aria-hidden="true"></div>
+
     <!-- Falling Snow Overlay (Non-blocking) -->
     <div id="christmasSnowLayer" class="fixed inset-0 pointer-events-none overflow-hidden" style="z-index: 35;" aria-hidden="true"></div>
 
     <!-- Top Announcement Bar -->
-    <div class="bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
+    <div class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
                 <span class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
@@ -254,13 +254,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         </div>
     </header>
 
-    <!-- Festive Christmas Backdrop Zone (Santa Sleigh Faint Background + Snow-Dusted Upper Showcase) -->
-    <section class="relative w-full overflow-hidden">
-        <!-- Faint Santa Sleigh & Snowy Pines Watercolor Background -->
-        <div class="christmas-santa-bg absolute inset-0 pointer-events-none" aria-hidden="true"></div>
-        <div class="christmas-upper-fade absolute inset-0 pointer-events-none" aria-hidden="true"></div>
-
-        <div class="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-4 space-y-8">
+    <!-- Upper Hero & TikTok Showcase (Over Fixed Full-Screen Christmas Background) -->
+    <section class="relative z-10 w-full">
+        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-8">
             <?php if ($isPromoPage): ?>
             <!-- Promotion Hero Banner (Snow-Dusted) -->
             <div id="heroBanner" class="rounded-3xl p-6 sm:p-10 pt-8 sm:pt-11 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-rose-950 via-stone-900 to-amber-950 border border-white/25">
@@ -373,7 +369,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
     </section>
 
     <!-- Main Content Area -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-6 space-y-8">
+    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-6 space-y-8">
 
         <?php if (!$isPromoPage): ?>
         <!-- Announcements / Promotion Slideshow (Snow-Dusted Rim) -->
@@ -502,7 +498,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
     </main>
 
     <!-- Footer & Shop Info -->
-    <footer class="bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
+    <footer class="relative z-10 bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <!-- Col 1: Brand Info -->
