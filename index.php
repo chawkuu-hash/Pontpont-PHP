@@ -600,15 +600,10 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                             <span>ကူပွန်လျှော့ဈေး (10%):</span>
                             <span id="cartDiscountText" class="font-bold">-0 Ks</span>
                         </div>
-                        <div class="flex justify-between text-stone-600">
-                            <span>ပို့ဆောင်ခ (Delivery Fee):</span>
-                            <span id="cartDeliveryFeeText" class="font-bold">2,500 Ks</span>
-                        </div>
                         <div class="border-t border-stone-200 pt-2 flex justify-between text-sm font-extrabold text-stone-900">
                             <span>ကျသင့်ငွေ စုစုပေါင်း:</span>
                             <span id="cartTotalText" class="text-amber-700">0 Ks</span>
                         </div>
-                        <p id="freeDeliveryNoteText" class="text-[10px] text-amber-700 pt-1">* ၁ သိန်းကျပ်အထက် ဝယ်ယူပါက ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ဖြစ်ပါသည်။</p>
                     </div>
                 </div>
 
@@ -630,16 +625,16 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                             <input type="tel" id="orderPhone" placeholder="09xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1">မြို့နယ် (City / Delivery Zone) *</label>
-                            <select id="orderCity" onchange="updateDeliveryFeeFromCity()" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
-                                <option value="Mandalay (မန္တလေး - မြို့တွင်း)" data-fee="2500">Mandalay (မန္တလေး - မြို့တွင်း) - 2,500 Ks</option>
-                                <option value="Pyin Oo Lwin (ပြင်ဦးလွင်)" data-fee="3500">Pyin Oo Lwin (ပြင်ဦးလွင်) - 3,500 Ks</option>
-                                <option value="Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ)" data-fee="3500">Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ) - 3,500 Ks</option>
-                                <option value="Yangon (ရန်ကုန်)" data-fee="4000">Yangon (ရန်ကုန်) - 4,000 Ks</option>
-                                <option value="Naypyidaw (နေပြည်တော်)" data-fee="3500">Naypyidaw (နေပြည်တော်) - 3,500 Ks</option>
-                                <option value="Taunggyi (တောင်ကြီး)" data-fee="4000">Taunggyi (တောင်ကြီး) - 4,000 Ks</option>
-                                <option value="Magway / Pakokku (မကွေး / ပခုက္ကူ)" data-fee="4000">Magway / Pakokku (မကွေး / ပခုက္ကူ) - 4,000 Ks</option>
-                                <option value="Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)" data-fee="4500">Other Cities / ကားဂိတ်တင် (အခြားမြို့များ) - 4,500 Ks</option>
+                            <label class="block font-bold text-stone-700 mb-1">မြို့နယ် (City) *</label>
+                            <select id="orderCity" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
+                                <option value="Mandalay (မန္တလေး - မြို့တွင်း)">Mandalay (မန္တလေး - မြို့တွင်း)</option>
+                                <option value="Pyin Oo Lwin (ပြင်ဦးလွင်)">Pyin Oo Lwin (ပြင်ဦးလွင်)</option>
+                                <option value="Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ)">Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ)</option>
+                                <option value="Yangon (ရန်ကုန်)">Yangon (ရန်ကုန်)</option>
+                                <option value="Naypyidaw (နေပြည်တော်)">Naypyidaw (နေပြည်တော်)</option>
+                                <option value="Taunggyi (တောင်ကြီး)">Taunggyi (တောင်ကြီး)</option>
+                                <option value="Magway / Pakokku (မကွေး / ပခုက္ကူ)">Magway / Pakokku (မကွေး / ပခုက္ကူ)</option>
+                                <option value="Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)">Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)</option>
                             </select>
                         </div>
                         <div>
@@ -1372,7 +1367,6 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 }
 
                 renderCategories();
-                renderDeliveryZonesDropdown();
                 if (IS_PROMO_PAGE) {
                     renderPromoCouponsBar();
                 } else {
@@ -2309,63 +2303,14 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             } else if (appliedPromo) {
                 discount = Math.round(subtotal * 0.1);
             }
-            const cityFee = getSelectedCityFee();
-            const delCfg = shopData.deliveryConfig || {};
-            const s = shopData.settings || {};
-            const freeEnabled = delCfg.freeEnabled !== undefined ? Boolean(delCfg.freeEnabled) : (s.free_delivery_enabled !== '0');
-            const freeThreshold = delCfg.freeThreshold !== undefined ? Number(delCfg.freeThreshold) : Number(s.free_delivery_threshold || 100000);
-            const isFreeDelivery = freeEnabled && freeThreshold > 0 && ((subtotal - discount) >= freeThreshold);
-            const deliveryFee = isFreeDelivery ? 0 : cityFee;
-            const total = Math.max(0, subtotal - discount + deliveryFee);
-
-            const freeNoteEl = document.getElementById('freeDeliveryNoteText');
-            if (freeNoteEl) {
-                if (freeEnabled && freeThreshold > 0) {
-                    freeNoteEl.innerText = `* ${freeThreshold.toLocaleString()} ကျပ်အထက် ဝယ်ယူပါက ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ဖြစ်ပါသည်။`;
-                    freeNoteEl.classList.remove('hidden');
-                } else {
-                    freeNoteEl.classList.add('hidden');
-                }
-            }
+            const total = Math.max(0, subtotal - discount);
 
             document.getElementById('cartSubtotalText').innerText = subtotal.toLocaleString() + ' Ks';
             document.getElementById('cartDiscountText').innerText = '-' + discount.toLocaleString() + ' Ks';
             document.getElementById('cartDiscountRow').style.display = (discount > 0) ? 'flex' : 'none';
-            document.getElementById('cartDeliveryFeeText').innerText = (deliveryFee === 0 ? 'Free (အခမဲ့)' : deliveryFee.toLocaleString() + ' Ks');
             document.getElementById('cartTotalText').innerText = total.toLocaleString() + ' Ks';
 
             lucide.createIcons();
-        }
-
-        function renderDeliveryZonesDropdown() {
-            const select = document.getElementById('orderCity');
-            if (!select) return;
-            const zones = Array.isArray(shopData.deliveryZones) && shopData.deliveryZones.length > 0
-                ? shopData.deliveryZones
-                : safeParseJsonArray(shopData.settings && shopData.settings.delivery_zones, []);
-            if (!zones || zones.length === 0) return;
-
-            const prevVal = select.value;
-            select.innerHTML = zones.map(z => {
-                const feeNum = Math.max(0, parseInt(z.fee) || 0);
-                const feeLabel = feeNum === 0 ? 'Free (အခမဲ့)' : `${feeNum.toLocaleString()} Ks`;
-                return `<option value="${escapeHtml(z.name)}" data-fee="${feeNum}">${escapeHtml(z.name)} - ${escapeHtml(feeLabel)}</option>`;
-            }).join('');
-            if (prevVal && zones.some(z => z.name === prevVal)) {
-                select.value = prevVal;
-            }
-            updateCartUI();
-        }
-
-        function getSelectedCityFee() {
-            const select = document.getElementById('orderCity');
-            if (!select || !select.selectedOptions[0]) return 2500;
-            const parsed = parseInt(select.selectedOptions[0].getAttribute('data-fee'), 10);
-            return isNaN(parsed) ? 2500 : parsed;
-        }
-
-        function updateDeliveryFeeFromCity() {
-            updateCartUI();
         }
 
         function handleSlipFileSelect(event) {

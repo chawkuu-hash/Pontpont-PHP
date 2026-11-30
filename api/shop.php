@@ -38,56 +38,24 @@ function isHttpsRequest() {
         || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 }
 
-// Supported cities with default delivery fees (overridable via settings.delivery_zones)
+// Supported cities (delivery fees abolished)
 $CITIES = [
-    ['name' => 'Mandalay (မန္တလေး - မြို့တွင်း)', 'fee' => 2500],
-    ['name' => 'Pyin Oo Lwin (ပြင်ဦးလွင်)', 'fee' => 3500],
-    ['name' => 'Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ)', 'fee' => 3500],
-    ['name' => 'Yangon (ရန်ကုန်)', 'fee' => 4000],
-    ['name' => 'Naypyidaw (နေပြည်တော်)', 'fee' => 3500],
-    ['name' => 'Taunggyi (တောင်ကြီး)', 'fee' => 4000],
-    ['name' => 'Magway / Pakokku (မကွေး / ပခုက္ကူ)', 'fee' => 4000],
-    ['name' => 'Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)', 'fee' => 4500],
+    ['name' => 'Mandalay (မန္တလေး - မြို့တွင်း)', 'fee' => 0],
+    ['name' => 'Pyin Oo Lwin (ပြင်ဦးလွင်)', 'fee' => 0],
+    ['name' => 'Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ)', 'fee' => 0],
+    ['name' => 'Yangon (ရန်ကုန်)', 'fee' => 0],
+    ['name' => 'Naypyidaw (နေပြည်တော်)', 'fee' => 0],
+    ['name' => 'Taunggyi (တောင်ကြီး)', 'fee' => 0],
+    ['name' => 'Magway / Pakokku (မကွေး / ပခုက္ကူ)', 'fee' => 0],
+    ['name' => 'Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)', 'fee' => 0],
 ];
 
-// Helper: Load configured delivery zones and free-delivery threshold
+// Helper: Return city list with zero delivery fee (Delivery Fee & Zones abolished)
 function getDeliveryConfig($pdo, $defaultCities) {
-    $zones = $defaultCities;
-    $freeEnabled = true;
-    $freeThreshold = 100000;
-    try {
-        $stmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('delivery_zones', 'free_delivery_enabled', 'free_delivery_threshold')");
-        $rows = [];
-        while ($r = $stmt->fetch()) {
-            $rows[$r['key']] = $r['value'];
-        }
-        if (!empty($rows['delivery_zones'])) {
-            $decoded = json_decode($rows['delivery_zones'], true);
-            if (is_array($decoded) && count($decoded) > 0) {
-                $clean = [];
-                foreach ($decoded as $item) {
-                    $name = trim((string)($item['name'] ?? ''));
-                    if ($name !== '') {
-                        $clean[] = ['name' => $name, 'fee' => max(0, (int)($item['fee'] ?? 0))];
-                    }
-                }
-                if (!empty($clean)) {
-                    $zones = $clean;
-                }
-            }
-        }
-        if (isset($rows['free_delivery_enabled'])) {
-            $freeEnabled = ($rows['free_delivery_enabled'] !== '0');
-        }
-        if (isset($rows['free_delivery_threshold'])) {
-            $freeThreshold = max(0, (int)$rows['free_delivery_threshold']);
-        }
-    } catch (\Throwable $e) {}
-
     return [
-        'zones'         => $zones,
-        'freeEnabled'   => $freeEnabled,
-        'freeThreshold' => $freeThreshold,
+        'zones'         => $defaultCities,
+        'freeEnabled'   => false,
+        'freeThreshold' => 0,
     ];
 }
 
@@ -1159,23 +1127,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $discount = (int)round($calculatedSubtotal * 0.1);
             }
 
-            // Delivery fee calculation (from configurable settings)
-            $deliveryCfg = getDeliveryConfig($pdo, $CITIES);
-            $zones = $deliveryCfg['zones'];
-            $cityName = $incoming['city'] ?? ($zones[0]['name'] ?? $CITIES[0]['name']);
-            $fee = $zones[0]['fee'] ?? 2500;
-            foreach ($zones as $c) {
-                if ($c['name'] === $cityName) {
-                    $fee = (int)$c['fee'];
-                    break;
-                }
-            }
-
-            $isFreeDelivery = $deliveryCfg['freeEnabled']
-                && $deliveryCfg['freeThreshold'] > 0
-                && (($calculatedSubtotal - $discount) >= $deliveryCfg['freeThreshold']);
-            $deliveryFee = $isFreeDelivery ? 0 : $fee;
-            $calculatedTotal = max(0, $calculatedSubtotal - $discount + $deliveryFee);
+            // Delivery fee abolished (always 0)
+            $cityName = trim((string)($incoming['city'] ?? ($CITIES[0]['name'] ?? 'Mandalay')));
+            $deliveryFee = 0;
+            $calculatedTotal = max(0, $calculatedSubtotal - $discount);
 
             $orderId = 'PP-2026-' . rand(1000, 9999);
             $createdAt = gmdate('Y-m-d\TH:i:s\Z');
@@ -1919,8 +1874,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_secret',
                 'app_version', 'app_min_version', 'app_download_url',
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
-                'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges',
-                'delivery_zones', 'free_delivery_enabled', 'free_delivery_threshold'
+                'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges'
             ];
             $stmt = $pdo->prepare("INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?");
             foreach ($incomingSettings as $k => $v) {

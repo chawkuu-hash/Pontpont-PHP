@@ -153,31 +153,6 @@ if (!function_exists('buildLiveShopContextForAI')) {
             }
         } catch (\Throwable $e) {}
 
-        // 4. Delivery Fees & Free Delivery Threshold
-        try {
-            $delStmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('delivery_zones', 'free_delivery_enabled', 'free_delivery_threshold')");
-            $delSet = [];
-            while ($dr = $delStmt->fetch(PDO::FETCH_ASSOC)) {
-                $delSet[$dr['key']] = $dr['value'];
-            }
-            $zones = json_decode($delSet['delivery_zones'] ?? '[]', true);
-            if (is_array($zones) && !empty($zones)) {
-                $zParts = [];
-                foreach ($zones as $z) {
-                    if (!empty($z['name'])) {
-                        $f = max(0, (int)($z['fee'] ?? 0));
-                        $zParts[] = $z['name'] . ': ' . ($f === 0 ? 'Free' : number_format($f) . ' Ks');
-                    }
-                }
-                $freeEn = ($delSet['free_delivery_enabled'] ?? '1') !== '0';
-                $freeTh = (int)($delSet['free_delivery_threshold'] ?? 100000);
-                $freeStr = ($freeEn && $freeTh > 0) ? (" | Free Delivery for orders >= " . number_format($freeTh) . " Ks") : "";
-                if (!empty($zParts)) {
-                    $lines[] = "\nDelivery Fees: " . implode(' | ', $zParts) . $freeStr;
-                }
-            }
-        } catch (\Throwable $e) {}
-
         return implode("\n", $lines);
     }
 }

@@ -1227,34 +1227,6 @@ require_once __DIR__ . '/config/db.php';
                         <div id="tiktokVideosList" class="space-y-2.5"></div>
                     </div>
 
-                    <!-- Delivery Fee & Zones Settings -->
-                    <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
-                        <div class="flex items-center justify-between border-b pb-3">
-                            <div>
-                                <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
-                                    <i data-lucide="truck" class="w-4 h-4 text-emerald-600"></i> ပို့ဆောင်ခ နှုန်းထားများ စီမံခြင်း (Delivery Fee &amp; Zones)
-                                </h5>
-                                <p class="text-[11px] text-stone-400 mt-0.5">မြို့နယ်အလိုက် ပို့ဆောင်ခနှင့် Free Delivery သတ်မှတ်ချက်ကို စိတ်ကြိုက်ပြင်ဆင်နိုင်ပါသည်</p>
-                            </div>
-                            <button type="button" onclick="addDeliveryZoneRow()" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-bold flex items-center gap-1 transition">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> မြို့နယ် ထည့်မည်
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-emerald-50/50 p-3.5 rounded-2xl border border-emerald-200/70">
-                            <div class="flex items-center gap-2">
-                                <input type="checkbox" id="setFreeDeliveryEnabled" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
-                                <label for="setFreeDeliveryEnabled" class="font-bold text-stone-800 cursor-pointer">သတ်မှတ်ငွေပမာဏအထက် ဝယ်ယူပါက Free Delivery ပေးမည်</label>
-                            </div>
-                            <div>
-                                <label class="block font-bold mb-1 text-stone-700">အခမဲ့ ပို့ဆောင်ပေးမည့် အနည်းဆုံးငွေ (MMK)</label>
-                                <input type="number" id="setFreeDeliveryThreshold" min="0" step="1000" placeholder="100000" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono">
-                            </div>
-                        </div>
-
-                        <div id="deliveryZonesList" class="space-y-2"></div>
-                    </div>
-
                     <!-- Telegram Notification Settings -->
                     <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
                         <div class="flex items-center justify-between border-b pb-3">
@@ -1671,7 +1643,7 @@ require_once __DIR__ . '/config/db.php';
                             <span>လျှော့ဈေး (Discount):</span>
                             <span class="font-bold" id="invDiscount">-0 Ks</span>
                         </div>
-                        <div class="flex justify-between">
+                        <div class="flex justify-between" id="invDeliveryFeeRow">
                             <span>ပို့ဆောင်ခ (Delivery Fee):</span>
                             <span class="font-bold text-stone-900" id="invDeliveryFee">0 Ks</span>
                         </div>
@@ -3431,6 +3403,8 @@ require_once __DIR__ . '/config/db.php';
             document.getElementById('invDiscount').innerText = '-' + discount.toLocaleString() + ' Ks';
             document.getElementById('invDiscountRow').style.display = discount > 0 ? 'flex' : 'none';
             document.getElementById('invDeliveryFee').innerText = fee === 0 ? 'Free (အခမဲ့)' : fee.toLocaleString() + ' Ks';
+            const invDelRow = document.getElementById('invDeliveryFeeRow');
+            if (invDelRow) invDelRow.style.display = fee > 0 ? 'flex' : 'none';
             document.getElementById('invTotal').innerText = netTotal.toLocaleString() + ' Ks';
 
             document.getElementById('invoiceModal').classList.remove('hidden');
@@ -4295,18 +4269,6 @@ require_once __DIR__ . '/config/db.php';
         let adminContactPhones = [];
         let adminSocialLinks = [];
         let adminTiktokVideos = [];
-        let adminDeliveryZones = [];
-
-        const DEFAULT_DELIVERY_ZONES = [
-            { name: 'Mandalay (မန္တလေး - မြို့တွင်း)', fee: 2500 },
-            { name: 'Pyin Oo Lwin (ပြင်ဦးလွင်)', fee: 3500 },
-            { name: 'Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ)', fee: 3500 },
-            { name: 'Yangon (ရန်ကုန်)', fee: 4000 },
-            { name: 'Naypyidaw (နေပြည်တော်)', fee: 3500 },
-            { name: 'Taunggyi (တောင်ကြီး)', fee: 4000 },
-            { name: 'Magway / Pakokku (မကွေး / ပခုက္ကူ)', fee: 4000 },
-            { name: 'Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)', fee: 4500 }
-        ];
 
         function safeParseJsonArray(raw, fallback = []) {
             if (!raw) return fallback;
@@ -4400,35 +4362,6 @@ require_once __DIR__ . '/config/db.php';
             renderTiktokVideosEditor();
         }
 
-        function renderDeliveryZonesEditor() {
-            const box = document.getElementById('deliveryZonesList');
-            if (!box) return;
-            if (adminDeliveryZones.length === 0) {
-                box.innerHTML = `<p class="text-[11px] text-stone-400 italic py-1">မြို့နယ် မရှိသေးပါ။ "+ မြို့နယ် ထည့်မည်" ကို နှိပ်ပါ။</p>`;
-                return;
-            }
-            box.innerHTML = adminDeliveryZones.map((item, idx) => `
-                <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-stone-50 p-2 rounded-xl border border-stone-200">
-                    <input type="text" value="${escapeHtml(item.name || '')}" oninput="adminDeliveryZones[${idx}].name = this.value" placeholder="မြို့နယ် / နေရာ (ဥပမာ- Mandalay)" class="flex-1 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs">
-                    <div class="flex items-center gap-1.5">
-                        <input type="number" min="0" step="100" value="${Number(item.fee || 0)}" oninput="adminDeliveryZones[${idx}].fee = Math.max(0, parseInt(this.value) || 0)" placeholder="2500" class="w-32 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono">
-                        <span class="text-stone-500 font-bold">Ks</span>
-                    </div>
-                    <button type="button" onclick="removeDeliveryZoneRow(${idx})" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg font-bold text-xs">ဖျက်မည်</button>
-                </div>
-            `).join('');
-        }
-
-        function addDeliveryZoneRow() {
-            adminDeliveryZones.push({ name: '', fee: 2500 });
-            renderDeliveryZonesEditor();
-        }
-
-        function removeDeliveryZoneRow(idx) {
-            adminDeliveryZones.splice(idx, 1);
-            renderDeliveryZonesEditor();
-        }
-
         function renderSettings() {
             const s = shopData.settings || {};
             const setIf = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
@@ -4462,18 +4395,6 @@ require_once __DIR__ . '/config/db.php';
             if (ttCheck) ttCheck.checked = (s.tiktok_enabled !== '0');
             adminTiktokVideos = safeParseJsonArray(s.tiktok_videos, []);
             renderTiktokVideosEditor();
-
-            // Delivery Fee & Zones
-            const freeDelCheck = document.getElementById('setFreeDeliveryEnabled');
-            if (freeDelCheck) freeDelCheck.checked = (s.free_delivery_enabled !== '0');
-            setIf('setFreeDeliveryThreshold', s.free_delivery_threshold !== undefined ? s.free_delivery_threshold : '100000');
-            adminDeliveryZones = safeParseJsonArray(s.delivery_zones, []);
-            if (adminDeliveryZones.length === 0 && Array.isArray(shopData.deliveryZones) && shopData.deliveryZones.length > 0) {
-                adminDeliveryZones = shopData.deliveryZones.map(z => ({ name: z.name, fee: Number(z.fee || 0) }));
-            } else if (adminDeliveryZones.length === 0) {
-                adminDeliveryZones = DEFAULT_DELIVERY_ZONES.map(z => ({ ...z }));
-            }
-            renderDeliveryZonesEditor();
 
             // Telegram
             setIf('setTelegramBotToken', s.telegram_bot_token);
@@ -4571,9 +4492,6 @@ require_once __DIR__ . '/config/db.php';
             const cleanTiktoks = adminTiktokVideos
                 .map(v => ({ title: String(v.title || '').trim(), url: String(v.url || '').trim() }))
                 .filter(v => v.url !== '');
-            const cleanZones = adminDeliveryZones
-                .map(z => ({ name: String(z.name || '').trim(), fee: Math.max(0, parseInt(z.fee) || 0) }))
-                .filter(z => z.name !== '');
 
             const settings = {
                 title_bar: document.getElementById('setTitleBar') ? document.getElementById('setTitleBar').value.trim() : '',
@@ -4588,9 +4506,6 @@ require_once __DIR__ . '/config/db.php';
                 social_links: JSON.stringify(cleanSocials),
                 tiktok_enabled: document.getElementById('setTiktokEnabled') && document.getElementById('setTiktokEnabled').checked ? '1' : '0',
                 tiktok_videos: JSON.stringify(cleanTiktoks),
-                delivery_zones: JSON.stringify(cleanZones.length ? cleanZones : DEFAULT_DELIVERY_ZONES),
-                free_delivery_enabled: document.getElementById('setFreeDeliveryEnabled') && document.getElementById('setFreeDeliveryEnabled').checked ? '1' : '0',
-                free_delivery_threshold: String(Math.max(0, parseInt(document.getElementById('setFreeDeliveryThreshold')?.value || '0') || 0)),
                 kpay_account: document.getElementById('setKpayAccount').value.trim(),
                 telegram_bot_token: document.getElementById('setTelegramBotToken').value.trim(),
                 telegram_chat_id: document.getElementById('setTelegramChatId').value.trim(),

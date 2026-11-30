@@ -168,21 +168,6 @@ function ensureSchemaUpdated($pdo) {
             'product_badges',
             json_encode(['Best Seller', 'Wholesale Hot', 'New Arrival', 'Sale', 'Promotion'], JSON_UNESCAPED_UNICODE)
         ]);
-        $seedSettingsStmt->execute(['free_delivery_enabled', '1']);
-        $seedSettingsStmt->execute(['free_delivery_threshold', '100000']);
-        $seedSettingsStmt->execute([
-            'delivery_zones',
-            json_encode([
-                ['name' => 'Mandalay (မန္တလေး - မြို့တွင်း)', 'fee' => 2500],
-                ['name' => 'Pyin Oo Lwin (ပြင်ဦးလွင်)', 'fee' => 3500],
-                ['name' => 'Sagaing / Monywa (စစ်ကိုင်း / မုံရွာ)', 'fee' => 3500],
-                ['name' => 'Yangon (ရန်ကုန်)', 'fee' => 4000],
-                ['name' => 'Naypyidaw (နေပြည်တော်)', 'fee' => 3500],
-                ['name' => 'Taunggyi (တောင်ကြီး)', 'fee' => 4000],
-                ['name' => 'Magway / Pakokku (မကွေး / ပခုက္ကူ)', 'fee' => 4000],
-                ['name' => 'Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)', 'fee' => 4500],
-            ], JSON_UNESCAPED_UNICODE)
-        ]);
 
         // 5. Ensure payment_methods table exists
         $pdo->exec("CREATE TABLE IF NOT EXISTS `payment_methods` (
