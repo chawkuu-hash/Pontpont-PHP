@@ -416,9 +416,17 @@ function buildScopedResponse($pdo, $sessionUser) {
     }
 
     $productCodeById = [];
+    $productColorCodesById = [];
     foreach ($products as $prodItem) {
         if (!empty($prodItem['productCode'])) {
             $productCodeById[$prodItem['id']] = $prodItem['productCode'];
+        }
+        if (!empty($prodItem['colors']) && is_array($prodItem['colors'])) {
+            foreach ($prodItem['colors'] as $clr) {
+                if (!empty($clr['name']) && !empty($clr['code'])) {
+                    $productColorCodesById[$prodItem['id']][strtolower(trim((string)$clr['name']))] = (string)$clr['code'];
+                }
+            }
         }
     }
 
@@ -427,8 +435,14 @@ function buildScopedResponse($pdo, $sessionUser) {
         $items = json_decode($o['itemsJson'] ?: '[]', true);
         if (!is_array($items)) $items = [];
         foreach ($items as &$it) {
-            if (empty($it['productCode']) && !empty($it['productId']) && isset($productCodeById[$it['productId']])) {
-                $it['productCode'] = $productCodeById[$it['productId']];
+            if (empty($it['productCode']) && !empty($it['productId'])) {
+                $pid = (string)$it['productId'];
+                $clrKey = strtolower(trim((string)($it['selectedColor'] ?? '')));
+                if ($clrKey !== '' && isset($productColorCodesById[$pid][$clrKey])) {
+                    $it['productCode'] = $productColorCodesById[$pid][$clrKey];
+                } elseif (isset($productCodeById[$pid])) {
+                    $it['productCode'] = $productCodeById[$pid];
+                }
             }
         }
         unset($it);
@@ -1120,15 +1134,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
 
+                $selColorName = mb_substr((string)($item['selectedColor'] ?? 'Default'), 0, 40);
+                $matchedColorCode = null;
+                $matchedColorImg = null;
+                if ($product && !empty($product['colorsJson'])) {
+                    $prodColorsArr = json_decode($product['colorsJson'], true);
+                    if (is_array($prodColorsArr)) {
+                        foreach ($prodColorsArr as $pc) {
+                            if (strcasecmp(trim((string)($pc['name'] ?? '')), trim($selColorName)) === 0) {
+                                if (!empty($pc['code'])) $matchedColorCode = trim((string)$pc['code']);
+                                if (!empty($pc['image'])) $matchedColorImg = trim((string)$pc['image']);
+                                break;
+                            }
+                        }
+                    }
+                }
+
                 $verifiedItems[] = [
                     'productId'     => $productId,
-                    'productCode'   => $product ? (!empty($product['productCode']) ? (string)$product['productCode'] : null) : (!empty($item['productCode']) ? trim((string)$item['productCode']) : null),
+                    'productCode'   => $matchedColorCode ?: ($product ? (!empty($product['productCode']) ? (string)$product['productCode'] : null) : (!empty($item['productCode']) ? trim((string)$item['productCode']) : null)),
                     'nameEn'        => $product ? $product['nameEn'] : (string)($item['nameEn'] ?? ''),
                     'nameMm'        => $product ? $product['nameMm'] : (string)($item['nameMm'] ?? ''),
                     'price'         => $unitPrice,
                     'quantity'      => $qty,
-                    'selectedColor' => mb_substr((string)($item['selectedColor'] ?? 'Default'), 0, 40),
-                    'image'         => $product ? $product['image'] : (string)($item['image'] ?? ''),
+                    'selectedColor' => $selColorName,
+                    'image'         => $matchedColorImg ?: ($product ? $product['image'] : (string)($item['image'] ?? '')),
                 ];
             }
 
@@ -1602,7 +1632,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // Helper: Normalize and validate per-color images when named colors are configured
+    // Helper: Normalize and validate per-color images and ID codes when named colors are configured
     function normalizeAndValidateProductColors(array $p, ?string &$errorMsg = null): array {
         $errorMsg = null;
         $rawColors = $p['colors'] ?? null;
@@ -1616,11 +1646,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name = trim((string)($c['name'] ?? ''));
             $hex  = trim((string)($c['hex'] ?? '#9C5B34'));
             $img  = trim((string)($c['image'] ?? ''));
+            $code = trim((string)($c['code'] ?? ''));
             if ($name === '') continue;
             if (!preg_match('/^#[0-9A-Fa-f]{3,8}$/', $hex)) {
                 $hex = '#9C5B34';
             }
             $item = ['name' => mb_substr($name, 0, 50), 'hex' => $hex];
+            if ($code !== '') {
+                $item['code'] = mb_substr($code, 0, 50);
+            }
             if ($img !== '') {
                 $item['image'] = $img;
             }
@@ -1629,19 +1663,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $hasNamedColors = count($normalized) > 1 || (count($normalized) === 1 && strcasecmp($normalized[0]['name'], 'Default') !== 0);
         if ($hasNamedColors) {
-            $missing = [];
+            $count = count($normalized);
+            $missingCodes = [];
+            $missingImages = [];
             foreach ($normalized as $c) {
+                if (empty($c['code'])) {
+                    $missingCodes[] = $c['name'];
+                }
                 if (empty($c['image'])) {
-                    $missing[] = $c['name'];
+                    $missingImages[] = $c['name'];
                 }
             }
-            if (!empty($missing)) {
-                $count = count($normalized);
-                $errorMsg = "ရွေးထားသော အရောင် {$count} ရောင်အတွက် ဓာတ်ပုံ {$count} ပုံ အပြည့်အစုံ ထည့်သွင်းပေးပါ (ပုံမပါသေးသော အရောင်: " . implode(', ', $missing) . ")";
+            if (!empty($missingCodes)) {
+                $errorMsg = "ရွေးထားသော အရောင် {$count} ရောင်အတွက် ID Code {$count} ခု အပြည့်အစုံ ထည့်သွင်းပေးပါ (ID Code မပါသေးသော အရောင်: " . implode(', ', $missingCodes) . ")";
+                return [];
+            }
+            if (!empty($missingImages)) {
+                $errorMsg = "ရွေးထားသော အရောင် {$count} ရောင်အတွက် ဓာတ်ပုံ {$count} ပုံ အပြည့်အစုံ ထည့်သွင်းပေးပါ (ပုံမပါသေးသော အရောင်: " . implode(', ', $missingImages) . ")";
                 return [];
             }
         }
         return $normalized;
+    }
+
+    function deriveSummaryProductCode(array $p, array $normalizedColors): ?string {
+        $codes = [];
+        foreach ($normalizedColors as $c) {
+            if (!empty($c['code'])) {
+                $codes[] = trim((string)$c['code']);
+            }
+        }
+        $codes = array_values(array_unique($codes));
+        if (!empty($codes)) {
+            return mb_substr(implode(', ', $codes), 0, 100);
+        }
+        $single = trim((string)($p['productCode'] ?? ''));
+        return $single !== '' ? mb_substr($single, 0, 100) : null;
     }
 
     // 7. ADD_PRODUCT
@@ -1656,7 +1713,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $id = !empty($p['id']) ? trim($p['id']) : ('pp-bag-' . time());
-        $productCode = !empty($p['productCode']) ? trim((string)$p['productCode']) : null;
+        $productCode = deriveSummaryProductCode($p, $normalizedColors);
         $nameEn = trim($p['nameEn'] ?? 'New Pont Pont Handbag');
         $nameMm = trim($p['nameMm'] ?? 'ပုံ့ပုံ့ ဒီဇိုင်းသစ် အိတ်');
         $category = trim($p['category'] ?? 'Tote');
@@ -1708,7 +1765,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
 
-            $productCode = !empty($p['productCode']) ? trim((string)$p['productCode']) : null;
+            $productCode = deriveSummaryProductCode($p, $normalizedColors);
             $nameEn = trim($p['nameEn'] ?? '');
             $nameMm = trim($p['nameMm'] ?? '');
             $category = trim($p['category'] ?? '');

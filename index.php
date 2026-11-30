@@ -968,7 +968,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                         <form onsubmit="handleSaveProduct(event)" class="space-y-3">
                             <input type="hidden" id="pFormId">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div>
+                                <div id="inlineProductCodeBlock">
                                     <label class="block font-bold mb-1">Product ID Code</label>
                                     <input type="text" id="pFormProductCode" placeholder="ဥပမာ - PP-001" class="w-full px-3 py-1.5 rounded-xl border border-stone-300 font-mono">
                                 </div>
@@ -1033,7 +1033,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                             </div>
                             <div class="p-3 rounded-2xl bg-white border border-stone-200 space-y-2.5">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <label class="font-bold text-stone-800 text-xs">🎨 အရောင်များ ရွေးရန် (၃ ရောင်ထည့်လျှင် ပုံ ၃ ပုံ ထည့်ရမည်)</label>
+                                    <label class="font-bold text-stone-800 text-xs">🎨 အရောင်များ ရွေးရန် (၃ ရောင်ထည့်လျှင် ID Code ၃ ခုနှင့် ပုံ ၃ ပုံ ထည့်ရမည်)</label>
                                     <span id="inlineColorImageStatus" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-200 text-stone-700"></span>
                                 </div>
                                 <div id="inlineColorPresets" class="flex flex-wrap gap-1.5"></div>
@@ -1812,8 +1812,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                         </div>
                         <div>
                             <div class="flex items-center gap-1 sm:gap-1.5">
-                                ${p.productCode ? `<span class="text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml(p.productCode)}</span>` : ''}
-                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">${escapeHtml(p.nameEn)}</h3>
+                                ${(Array.isArray(p.colors) && p.colors[0] && p.colors[0].code ? p.colors[0].code : p.productCode) ? `<span class="card-product-code text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml((Array.isArray(p.colors) && p.colors[0] && p.colors[0].code) ? p.colors[0].code : p.productCode)}</span>` : ''}
+                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
                             </div>
                             <p class="text-[11px] sm:text-xs text-stone-500 line-clamp-1 font-medium">${escapeHtml(p.nameMm)}</p>
                         </div>
@@ -2082,6 +2082,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     p.descriptionMm.toLowerCase().includes(searchQuery) ||
                     p.category.toLowerCase().includes(searchQuery) ||
                     (p.productCode && p.productCode.toLowerCase().includes(searchQuery)) ||
+                    (Array.isArray(p.colors) && p.colors.some(c => c.code && c.code.toLowerCase().includes(searchQuery))) ||
                     (p.badge && p.badge.toLowerCase().includes(searchQuery))
                 );
             }
@@ -2122,6 +2123,10 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             if (imgEl && c.image) {
                 imgEl.src = c.image;
             }
+            const codeEl = card.querySelector('.card-product-code');
+            if (codeEl && (c.code || p.productCode)) {
+                codeEl.innerText = c.code || p.productCode;
+            }
             const siblings = btnEl.parentElement ? Array.from(btnEl.parentElement.querySelectorAll('button')) : [];
             siblings.forEach((b, i) => {
                 b.className = `w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${i === colorIdx ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110`;
@@ -2143,9 +2148,10 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             document.getElementById('modalProductBadge').style.display = p.badge ? 'inline-block' : 'none';
             document.getElementById('modalProductCategory').innerText = p.category;
             const modalCodeEl = document.getElementById('modalProductCode');
+            const activeCode = (activeColorObj && activeColorObj.code) ? activeColorObj.code : p.productCode;
             if (modalCodeEl) {
-                if (p.productCode) {
-                    modalCodeEl.innerText = 'ID: ' + p.productCode;
+                if (activeCode) {
+                    modalCodeEl.innerText = 'ID: ' + activeCode;
                     modalCodeEl.classList.remove('hidden');
                 } else {
                     modalCodeEl.innerText = '';
@@ -2680,15 +2686,16 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
             const items = cart.map(item => {
                 const prod = shopData.products.find(p => p.id === item.productId);
+                const matchedColorObj = (prod && Array.isArray(prod.colors)) ? prod.colors.find(c => c.name === item.selectedColor) : null;
                 return {
                     productId: item.productId,
-                    productCode: prod ? (prod.productCode || null) : null,
+                    productCode: (matchedColorObj && matchedColorObj.code) ? matchedColorObj.code : (prod ? (prod.productCode || null) : null),
                     nameEn: prod ? prod.nameEn : '',
                     nameMm: prod ? prod.nameMm : '',
                     price: prod ? prod.price : 0,
                     quantity: item.quantity,
                     selectedColor: item.selectedColor,
-                    image: prod ? prod.image : ''
+                    image: (matchedColorObj && matchedColorObj.image) ? matchedColorObj.image : (prod ? prod.image : '')
                 };
             });
 
@@ -3373,7 +3380,13 @@ Store Information:
                 inlineColorVariants.splice(idx, 1);
             } else {
                 const mainImg = document.getElementById('pFormImage') ? document.getElementById('pFormImage').value.trim() : '';
-                inlineColorVariants.push({ name, hex, image: (inlineColorVariants.length === 0 && mainImg) ? mainImg : '' });
+                const mainCode = document.getElementById('pFormProductCode') ? document.getElementById('pFormProductCode').value.trim() : '';
+                inlineColorVariants.push({
+                    name,
+                    hex,
+                    code: (inlineColorVariants.length === 0 && mainCode) ? mainCode : '',
+                    image: (inlineColorVariants.length === 0 && mainImg) ? mainImg : ''
+                });
             }
             renderInlineColorVariantsManager();
         }
@@ -3393,7 +3406,13 @@ Store Information:
                 return;
             }
             const mainImg = document.getElementById('pFormImage') ? document.getElementById('pFormImage').value.trim() : '';
-            inlineColorVariants.push({ name, hex, image: (inlineColorVariants.length === 0 && mainImg) ? mainImg : '' });
+            const mainCode = document.getElementById('pFormProductCode') ? document.getElementById('pFormProductCode').value.trim() : '';
+            inlineColorVariants.push({
+                name,
+                hex,
+                code: (inlineColorVariants.length === 0 && mainCode) ? mainCode : '',
+                image: (inlineColorVariants.length === 0 && mainImg) ? mainImg : ''
+            });
             if (nameEl) nameEl.value = '';
             renderInlineColorVariantsManager();
         }
@@ -3406,15 +3425,17 @@ Store Information:
         function updateInlineColorField(idx, field, val) {
             if (!inlineColorVariants[idx]) return;
             inlineColorVariants[idx][field] = val;
-            if (field === 'image') updateInlineColorStatusOnly();
+            if (field === 'image' || field === 'code') updateInlineColorStatusOnly();
         }
 
         function updateInlineColorStatusOnly() {
             const statusEl = document.getElementById('inlineColorImageStatus');
             const mainBlock = document.getElementById('inlineMainImageBlock');
             const mainInp = document.getElementById('pFormImage');
+            const codeBlock = document.getElementById('inlineProductCodeBlock');
             const total = inlineColorVariants.length;
-            const filled = inlineColorVariants.filter(c => (c.image || '').trim() !== '').length;
+            const filledImgs = inlineColorVariants.filter(c => (c.image || '').trim() !== '').length;
+            const filledCodes = inlineColorVariants.filter(c => (c.code || '').trim() !== '').length;
             if (mainBlock && mainInp) {
                 if (total > 0) {
                     mainBlock.classList.add('hidden');
@@ -3424,15 +3445,19 @@ Store Information:
                     mainInp.required = true;
                 }
             }
+            if (codeBlock) {
+                if (total > 0) codeBlock.classList.add('hidden');
+                else codeBlock.classList.remove('hidden');
+            }
             if (!statusEl) return;
             if (total === 0) {
-                statusEl.innerText = 'ပုံ ၁ ပုံသာ ထည့်မည်';
+                statusEl.innerText = 'ID Code ၁ ခု + ပုံ ၁ ပုံသာ ထည့်မည်';
                 statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-200 text-stone-700';
-            } else if (filled === total) {
-                statusEl.innerText = `✓ ${total} ရောင် / ${filled} ပုံ ပြည့်စုံ`;
+            } else if (filledImgs === total && filledCodes === total) {
+                statusEl.innerText = `✓ ${total} ရောင် | ID ${filledCodes}/${total} | ပုံ ${filledImgs}/${total}`;
                 statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
             } else {
-                statusEl.innerText = `⚠️ ${total} ရောင် → ပုံ ${total} ပုံလို (${filled}/${total})`;
+                statusEl.innerText = `⚠️ ${total} ရောင် → ID ${filledCodes}/${total} | ပုံ ${filledImgs}/${total}`;
                 statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900';
             }
         }
@@ -3448,10 +3473,11 @@ Store Information:
             }
             if (listEl) {
                 listEl.innerHTML = inlineColorVariants.map((c, idx) => `
-                    <div class="flex items-center gap-1.5 bg-stone-50 p-1.5 rounded-xl border border-stone-200">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-stone-50 p-1.5 rounded-xl border border-stone-200">
                         <input type="color" value="${escapeHtml(c.hex || '#9C5B34')}" oninput="updateInlineColorField(${idx}, 'hex', this.value)" class="w-7 h-7 p-0.5 rounded border border-stone-300 shrink-0">
                         <input type="text" value="${escapeHtml(c.name)}" oninput="updateInlineColorField(${idx}, 'name', this.value)" class="w-28 px-2 py-1 rounded-lg border border-stone-300 text-[11px] font-bold">
-                        <input type="url" value="${escapeHtml(c.image || '')}" oninput="updateInlineColorField(${idx}, 'image', this.value)" placeholder="ပုံ ${idx + 1} URL *" class="flex-1 px-2 py-1 rounded-lg border border-stone-300 text-[11px]">
+                        <input type="text" value="${escapeHtml(c.code || '')}" oninput="updateInlineColorField(${idx}, 'code', this.value)" placeholder="ID Code ${idx + 1} *" class="w-24 px-2 py-1 rounded-lg border border-stone-300 text-[11px] font-mono font-bold">
+                        <input type="url" value="${escapeHtml(c.image || '')}" oninput="updateInlineColorField(${idx}, 'image', this.value)" placeholder="ပုံ ${idx + 1} URL *" class="flex-1 min-w-[140px] px-2 py-1 rounded-lg border border-stone-300 text-[11px]">
                         <button type="button" onclick="removeInlineColorVariant(${idx})" class="px-2 py-1 rounded-lg bg-red-50 text-red-600 font-bold text-xs">&times;</button>
                     </div>
                 `).join('');
@@ -3513,7 +3539,12 @@ Store Information:
             const rawColors = Array.isArray(p.colors) ? p.colors : [];
             const hasNamedColors = rawColors.length > 1 || (rawColors.length === 1 && String(rawColors[0].name || '').toLowerCase() !== 'default');
             inlineColorVariants = hasNamedColors
-                ? rawColors.map((c, idx) => ({ name: c.name || `Color ${idx + 1}`, hex: c.hex || '#9C5B34', image: c.image || (idx === 0 ? (p.image || '') : '') }))
+                ? rawColors.map((c, idx) => ({
+                    name: c.name || `Color ${idx + 1}`,
+                    hex: c.hex || '#9C5B34',
+                    code: c.code || (idx === 0 ? (p.productCode ? String(p.productCode).split(',')[0].trim() : '') : ''),
+                    image: c.image || (idx === 0 ? (p.image || '') : '')
+                }))
                 : [];
             renderInlineColorVariantsManager();
             document.getElementById('pFormDescMm').value = p.descriptionMm;
@@ -3543,24 +3574,33 @@ Store Information:
 
             let finalColors = [];
             let finalMainImage = document.getElementById('pFormImage').value.trim();
+            let finalProductCode = document.getElementById('pFormProductCode') ? (document.getElementById('pFormProductCode').value.trim() || null) : null;
             if (inlineColorVariants.length > 0) {
+                const count = inlineColorVariants.length;
+                const missingCodes = inlineColorVariants.filter(c => !(c.code || '').trim());
+                if (missingCodes.length > 0) {
+                    alert(`ရွေးချယ်ထားသော အရောင် (${count} ရောင်) အတွက် ID Code ${count} ခု အပြည့်အစုံ ထည့်သွင်းပေးပါရှင်။`);
+                    return;
+                }
                 const missing = inlineColorVariants.filter(c => !(c.image || '').trim());
                 if (missing.length > 0) {
-                    alert(`ရွေးချယ်ထားသော အရောင် (${inlineColorVariants.length} ရောင်) အတွက် ဓာတ်ပုံ ${inlineColorVariants.length} ပုံ အပြည့်အစုံ ထည့်သွင်းပေးပါရှင်။`);
+                    alert(`ရွေးချယ်ထားသော အရောင် (${count} ရောင်) အတွက် ဓာတ်ပုံ ${count} ပုံ အပြည့်အစုံ ထည့်သွင်းပေးပါရှင်။`);
                     return;
                 }
                 finalColors = inlineColorVariants.map(c => ({
                     name: c.name.trim() || 'Color',
                     hex: c.hex || '#9C5B34',
+                    code: c.code.trim(),
                     image: c.image.trim()
                 }));
                 finalMainImage = finalColors[0].image;
+                finalProductCode = finalColors.map(c => c.code).join(', ').slice(0, 100);
             } else {
                 if (!finalMainImage) {
                     alert('ဓာတ်ပုံ URL ထည့်သွင်းပေးပါရှင်။');
                     return;
                 }
-                finalColors = [{ name: 'Default', hex: '#9C5B34', image: finalMainImage }];
+                finalColors = [{ name: 'Default', hex: '#9C5B34', code: finalProductCode || '', image: finalMainImage }];
             }
 
             const hasValidPromoPrice = isPromoChecked && promoPriceVal !== null && promoPriceVal > 0 && (regularPrice <= 0 || promoPriceVal < regularPrice);
@@ -3569,7 +3609,7 @@ Store Information:
 
             const product = {
                 id: id || ('pp-bag-' + Date.now()),
-                productCode: document.getElementById('pFormProductCode') ? (document.getElementById('pFormProductCode').value.trim() || null) : null,
+                productCode: finalProductCode,
                 nameEn: document.getElementById('pFormNameEn').value.trim(),
                 nameMm: document.getElementById('pFormNameMm').value.trim(),
                 category: document.getElementById('pFormCategory').value,

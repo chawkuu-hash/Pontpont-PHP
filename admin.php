@@ -647,7 +647,7 @@ require_once __DIR__ . '/config/db.php';
                     <form onsubmit="handleSaveProduct(event)" class="space-y-4">
                         <input type="hidden" id="pFormId">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
+                            <div id="pFormProductCodeBlock">
                                 <label class="block font-bold mb-1">Product ID Code</label>
                                 <input type="text" id="pFormProductCode" placeholder="ဥပမာ - PP-001" class="w-full px-3 py-2 rounded-xl border border-stone-300 font-mono">
                             </div>
@@ -724,8 +724,8 @@ require_once __DIR__ . '/config/db.php';
                         <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <label class="block font-bold text-stone-800">🎨 အရောင် ရွေးချယ်ရန်နှင့် အရောင်အလိုက် ဓာတ်ပုံများ</label>
-                                    <p class="text-[11px] text-stone-500">အရောင် ၃ ရောင် ရွေးထားပါက ပုံ ၃ ပုံ (တစ်ရောင်လျှင် ၁ ပုံစီ) မဖြစ်မနေ ထည့်သွင်းပေးရပါမည်။</p>
+                                    <label class="block font-bold text-stone-800">🎨 အရောင် ရွေးချယ်ရန်နှင့် အရောင်အလိုက် ID Code + ဓာတ်ပုံများ</label>
+                                    <p class="text-[11px] text-stone-500">အရောင် ၃ ရောင် ရွေးထားပါက ID Code ၃ ခုနှင့် ပုံ ၃ ပုံ (တစ်ရောင်လျှင် ID Code ၁ ခု + ပုံ ၁ ပုံစီ) မဖြစ်မနေ ထည့်သွင်းပေးရပါမည်။</p>
                                 </div>
                                 <span id="pFormColorImageStatus" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-200 text-stone-700"></span>
                             </div>
@@ -2388,7 +2388,8 @@ require_once __DIR__ . '/config/db.php';
                 card.className = `bg-white p-5 rounded-3xl border ${isCompleted ? 'border-emerald-200 bg-emerald-50/10' : 'border-stone-200'} shadow-sm text-xs space-y-3`;
                 const itemsText = (o.items || []).map(i => {
                     const matchedProd = (shopData.products || []).find(p => p.id === i.productId);
-                    const pCode = i.productCode || (matchedProd ? matchedProd.productCode : '');
+                    const matchedClr = (matchedProd && Array.isArray(matchedProd.colors)) ? matchedProd.colors.find(c => c.name === i.selectedColor) : null;
+                    const pCode = i.productCode || (matchedClr && matchedClr.code) || (matchedProd ? matchedProd.productCode : '');
                     const codePrefix = pCode ? `[${escapeHtml(pCode)}] ` : '';
                     return `${codePrefix}${escapeHtml(i.nameMm || i.nameEn)} (${escapeHtml(i.selectedColor || 'Default')}) x ${Number(i.quantity) || 1}`;
                 }).join(' • ');
@@ -2558,8 +2559,10 @@ require_once __DIR__ . '/config/db.php';
                 productColorVariants.splice(existingIdx, 1);
             } else {
                 const mainImgVal = document.getElementById('pFormImage') ? document.getElementById('pFormImage').value.trim() : '';
+                const mainCodeVal = document.getElementById('pFormProductCode') ? document.getElementById('pFormProductCode').value.trim() : '';
                 const seedImg = (productColorVariants.length === 0 && mainImgVal) ? mainImgVal : '';
-                productColorVariants.push({ name, hex, image: seedImg });
+                const seedCode = (productColorVariants.length === 0 && mainCodeVal) ? mainCodeVal : '';
+                productColorVariants.push({ name, hex, code: seedCode, image: seedImg });
             }
             renderColorVariantsManager();
         }
@@ -2579,8 +2582,10 @@ require_once __DIR__ . '/config/db.php';
                 return;
             }
             const mainImgVal = document.getElementById('pFormImage') ? document.getElementById('pFormImage').value.trim() : '';
+            const mainCodeVal = document.getElementById('pFormProductCode') ? document.getElementById('pFormProductCode').value.trim() : '';
             const seedImg = (productColorVariants.length === 0 && mainImgVal) ? mainImgVal : '';
-            productColorVariants.push({ name, hex, image: seedImg });
+            const seedCode = (productColorVariants.length === 0 && mainCodeVal) ? mainCodeVal : '';
+            productColorVariants.push({ name, hex, code: seedCode, image: seedImg });
             if (nameInput) nameInput.value = '';
             renderColorVariantsManager();
         }
@@ -2593,18 +2598,20 @@ require_once __DIR__ . '/config/db.php';
         function updateColorVariantField(idx, field, val) {
             if (!productColorVariants[idx]) return;
             productColorVariants[idx][field] = val;
-            if (field === 'image') {
+            if (field === 'image' || field === 'code') {
                 updateColorVariantStatusOnly();
-                const previewImg = document.getElementById(`colorVariantPreview_${idx}`);
-                const placeholderEl = document.getElementById(`colorVariantPlaceholder_${idx}`);
-                if (previewImg && placeholderEl) {
-                    if (val.trim()) {
-                        previewImg.src = val.trim();
-                        previewImg.classList.remove('hidden');
-                        placeholderEl.classList.add('hidden');
-                    } else {
-                        previewImg.classList.add('hidden');
-                        placeholderEl.classList.remove('hidden');
+                if (field === 'image') {
+                    const previewImg = document.getElementById(`colorVariantPreview_${idx}`);
+                    const placeholderEl = document.getElementById(`colorVariantPlaceholder_${idx}`);
+                    if (previewImg && placeholderEl) {
+                        if (val.trim()) {
+                            previewImg.src = val.trim();
+                            previewImg.classList.remove('hidden');
+                            placeholderEl.classList.add('hidden');
+                        } else {
+                            previewImg.classList.add('hidden');
+                            placeholderEl.classList.remove('hidden');
+                        }
                     }
                 }
             }
@@ -2614,8 +2621,10 @@ require_once __DIR__ . '/config/db.php';
             const statusEl = document.getElementById('pFormColorImageStatus');
             const mainBlock = document.getElementById('pFormMainImageBlock');
             const mainInput = document.getElementById('pFormImage');
+            const codeBlock = document.getElementById('pFormProductCodeBlock');
             const total = productColorVariants.length;
-            const filled = productColorVariants.filter(c => (c.image || '').trim() !== '').length;
+            const filledImgs = productColorVariants.filter(c => (c.image || '').trim() !== '').length;
+            const filledCodes = productColorVariants.filter(c => (c.code || '').trim() !== '').length;
 
             if (mainBlock && mainInput) {
                 if (total > 0) {
@@ -2626,16 +2635,20 @@ require_once __DIR__ . '/config/db.php';
                     mainInput.required = true;
                 }
             }
+            if (codeBlock) {
+                if (total > 0) codeBlock.classList.add('hidden');
+                else codeBlock.classList.remove('hidden');
+            }
 
             if (!statusEl) return;
             if (total === 0) {
-                statusEl.innerText = 'အရောင် မရွေးရသေးပါ (ပင်မပုံ ၁ ပုံသာ ထည့်မည်)';
+                statusEl.innerText = 'အရောင် မရွေးရသေးပါ (ID Code ၁ ခု + ပုံ ၁ ပုံသာ ထည့်မည်)';
                 statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-200 text-stone-700';
-            } else if (filled === total) {
-                statusEl.innerText = `✓ အရောင် ${total} ရောင် → ပုံ ${filled}/${total} ပြည့်စုံပါပြီ`;
+            } else if (filledImgs === total && filledCodes === total) {
+                statusEl.innerText = `✓ အရောင် ${total} ရောင် → ID ${filledCodes}/${total} | ပုံ ${filledImgs}/${total} ပြည့်စုံပါပြီ`;
                 statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
             } else {
-                statusEl.innerText = `⚠️ အရောင် ${total} ရောင် → ပုံ ${total} ပုံ ထည့်ရန် (${filled}/${total} ထည့်ပြီး)`;
+                statusEl.innerText = `⚠️ အရောင် ${total} ရောင် → ID ${filledCodes}/${total} | ပုံ ${filledImgs}/${total}`;
                 statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
             }
         }
@@ -2663,12 +2676,15 @@ require_once __DIR__ . '/config/db.php';
                 } else {
                     listEl.innerHTML = productColorVariants.map((c, idx) => {
                         const hasImg = Boolean((c.image || '').trim());
+                        const hasCode = Boolean((c.code || '').trim());
+                        const rowOk = hasImg && hasCode;
                         return `
-                            <div class="p-2.5 rounded-2xl bg-white border ${hasImg ? 'border-emerald-200' : 'border-amber-300 bg-amber-50/30'} flex flex-col sm:flex-row sm:items-center gap-2.5">
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <span class="w-5 h-5 rounded-full bg-stone-900 text-white text-[10px] font-black flex items-center justify-center">${idx + 1}</span>
+                            <div class="p-2.5 rounded-2xl bg-white border ${rowOk ? 'border-emerald-200' : 'border-amber-300 bg-amber-50/30'} flex flex-col lg:flex-row lg:items-center gap-2.5">
+                                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                                    <span class="w-5 h-5 rounded-full bg-stone-900 text-white text-[10px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
                                     <input type="color" value="${escapeHtml(c.hex || '#9C5B34')}" oninput="updateColorVariantField(${idx}, 'hex', this.value)" class="w-8 h-8 p-0.5 rounded-lg border border-stone-300 cursor-pointer shrink-0">
-                                    <input type="text" value="${escapeHtml(c.name)}" oninput="updateColorVariantField(${idx}, 'name', this.value)" placeholder="အရောင်အမည်" class="w-36 px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold">
+                                    <input type="text" value="${escapeHtml(c.name)}" oninput="updateColorVariantField(${idx}, 'name', this.value)" placeholder="အရောင်အမည်" class="w-32 px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold">
+                                    <input type="text" id="colorVariantCodeInput_${idx}" value="${escapeHtml(c.code || '')}" oninput="updateColorVariantField(${idx}, 'code', this.value)" placeholder="ID Code ${idx + 1} *" class="w-28 px-2.5 py-1.5 rounded-xl border ${hasCode ? 'border-stone-300' : 'border-amber-400 bg-amber-50'} text-xs font-mono font-bold">
                                 </div>
                                 <div class="flex items-center gap-2 flex-1 min-w-0">
                                     <img id="colorVariantPreview_${idx}" src="${escapeHtml(c.image || '')}" class="w-11 h-11 rounded-xl object-cover border border-stone-200 shrink-0 ${hasImg ? '' : 'hidden'}" alt="${escapeHtml(c.name)}">
@@ -2862,6 +2878,7 @@ require_once __DIR__ . '/config/db.php';
                 ? rawColors.map((c, idx) => ({
                     name: c.name || `Color ${idx + 1}`,
                     hex: c.hex || '#9C5B34',
+                    code: c.code || (idx === 0 ? (p.productCode ? String(p.productCode).split(',')[0].trim() : '') : ''),
                     image: c.image || (idx === 0 ? (p.image || '') : '')
                 }))
                 : [];
@@ -2898,16 +2915,25 @@ require_once __DIR__ . '/config/db.php';
 
             let finalColors = [];
             let finalMainImage = document.getElementById('pFormImage').value.trim();
+            let finalProductCode = document.getElementById('pFormProductCode').value.trim() || null;
 
             if (productColorVariants.length > 0) {
+                const count = productColorVariants.length;
                 const emptyNameIdx = productColorVariants.findIndex(c => !(c.name || '').trim());
                 if (emptyNameIdx !== -1) {
                     alert(`အမှတ်စဉ် (${emptyNameIdx + 1}) အတွက် အရောင်အမည် ဖြည့်သွင်းပေးပါရှင်။`);
                     return;
                 }
+                const missingCodes = productColorVariants.filter(c => !(c.code || '').trim());
+                if (missingCodes.length > 0) {
+                    const firstMissingCodeIdx = productColorVariants.findIndex(c => !(c.code || '').trim());
+                    alert(`ရွေးချယ်ထားသော အရောင် (${count} ရောင်) အတွက် ID Code ${count} ခု အပြည့်အစုံ ထည့်သွင်းပေးပါရှင်။\n\nID Code မထည့်ရသေးသော အရောင်: ${missingCodes.map(c => c.name).join(', ')}`);
+                    const codeInp = document.getElementById(`colorVariantCodeInput_${firstMissingCodeIdx}`);
+                    if (codeInp) codeInp.focus();
+                    return;
+                }
                 const missingImages = productColorVariants.filter(c => !(c.image || '').trim());
                 if (missingImages.length > 0) {
-                    const count = productColorVariants.length;
                     const firstMissingIdx = productColorVariants.findIndex(c => !(c.image || '').trim());
                     alert(`ရွေးချယ်ထားသော အရောင် (${count} ရောင်) အတွက် ဓာတ်ပုံ ${count} ပုံ အပြည့်အစုံ ထည့်သွင်းပေးပါရှင်။\n\nပုံမထည့်ရသေးသော အရောင်: ${missingImages.map(c => c.name).join(', ')}`);
                     const targetInput = document.getElementById(`colorVariantImgInput_${firstMissingIdx}`);
@@ -2917,16 +2943,18 @@ require_once __DIR__ . '/config/db.php';
                 finalColors = productColorVariants.map(c => ({
                     name: c.name.trim(),
                     hex: c.hex || '#9C5B34',
+                    code: c.code.trim(),
                     image: c.image.trim()
                 }));
                 finalMainImage = finalColors[0].image;
+                finalProductCode = finalColors.map(c => c.code).join(', ').slice(0, 100);
             } else {
                 if (!finalMainImage) {
                     alert('ကုန်ပစ္စည်း ဓာတ်ပုံ ထည့်သွင်းပေးပါရှင်။');
                     document.getElementById('pFormImage').focus();
                     return;
                 }
-                finalColors = [{ name: 'Default', hex: '#9C5B34', image: finalMainImage }];
+                finalColors = [{ name: 'Default', hex: '#9C5B34', code: finalProductCode || '', image: finalMainImage }];
             }
 
             const hasValidPromoPrice = isPromoChecked && promoPriceVal !== null && promoPriceVal > 0 && (regularPrice <= 0 || promoPriceVal < regularPrice);
@@ -2935,7 +2963,7 @@ require_once __DIR__ . '/config/db.php';
 
             const product = {
                 id: id || ('pp-bag-' + Date.now()),
-                productCode: document.getElementById('pFormProductCode').value.trim() || null,
+                productCode: finalProductCode,
                 nameEn: document.getElementById('pFormNameEn').value.trim(),
                 nameMm: document.getElementById('pFormNameMm').value.trim(),
                 category: selectedCat,
@@ -3104,6 +3132,7 @@ require_once __DIR__ . '/config/db.php';
                                         (p.categoryMm && p.categoryMm.toLowerCase().includes(q)) ||
                                         (p.id && p.id.toLowerCase().includes(q)) ||
                                         (p.productCode && p.productCode.toLowerCase().includes(q)) ||
+                                        (Array.isArray(p.colors) && p.colors.some(c => c.code && c.code.toLowerCase().includes(q))) ||
                                         (p.material && p.material.toLowerCase().includes(q)) ||
                                         (p.badge && p.badge.toLowerCase().includes(q)) ||
                                         (p.price && p.price.toString().includes(q));
@@ -3163,7 +3192,7 @@ require_once __DIR__ . '/config/db.php';
                                 <span class="bg-stone-100 text-stone-800 px-2 py-0.5 rounded text-[10px] font-bold">${escapeHtml(p.category)}</span>
                             </span>
                             <span>ဈေးနှုန်း: <strong class="text-amber-700">${p.price.toLocaleString()} Ks</strong>${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="text-stone-400 line-through text-[11px]">${p.originalPrice.toLocaleString()} Ks</span>` : ''}</span>
-                            ${(p.colors && p.colors.length > 0 && !(p.colors.length === 1 && String(p.colors[0].name || '').toLowerCase() === 'default')) ? `<span class="inline-flex items-center gap-1 bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-full text-[10px]">${p.colors.map(c => `<span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex || '#9C5B34')}" title="${escapeHtml(c.name)}"></span>`).join('')}<span>${p.colors.length} ရောင်</span></span>` : ''}
+                            ${(p.colors && p.colors.length > 0 && !(p.colors.length === 1 && String(p.colors[0].name || '').toLowerCase() === 'default')) ? `<span class="inline-flex items-center gap-1.5 flex-wrap bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-full text-[10px]">${p.colors.map(c => `<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex || '#9C5B34')}" title="${escapeHtml(c.name)}"></span>${c.code ? `<span class="font-mono font-bold text-stone-700">${escapeHtml(c.code)}</span>` : ''}</span>`).join('')}<span>(${p.colors.length} ရောင်)</span></span>` : ''}
                             ${p.salesCount > 0 ? `<span>ရောင်းရ: <strong class="text-stone-900">${p.salesCount} လုံး</strong></span>` : ''}
                             ${p.outOfStock
                                 ? `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[10px] font-black">Out of Stock (ပစ္စည်းပြတ်)</span>`
@@ -3660,7 +3689,8 @@ require_once __DIR__ . '/config/db.php';
                 const price = Number(item.price) || 0;
                 const total = qty * price;
                 const matchedProd = (shopData.products || []).find(p => p.id === item.productId);
-                const pCode = item.productCode || (matchedProd ? matchedProd.productCode : '') || '-';
+                const matchedClr = (matchedProd && Array.isArray(matchedProd.colors)) ? matchedProd.colors.find(c => c.name === item.selectedColor) : null;
+                const pCode = item.productCode || (matchedClr && matchedClr.code) || (matchedProd ? matchedProd.productCode : '') || '-';
                 tr.innerHTML = `
                     <td class="py-2 text-stone-400">${index + 1}</td>
                     <td class="py-2 font-mono font-bold text-stone-700 whitespace-nowrap">${escapeHtml(pCode)}</td>

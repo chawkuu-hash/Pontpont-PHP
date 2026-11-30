@@ -143,7 +143,9 @@ if (!function_exists('buildLiveShopContextForAI')) {
                     $colorNames = [];
                     if (is_array($colorsArr)) {
                         foreach ($colorsArr as $c) {
-                            if (!empty($c['name'])) $colorNames[] = $c['name'];
+                            if (!empty($c['name'])) {
+                                $colorNames[] = !empty($c['code']) ? "{$c['name']} [ID: {$c['code']}]" : $c['name'];
+                            }
                         }
                     }
                     $colorsStr = !empty($colorNames) ? implode(', ', $colorNames) : 'Standard';
