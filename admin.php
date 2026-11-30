@@ -55,7 +55,7 @@ require_once __DIR__ . '/config/db.php';
         }
     </style>
 </head>
-<body class="bg-stone-100 text-stone-900 min-h-screen flex flex-col md:flex-row antialiased">
+<body class="bg-stone-100 text-stone-900 min-h-screen flex flex-col md:flex-row antialiased overflow-x-hidden">
 
     <!-- =================================================================== -->
     <!-- LOGIN SCREEN (Shown if not logged in as Admin) -->
@@ -94,14 +94,17 @@ require_once __DIR__ . '/config/db.php';
         </div>
     </div>
 
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="adminSidebarBackdrop" onclick="toggleAdminSidebar(false)" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs hidden md:hidden"></div>
+
     <!-- =================================================================== -->
     <!-- SIDEBAR NAVIGATION -->
     <!-- =================================================================== -->
-    <aside id="adminSidebar" class="w-full md:w-64 bg-stone-900 text-stone-300 flex-shrink-0 flex flex-col justify-between border-r border-stone-800">
+    <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full md:translate-x-0 md:static md:w-64 bg-stone-900 text-stone-300 flex-shrink-0 flex flex-col justify-between border-r border-stone-800 transition-transform duration-200 ease-out overflow-y-auto">
         <div>
             <!-- Brand -->
-            <div class="p-5 border-b border-stone-800 flex items-center justify-between">
-                <a href="admin.php" class="flex flex-col gap-1.5 flex-1 min-w-0 mr-2">
+            <div class="p-4 sm:p-5 border-b border-stone-800 flex items-center justify-between gap-2">
+                <a href="admin.php" class="flex flex-col gap-1.5 flex-1 min-w-0 mr-1">
                     <div class="bg-white rounded-xl p-1.5 shadow-xs flex items-center justify-center">
                         <img id="adminBrandBannerImg" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Admin" class="h-8 w-auto max-w-full object-contain">
                     </div>
@@ -110,9 +113,12 @@ require_once __DIR__ . '/config/db.php';
                         <span id="adminBrandSubtitle" class="text-[10px] text-amber-400 font-medium">မန္တလေး</span>
                     </div>
                 </a>
-                <a href="index.php" title="စတိုးဆိုင် ကြည့်မည်" class="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 transition">
+                <a href="index.php" title="စတိုးဆိုင် ကြည့်မည်" class="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 transition shrink-0">
                     <i data-lucide="external-link" class="w-4 h-4"></i>
                 </a>
+                <button type="button" onclick="toggleAdminSidebar(false)" title="မီနူးပိတ်မည်" class="md:hidden p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 transition shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
             <!-- Current Admin User Badge -->
@@ -228,12 +234,17 @@ require_once __DIR__ . '/config/db.php';
     <!-- =================================================================== -->
     <main class="flex-1 min-w-0 flex flex-col min-h-screen">
         <!-- Top Bar -->
-        <header class="bg-white border-b border-stone-200 px-6 py-4 flex items-center justify-between sticky top-0 z-20">
-            <div>
-                <h2 id="pageTitle" class="text-base sm:text-lg font-black text-stone-900">ခြုံငုံသုံးသပ်ချက် (Overview)</h2>
-                <p id="pageSubtitle" class="text-xs text-stone-500">အရောင်းအချက်အလက်များနှင့် လုပ်ငန်းအကျဉ်းချုပ်</p>
+        <header class="bg-white border-b border-stone-200 px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sticky top-0 z-20">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <button type="button" onclick="toggleAdminSidebar(true)" title="မီနူးဖွင့်မည်" class="md:hidden p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 transition shrink-0">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="min-w-0">
+                    <h2 id="pageTitle" class="text-sm sm:text-lg font-black text-stone-900 truncate">ခြုံငုံသုံးသပ်ချက် (Overview)</h2>
+                    <p id="pageSubtitle" class="text-[11px] sm:text-xs text-stone-500 truncate">အရောင်းအချက်အလက်များနှင့် လုပ်ငန်းအကျဉ်းချုပ်</p>
+                </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 <button onclick="loadData(true)" title="Data ပြန်လည် Refresh လုပ်မည်" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition flex items-center gap-1.5">
                     <i data-lucide="refresh-cw" class="w-4 h-4" id="refreshIcon"></i>
                     <span class="hidden sm:inline">Refresh</span>
@@ -614,12 +625,12 @@ require_once __DIR__ . '/config/db.php';
             <!-- 3. PRODUCTS PANE -->
             <!-- ----------------------------------------------------------- -->
             <section id="pane-products" class="pane space-y-4 hidden">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between flex-wrap gap-3">
                     <div>
                         <h4 class="font-extrabold text-stone-900 text-sm">ကုန်ပစ္စည်းများ စီမံခြင်း</h4>
                         <p class="text-xs text-stone-500">ပစ္စည်းအသစ်ထည့်သွင်းခြင်း၊ ဈေးနှုန်းနှင့် ပစ္စည်းအခြေအနေ (Out of Stock) စီမံခြင်း</p>
                     </div>
-                    <button onclick="openProductForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20">
+                    <button onclick="openProductForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20 shrink-0">
                         <i data-lucide="plus" class="w-4 h-4"></i> ပစ္စည်းအသစ် ထည့်မည်
                     </button>
                 </div>
@@ -785,12 +796,12 @@ require_once __DIR__ . '/config/db.php';
             <!-- 4. CATEGORIES PANE -->
             <!-- ----------------------------------------------------------- -->
             <section id="pane-categories" class="pane space-y-6 hidden">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between flex-wrap gap-3">
                     <div>
                         <h4 class="font-extrabold text-stone-900 text-sm">အမျိုးအစားများ စီမံခန့်ခွဲခြင်း (Categories)</h4>
                         <p class="text-xs text-stone-500">အိတ်အမျိုးအစား အသစ်ထည့်သွင်းခြင်းနှင့် ရှိပြီးသား အမျိုးအစားများကို စီမံခြင်း</p>
                     </div>
-                    <button onclick="openCategoryForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20">
+                    <button onclick="openCategoryForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20 shrink-0">
                         <i data-lucide="plus" class="w-4 h-4"></i> အမျိုးအစားအသစ် ထည့်မည်
                     </button>
                 </div>
@@ -999,19 +1010,20 @@ require_once __DIR__ . '/config/db.php';
             <!-- 7. COUPONS PANE -->
             <!-- ----------------------------------------------------------- -->
             <section id="pane-coupons" class="pane space-y-4 hidden">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between flex-wrap gap-3">
                     <div>
                         <h4 class="font-extrabold text-stone-900 text-sm">လျှော့ဈေး ကူပွန်များ (Coupons)</h4>
                         <p class="text-xs text-stone-500">ဝယ်ယူသူများ အသုံးပြုနိုင်သော Promotion Coupon ကုဒ်များ ဖန်တီးခြင်း</p>
                     </div>
-                    <button onclick="openCouponModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20">
+                    <button onclick="openCouponModal()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20 shrink-0">
                         <i data-lucide="plus" class="w-4 h-4"></i> ကူပွန်အသစ် ထည့်မည်
                     </button>
                 </div>
 
                 <!-- Coupons Table -->
                 <div class="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden text-xs">
-                    <table class="w-full text-left">
+                    <div class="overflow-x-auto">
+                    <table class="w-full text-left min-w-[640px]">
                         <thead class="bg-stone-50 text-stone-500 font-bold border-b border-stone-200">
                             <tr>
                                 <th class="p-3.5">ကူပွန်ကုဒ်</th>
@@ -1027,6 +1039,7 @@ require_once __DIR__ . '/config/db.php';
                             <!-- Populated dynamically -->
                         </tbody>
                     </table>
+                    </div>
                 </div>
             </section>
 
@@ -1561,15 +1574,15 @@ require_once __DIR__ . '/config/db.php';
     </div>
 
     <!-- Invoice Printable Modal -->
-    <div id="invoiceModal" class="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white max-w-2xl w-full rounded-3xl p-6 md:p-8 shadow-2xl border border-stone-200 max-h-[90vh] overflow-y-auto space-y-6">
-            <div class="flex items-center justify-between border-b pb-3 no-print">
+    <div id="invoiceModal" class="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 hidden overflow-y-auto">
+        <div class="bg-white max-w-2xl w-full rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl border border-stone-200 max-h-[92vh] overflow-y-auto space-y-5 my-auto">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b pb-3 no-print">
                 <div class="flex items-center gap-2">
                     <i data-lucide="printer" class="w-5 h-5 text-amber-600"></i>
-                    <h5 class="font-black text-base text-stone-900">အော်ဒါ ပြေစာ (Order Invoice)</h5>
+                    <h5 class="font-black text-sm sm:text-base text-stone-900">အော်ဒါ ပြေစာ (Order Invoice)</h5>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button onclick="window.print()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-amber-600/20">
+                    <button onclick="window.print()" class="px-3 sm:px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-md shadow-amber-600/20">
                         <i data-lucide="printer" class="w-4 h-4"></i> 🖨️ ပုံနှိပ်မည် (Print)
                     </button>
                     <button onclick="closeInvoiceModal()" class="p-2 text-stone-400 hover:text-stone-700 rounded-xl hover:bg-stone-100">
@@ -1579,9 +1592,9 @@ require_once __DIR__ . '/config/db.php';
             </div>
 
             <!-- Printable Area -->
-            <div id="invoicePrintArea" class="bg-white p-2 md:p-4 text-stone-800 space-y-6 font-sans">
+            <div id="invoicePrintArea" class="bg-white p-1 sm:p-2 md:p-4 text-stone-800 space-y-5 font-sans">
                 <!-- Shop Header -->
-                <div class="flex justify-between items-start gap-4 border-b-2 border-amber-600 pb-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start gap-4 border-b-2 border-amber-600 pb-4">
                     <div class="space-y-1">
                         <img id="invShopLogo" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-12 sm:h-14 w-auto max-w-[220px] object-contain mb-1.5" onerror="this.src='assets/images/pontpont_logo.jpg'">
                         <div class="text-[11px] text-stone-600 space-y-0.5 leading-snug">
@@ -1591,7 +1604,7 @@ require_once __DIR__ . '/config/db.php';
                         </div>
                         <p class="text-xs text-stone-600 pt-0.5">ဖုန်း: <span id="invShopPhones" class="font-bold">09-963000502, 09-750072752</span></p>
                     </div>
-                    <div class="text-right">
+                    <div class="sm:text-right">
                         <span class="inline-block bg-amber-100 text-amber-900 text-xs font-black uppercase px-3 py-1 rounded-full mb-1">INVOICE / ပြေစာ</span>
                         <p class="font-mono font-bold text-sm text-stone-900 mt-1" id="invOrderId">#PP-2026-0000</p>
                         <p class="text-[11px] text-stone-500" id="invDate">Date: 2026-11-23</p>
@@ -1600,14 +1613,14 @@ require_once __DIR__ . '/config/db.php';
                 </div>
 
                 <!-- Customer Details -->
-                <div class="grid grid-cols-2 gap-4 text-xs bg-stone-50 p-4 rounded-2xl border border-stone-200">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-stone-50 p-4 rounded-2xl border border-stone-200">
                     <div>
                         <p class="text-stone-400 text-[10px] font-bold uppercase tracking-wider mb-1">ပို့ဆောင်မည့်သူ (Deliver To)</p>
                         <p class="font-bold text-stone-900 text-sm" id="invCustomerName"></p>
                         <p class="text-stone-600 mt-0.5" id="invCustomerPhone"></p>
                         <p class="text-stone-600 mt-0.5" id="invCustomerAddress"></p>
                     </div>
-                    <div class="text-right">
+                    <div class="sm:text-right">
                         <p class="text-stone-400 text-[10px] font-bold uppercase tracking-wider mb-1">ငွေချေမှု အချက်အလက် (Payment)</p>
                         <p class="font-bold text-stone-900" id="invPaymentMethod"></p>
                         <p class="font-mono text-stone-600 text-[11px]" id="invTxRef"></p>
@@ -1616,7 +1629,8 @@ require_once __DIR__ . '/config/db.php';
                 </div>
 
                 <!-- Items Table -->
-                <table class="w-full text-xs text-left">
+                <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left min-w-[480px]">
                     <thead>
                         <tr class="border-b-2 border-stone-200 text-stone-500 font-bold text-[11px]">
                             <th class="py-2.5">စဉ်</th>
@@ -1631,6 +1645,7 @@ require_once __DIR__ . '/config/db.php';
                     <tbody id="invItemsTable" class="divide-y divide-stone-100">
                     </tbody>
                 </table>
+                </div>
 
                 <!-- Summary -->
                 <div class="flex justify-end pt-2">
@@ -1664,9 +1679,9 @@ require_once __DIR__ . '/config/db.php';
     </div>
 
     <!-- Report Print Modal (A4 Printable Accounting Report) -->
-    <div id="reportPrintModal" class="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden overflow-y-auto">
-        <div class="bg-white max-w-3xl w-full rounded-3xl p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-6 my-auto text-stone-900 text-xs">
-            <div class="flex items-center justify-between border-b pb-4 no-print">
+    <div id="reportPrintModal" class="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 hidden overflow-y-auto">
+        <div class="bg-white max-w-3xl w-full rounded-3xl p-4 sm:p-6 md:p-8 shadow-2xl border border-stone-200 space-y-6 my-auto text-stone-900 text-xs max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between flex-wrap gap-2 border-b pb-4 no-print">
                 <div class="flex items-center gap-2">
                     <span class="p-1.5 bg-amber-600 text-white rounded-xl"><i data-lucide="printer" class="w-4 h-4"></i></span>
                     <h4 class="font-black text-sm text-stone-900">စာရင်းချုပ် Print အစမ်းကြည့်ရှုခြင်း (Print Preview)</h4>
@@ -1685,20 +1700,20 @@ require_once __DIR__ . '/config/db.php';
             <!-- Printable Sheet Area -->
             <div id="reportPrintArea" class="space-y-6">
                 <!-- Shop Header -->
-                <div class="flex items-start justify-between border-b-2 border-stone-900 pb-4">
+                <div class="flex flex-col sm:flex-row items-start justify-between gap-3 border-b-2 border-stone-900 pb-4">
                     <div>
                         <h2 class="text-xl font-black text-stone-900">ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး</h2>
                         <p class="text-xs text-stone-600 mt-0.5">ပင်မဆိုင်: ၆၅ လမ်း၊ ၁၀၇×၁၀၈ လမ်းကြား၊ မန္တလေးမြို့ • ဖုန်း: 09-963000502</p>
                         <p class="text-[11px] text-stone-500 font-mono mt-0.5">Pont Pont Luxury Handbags • Accounting & Sales Statement</p>
                     </div>
-                    <div class="text-right">
+                    <div class="sm:text-right">
                         <span class="inline-block bg-stone-900 text-amber-400 px-3 py-1 rounded-lg text-xs font-black uppercase" id="printReportTitleBadge">အပတ်စဉ် စာရင်းချုပ်</span>
                         <p class="text-[11px] text-stone-500 mt-1" id="printReportDateGenerated"></p>
                     </div>
                 </div>
 
                 <!-- Period Summary Details -->
-                <div class="grid grid-cols-4 gap-3 bg-stone-50 p-4 rounded-2xl border border-stone-200 text-center">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-stone-50 p-4 rounded-2xl border border-stone-200 text-center">
                     <div>
                         <span class="text-[10px] text-stone-500 font-bold block uppercase">စုစုပေါင်း ရောင်းရငွေ</span>
                         <span id="printRepRev" class="text-base font-black text-stone-900">0 Ks</span>
@@ -1720,7 +1735,8 @@ require_once __DIR__ . '/config/db.php';
                 <!-- Breakdown Table for Print -->
                 <div>
                     <h5 class="font-bold text-xs uppercase tracking-wider text-stone-700 mb-2">အသေးစိတ် ဇယားချုပ်:</h5>
-                    <table class="w-full text-left border-collapse text-[11px]">
+                    <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-[11px] min-w-[520px]">
                         <thead>
                             <tr class="bg-stone-100 border-b border-stone-300 font-bold">
                                 <th class="p-2" id="printThPeriod">ကာလ (Period)</th>
@@ -1737,6 +1753,7 @@ require_once __DIR__ . '/config/db.php';
                         <tfoot id="printRepTableFoot" class="border-t-2 border-stone-900 font-black">
                         </tfoot>
                     </table>
+                    </div>
                 </div>
 
                 <!-- Signatures -->
@@ -2054,11 +2071,25 @@ require_once __DIR__ . '/config/db.php';
             }
         }
 
+        function toggleAdminSidebar(open) {
+            const sidebar = document.getElementById('adminSidebar');
+            const backdrop = document.getElementById('adminSidebarBackdrop');
+            if (!sidebar) return;
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                if (backdrop) backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                if (backdrop) backdrop.classList.add('hidden');
+            }
+        }
+
         function switchTab(tab) {
             if (!isMainAdmin() && MAIN_ADMIN_ONLY_TABS.includes(tab)) {
                 tab = 'overview';
             }
             currentTab = tab;
+            toggleAdminSidebar(false);
             document.querySelectorAll('.pane').forEach(el => el.classList.add('hidden'));
             document.getElementById('pane-' + tab).classList.remove('hidden');
 
@@ -2869,8 +2900,9 @@ require_once __DIR__ . '/config/db.php';
 
             filtered.forEach(p => {
                 const div = document.createElement('div');
-                div.className = 'bg-white p-4 rounded-3xl border border-stone-200 shadow-sm flex items-center gap-4 text-xs hover:border-amber-200 transition';
+                div.className = 'bg-white p-4 rounded-3xl border border-stone-200 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-xs hover:border-amber-200 transition';
                 div.innerHTML = `
+                    <div class="flex items-start sm:items-center gap-3 flex-1 min-w-0">
                     <img src="${escapeHtml(p.image)}" class="w-14 h-14 rounded-2xl object-cover border border-stone-200 flex-shrink-0" onerror="this.src='https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=200'">
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
@@ -2880,7 +2912,7 @@ require_once __DIR__ . '/config/db.php';
                             ${p.isOnPromotion ? `<span class="bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded text-[10px]">🔥 Promo${p.promotionEndDate ? ` (${escapeHtml(p.promotionEndDate)} ထိ)` : ''}</span>` : ''}
                         </div>
                         <p class="text-stone-500 mt-0.5 truncate">${escapeHtml(p.nameMm)}</p>
-                        <div class="flex flex-wrap items-center gap-3 mt-1.5 text-stone-600 font-semibold">
+                        <div class="flex flex-wrap items-center gap-2 sm:gap-3 mt-1.5 text-stone-600 font-semibold">
                             <span class="inline-flex items-center gap-1">
                                 <span class="text-stone-400">Category:</span>
                                 <span class="bg-stone-100 text-stone-800 px-2 py-0.5 rounded text-[10px] font-bold">${escapeHtml(p.category)}</span>
@@ -2893,7 +2925,8 @@ require_once __DIR__ . '/config/db.php';
                             }
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 flex-shrink-0">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 sm:flex-shrink-0 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-stone-100">
                         <button onclick="toggleProductOutOfStock('${escapeHtml(p.id)}', ${!p.outOfStock})" class="px-3 py-1.5 ${p.outOfStock ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'} border rounded-xl font-bold transition">
                             ${p.outOfStock ? 'In Stock ထားမည်' : 'Out of Stock'}
                         </button>

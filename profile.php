@@ -44,27 +44,28 @@ try {
         ::-webkit-scrollbar-thumb:hover { background: #a8a29e; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col overflow-x-hidden">
 
     <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
-            <a href="index.php" class="flex items-center group flex-shrink-0" title="Pont Pont Handbag Shop">
-                <div class="h-12 sm:h-14 flex items-center">
-                    <img src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-10 sm:h-12 w-auto max-w-[180px] sm:max-w-[240px] object-contain transition duration-200 group-hover:scale-[1.02]">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
+            <a href="index.php" class="flex items-center group flex-shrink-0 min-w-0" title="Pont Pont Handbag Shop">
+                <div class="h-10 sm:h-14 flex items-center">
+                    <img src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-9 sm:h-12 w-auto max-w-[130px] sm:max-w-[240px] object-contain transition duration-200 group-hover:scale-[1.02]">
                 </div>
             </a>
 
-            <div class="flex items-center gap-2 sm:gap-3">
-                <a href="index.php" class="px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-bold transition flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <a href="index.php" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    <span>ဆိုင်သို့ ပြန်သွားမည်</span>
+                    <span class="hidden sm:inline">ဆိုင်သို့ ပြန်သွားမည်</span>
+                    <span class="sm:hidden">ဆိုင်သို့</span>
                 </a>
-                <a id="adminBtn" href="admin.php" class="hidden px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                <a id="adminBtn" href="admin.php" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Admin</span>
                 </a>
-                <button id="logoutBtn" onclick="handleLogout()" class="hidden px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition flex items-center gap-1.5">
+                <button id="logoutBtn" onclick="handleLogout()" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition flex items-center gap-1.5">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">ထွက်မည်</span>
                 </button>

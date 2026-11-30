@@ -88,14 +88,14 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         }
     </style>
 </head>
-<body class="text-stone-800 antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900" id="appBody">
+<body class="text-stone-800 antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900 overflow-x-hidden" id="appBody">
 
     <!-- Top Announcement Bar -->
-    <div class="bg-stone-900 text-stone-200 text-xs py-2 px-4 border-b border-stone-800">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <div class="flex items-center gap-2 overflow-hidden text-center sm:text-left">
+    <div class="bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
+            <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
                 <span class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
-                <span id="topAnnouncementText" class="truncate">✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery • နေ့ချင်း ကားဂိတ်ပို့</span>
+                <span id="topAnnouncementText" class="truncate text-[11px] sm:text-xs">✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery • နေ့ချင်း ကားဂိတ်ပို့</span>
             </div>
             <div class="flex items-center gap-4 text-[11px] text-stone-400">
                 <a id="topPhoneLink" href="tel:09963000502" class="hover:text-amber-400 transition flex items-center gap-1">
@@ -110,12 +110,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
     <!-- Navigation Bar -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             <!-- Brand Logo & Shop Name Area -->
-            <a href="index.php" id="brandHeaderLink" class="flex items-center group flex-shrink-0" title="Pont Pont Handbag Shop">
+            <a href="index.php" id="brandHeaderLink" class="flex items-center group flex-shrink-0 min-w-0" title="Pont Pont Handbag Shop">
                 <!-- Wide Banner Logo (Replaces separate logo icon and text) -->
-                <div id="brandBannerWrapper" class="h-14 sm:h-16 flex items-center">
-                    <img id="brandBannerImg" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-12 sm:h-14 w-auto max-w-[200px] sm:max-w-[280px] object-contain transition duration-200 group-hover:scale-[1.02]">
+                <div id="brandBannerWrapper" class="h-10 sm:h-16 flex items-center">
+                    <img id="brandBannerImg" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-9 sm:h-14 w-auto max-w-[130px] sm:max-w-[260px] object-contain transition duration-200 group-hover:scale-[1.02]">
                 </div>
                 <!-- Default Fallback Icon + Text (Only shown if logo image is removed) -->
                 <div id="brandDefaultWrapper" class="hidden items-center gap-3">
@@ -141,9 +141,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 <?php if ($isPromoPage): ?>
-                <a href="index.php" class="px-3 sm:px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition flex items-center gap-1.5 border border-stone-200">
+                <a href="index.php" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5 border border-stone-200">
                     <i data-lucide="home" class="w-4 h-4 text-amber-600"></i>
                     <span>Home</span>
                 </a>
@@ -153,30 +153,30 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 </span>
                 <?php else: ?>
                 <!-- Promotion Items Page Link -->
-                <a href="promotions.php" class="px-3 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-md shadow-rose-600/20">
-                    <i data-lucide="flame" class="w-4 h-4"></i>
+                <a href="promotions.php" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white text-[11px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-rose-600/20">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                     <span>Promotions</span>
                 </a>
                 <?php endif; ?>
 
                 <!-- Admin Dashboard Button (shown when admin logged in) -->
-                <a id="adminBtn" href="admin.php" class="hidden px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                <a id="adminBtn" href="admin.php" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs" title="Admin Dashboard">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Admin Dashboard</span>
                 </a>
 
                 <!-- User Account Button -->
-                <button id="userBtn" onclick="handleUserBtnClick()" class="p-2.5 sm:px-4 sm:py-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-bold transition flex items-center gap-2">
+                <button id="userBtn" onclick="handleUserBtnClick()" class="p-2 sm:px-4 sm:py-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-bold transition flex items-center gap-2">
                     <img id="userBtnAvatar" src="" alt="Avatar" class="w-5 h-5 rounded-full object-cover hidden border border-amber-300">
                     <i id="userBtnIcon" data-lucide="user" class="w-4 h-4 text-stone-600"></i>
                     <span id="userBtnText" class="hidden sm:inline">အကောင့်ဝင်ရန်</span>
                 </button>
 
                 <!-- Cart Button -->
-                <button onclick="toggleCartDrawer(true)" class="relative p-2.5 sm:px-4 sm:py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center gap-2 shadow-md shadow-amber-600/20">
+                <button onclick="toggleCartDrawer(true)" class="relative p-2 sm:px-4 sm:py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shadow-md shadow-amber-600/20">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">ခြင်းတောင်း</span>
-                    <span id="cartCountBadge" class="bg-stone-900 text-amber-300 text-[11px] font-extrabold px-2 py-0.5 rounded-full">0</span>
+                    <span id="cartCountBadge" class="bg-stone-900 text-amber-300 text-[10px] sm:text-[11px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full">0</span>
                 </button>
             </div>
         </div>
@@ -390,7 +390,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
         <!-- Products Grid -->
         <div>
-            <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div id="productsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                 <!-- Dynamically filled products -->
             </div>
             <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-stone-200/80 p-8">
@@ -492,21 +492,21 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
     <!-- =================================================================== -->
 
     <!-- 1. PRODUCT DETAIL MODAL -->
-    <div id="productModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-stone-200 animate-in fade-in zoom-in-95 duration-150">
+    <div id="productModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-stone-200 animate-in fade-in zoom-in-95 duration-150 my-auto max-h-[92vh] overflow-y-auto">
             <div class="relative">
-                <button onclick="closeProductModal()" class="absolute right-4 top-4 z-10 w-9 h-9 rounded-full bg-black/40 text-white hover:bg-black/70 flex items-center justify-center transition">
+                <button onclick="closeProductModal()" class="absolute right-3 top-3 sm:right-4 sm:top-4 z-10 w-9 h-9 rounded-full bg-black/50 text-white hover:bg-black/70 flex items-center justify-center transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
                 <div class="grid grid-cols-1 md:grid-cols-2">
                     <!-- Image -->
-                    <div class="h-64 md:h-full bg-stone-100 relative">
+                    <div class="h-56 sm:h-64 md:h-full bg-stone-100 relative">
                         <img id="modalProductImage" src="" alt="" class="w-full h-full object-cover">
                         <span id="modalProductBadge" class="absolute top-4 left-4 bg-amber-500 text-stone-950 text-xs font-black px-2.5 py-1 rounded-full shadow-md"></span>
                     </div>
 
                     <!-- Details -->
-                    <div class="p-6 space-y-4">
+                    <div class="p-4 sm:p-6 space-y-4">
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span id="modalProductCategory" class="text-xs font-bold text-amber-600 uppercase tracking-wider"></span>
@@ -545,12 +545,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                         <p id="modalProductDescMm" class="text-xs text-stone-600 leading-relaxed"></p>
 
                         <!-- Actions -->
-                        <div class="flex gap-2 pt-2">
+                        <div class="flex flex-col sm:flex-row gap-2 pt-2">
                             <button id="modalAddToCartBtn" onclick="addModalProductToCart()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition shadow-md shadow-amber-600/20 flex items-center justify-center gap-2">
                                 <i data-lucide="shopping-cart" class="w-4 h-4"></i>
                                 <span>ခြင်းတောင်းထဲ ထည့်မည်</span>
                             </button>
-                            <button id="modalBuyNowBtn" onclick="buyNowModalProduct()" class="px-5 bg-stone-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">
+                            <button id="modalBuyNowBtn" onclick="buyNowModalProduct()" class="w-full sm:w-auto px-5 bg-stone-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">
                                 တန်းဝယ်မည်
                             </button>
                         </div>
@@ -1771,37 +1771,37 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
-                    <div class="relative h-60 w-full bg-stone-100 overflow-hidden cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
+                    <div class="relative h-44 sm:h-60 w-full bg-stone-100 overflow-hidden cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
                         <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${rankTag}
-                        ${isOutOfStock ? `<span class="absolute top-3 right-3 bg-red-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">Out of Stock</span>` : ''}
-                        <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded-lg text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
-                            <i data-lucide="star" class="w-3 h-3 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
+                        ${isOutOfStock ? `<span class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-red-600 text-white font-black text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">Out of Stock</span>` : ''}
+                        <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/90 backdrop-blur-xs px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
+                            <i data-lucide="star" class="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
                         </div>
                     </div>
 
                     <!-- Content -->
-                    <div class="p-4 space-y-2">
+                    <div class="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2">
                         <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1.5">${colorsDots}</div>
-                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">🔥 ${p.salesCount} လုံး ရောင်းရပြီး</span>` : ''}
+                            <div class="flex items-center gap-1 sm:gap-1.5">${colorsDots}</div>
+                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[9px] sm:text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 sm:px-2 py-0.5 rounded-full">🔥 ${p.salesCount} ခု</span>` : ''}
                         </div>
                         <div>
-                            <div class="flex items-center gap-1.5">
-                                ${p.productCode ? `<span class="text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml(p.productCode)}</span>` : ''}
-                                <h3 class="font-extrabold text-stone-900 text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">${escapeHtml(p.nameEn)}</h3>
+                            <div class="flex items-center gap-1 sm:gap-1.5">
+                                ${p.productCode ? `<span class="text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml(p.productCode)}</span>` : ''}
+                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">${escapeHtml(p.nameEn)}</h3>
                             </div>
-                            <p class="text-xs text-stone-500 line-clamp-1 font-medium">${escapeHtml(p.nameMm)}</p>
+                            <p class="text-[11px] sm:text-xs text-stone-500 line-clamp-1 font-medium">${escapeHtml(p.nameMm)}</p>
                         </div>
 
-                        <div class="pt-1">
-                            <div class="flex items-baseline gap-2">
-                                <span class="text-lg font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
-                                ${p.originalPrice ? `<span class="text-xs text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
+                        <div class="pt-0.5 sm:pt-1">
+                            <div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
+                                <span class="text-sm sm:text-lg font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
+                                ${p.originalPrice ? `<span class="text-[10px] sm:text-xs text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
                             </div>
                             ${p.wholesalePrice ? `
-                                <div class="text-[11px] font-extrabold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md inline-block mt-1">
-                                    လက်ကား: ${p.wholesalePrice.toLocaleString()} Ks (၅ လုံး+)
+                                <div class="text-[9px] sm:text-[11px] font-extrabold text-purple-700 bg-purple-50 px-1.5 sm:px-2 py-0.5 rounded-md inline-block mt-1">
+                                    လက်ကား: ${p.wholesalePrice.toLocaleString()} Ks (၅+)
                                 </div>
                             ` : ''}
                         </div>
@@ -1809,16 +1809,16 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 </div>
 
                 <!-- Footer Action -->
-                <div class="p-4 pt-0">
+                <div class="p-2.5 sm:p-4 pt-0">
                     ${isOutOfStock ? `
-                        <button disabled class="w-full py-2.5 px-3 rounded-xl bg-stone-200 text-stone-500 text-xs font-bold flex items-center justify-center gap-1.5 cursor-not-allowed">
-                            <i data-lucide="ban" class="w-4 h-4"></i>
-                            <span>Out of Stock (ပစ္စည်းပြတ်)</span>
+                        <button disabled class="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl bg-stone-200 text-stone-500 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 cursor-not-allowed">
+                            <i data-lucide="ban" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                            <span class="truncate">Out of Stock</span>
                         </button>
                     ` : `
-                        <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-2.5 px-3 rounded-xl bg-stone-900 hover:bg-black text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs">
-                            <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400"></i>
-                            <span>ခြင်းတောင်းထဲ ထည့်မည်</span>
+                        <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl bg-stone-900 hover:bg-black text-white text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 shadow-xs">
+                            <i data-lucide="shopping-bag" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0"></i>
+                            <span class="truncate">ခြင်းတောင်းထဲ ထည့်မည်</span>
                         </button>
                     `}
                 </div>
@@ -4134,7 +4134,7 @@ Store Information:
     </script>
 
     <!-- Floating Live Chat Toggle Button (Draggable) -->
-    <button id="chatbotToggleBtn" class="fixed bottom-6 right-5 z-50 group flex items-center gap-2.5 bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-4 py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-amber-300/40 cursor-grab active:cursor-grabbing select-none" title="Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)">
+    <button id="chatbotToggleBtn" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-5 z-50 group flex items-center gap-2 sm:gap-2.5 bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-amber-300/40 cursor-grab active:cursor-grabbing select-none" title="Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)">
         <span class="relative flex h-3 w-3">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
@@ -4144,7 +4144,7 @@ Store Information:
     </button>
 
     <!-- Chatbot Window (Draggable Header) -->
-    <div id="chatbotWindow" class="hidden fixed bottom-6 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-96 max-h-[85vh] h-[520px] bg-white rounded-3xl shadow-2xl border border-stone-200 flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div id="chatbotWindow" class="hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-6 sm:right-6 z-50 w-auto sm:w-96 max-h-[85vh] h-[75vh] sm:h-[520px] bg-white rounded-3xl shadow-2xl border border-stone-200 flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         <!-- Header (Draggable Handle) -->
         <div id="chatHeaderDragHandle" class="bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950 text-white px-4 py-3.5 flex items-center justify-between shadow-md cursor-grab active:cursor-grabbing select-none" title="မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည် (Drag to move)">
             <div class="flex items-center gap-2.5">
