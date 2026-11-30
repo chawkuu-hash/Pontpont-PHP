@@ -147,7 +147,7 @@ require_once __DIR__ . '/config/db.php';
                         <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-400"></i>
                         <span>စာရင်းချုပ် (Reports)</span>
                     </div>
-                    <span class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">အပတ်/လ</span>
+                    <span class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">အပတ်စဉ်/လစဉ်</span>
                 </button>
                 <button onclick="switchTab('products')" id="nav-products" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
                     <div class="flex items-center gap-3">
@@ -3950,7 +3950,7 @@ require_once __DIR__ . '/config/db.php';
             
             return {
                 key: `${year}-W${String(weekNo).padStart(2,'0')}`,
-                label: `${year} ${monthName} - အပတ် (${weekNo})`,
+                label: `${year} ${monthName} - အပတ်စဉ် (${weekNo})`,
                 range: rangeLabel,
                 year: year,
                 week: weekNo,
@@ -4074,7 +4074,7 @@ require_once __DIR__ . '/config/db.php';
 
             // Titles
             const titleMap = {
-                'weekly': ['အပတ်စဉ် အသေးစိတ် စာရင်းချုပ် ဇယား', 'ရက်သတ္တပတ်အလိုက် အော်ဒါအရေအတွက်၊ ပို့ဆောင်ခနှင့် အရောင်းရငွေများ', 'ရက်သတ္တပတ် (Week)'],
+                'weekly': ['အပတ်စဉ် အသေးစိတ် စာရင်းချုပ် ဇယား', 'ရက်သတ္တပတ်အလိုက် အော်ဒါအရေအတွက်၊ ပို့ဆောင်ခနှင့် အရောင်းရငွေများ', 'အပတ်စဉ် (Week)'],
                 'monthly': ['လစဉ် အသေးစိတ် စာရင်းချုပ် ဇယား', 'လအလိုက် အော်ဒါအရေအတွက်၊ ပို့ဆောင်ခနှင့် အရောင်းရငွေများ', 'လ (Month)'],
                 'custom': ['ရက်စွဲအလိုက် စာရင်းချုပ် ဇယား', 'ရွေးချယ်ထားသော ရက်စွဲကာလအတွင်း စာရင်းချုပ်', 'ရက်သတ္တပတ် / လ']
             };
