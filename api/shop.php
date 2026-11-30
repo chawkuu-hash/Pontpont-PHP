@@ -185,11 +185,12 @@ function sendTelegramOrderAlert($pdo, $order) {
         if (!empty($order['items']) && is_array($order['items'])) {
             foreach ($order['items'] as $idx => $it) {
                 $num = $idx + 1;
+                $codePrefix = !empty($it['productCode']) ? "[{$it['productCode']}] " : "";
                 $name = !empty($it['nameMm']) ? $it['nameMm'] : (!empty($it['nameEn']) ? $it['nameEn'] : 'Handbag');
                 $color = !empty($it['selectedColor']) ? " ({$it['selectedColor']})" : "";
                 $qty = $it['quantity'] ?? 1;
                 $price = number_format($it['price'] ?? 0);
-                $itemsText .= "  {$num}. {$name}{$color} x {$qty} = {$price} Ks\n";
+                $itemsText .= "  {$num}. {$codePrefix}{$name}{$color} x {$qty} = {$price} Ks\n";
             }
         }
 
@@ -371,6 +372,7 @@ function buildScopedResponse($pdo, $sessionUser) {
 
         $products[] = [
             'id'             => (string)$p['id'],
+            'productCode'    => !empty($p['productCode']) ? (string)$p['productCode'] : null,
             'nameEn'         => (string)$p['nameEn'],
             'nameMm'         => (string)$p['nameMm'],
             'category'       => (string)$p['category'],
@@ -401,8 +403,9 @@ function buildScopedResponse($pdo, $sessionUser) {
     $announcements = $annStmt->fetchAll();
 
     // 4. Orders (Scoped based on role)
-    $isAdmin = $sessionUser && ($sessionUser['role'] === 'admin');
-    if ($isAdmin) {
+    $isAnyAdmin = $sessionUser && in_array($sessionUser['role'], ['admin', 'sale_admin'], true);
+    $isMainAdmin = $sessionUser && ($sessionUser['role'] === 'admin');
+    if ($isAnyAdmin) {
         $orderStmt = $pdo->query("SELECT * FROM orders ORDER BY createdAt DESC");
         $rawOrders = $orderStmt->fetchAll();
     } elseif ($sessionUser) {
@@ -413,10 +416,23 @@ function buildScopedResponse($pdo, $sessionUser) {
         $rawOrders = [];
     }
 
+    $productCodeById = [];
+    foreach ($products as $prodItem) {
+        if (!empty($prodItem['productCode'])) {
+            $productCodeById[$prodItem['id']] = $prodItem['productCode'];
+        }
+    }
+
     $orders = [];
     foreach ($rawOrders as $o) {
         $items = json_decode($o['itemsJson'] ?: '[]', true);
         if (!is_array($items)) $items = [];
+        foreach ($items as &$it) {
+            if (empty($it['productCode']) && !empty($it['productId']) && isset($productCodeById[$it['productId']])) {
+                $it['productCode'] = $productCodeById[$it['productId']];
+            }
+        }
+        unset($it);
 
         $orders[] = [
             'id'             => (string)$o['id'],
@@ -440,12 +456,12 @@ function buildScopedResponse($pdo, $sessionUser) {
         ];
     }
 
-    // 5. Users count & list (users list only visible to Admin)
+    // 5. Users count & list (users list only visible to Main Admin)
     $userCountStmt = $pdo->query("SELECT COUNT(*) AS c FROM users");
     $usersCount = (int)$userCountStmt->fetch()['c'];
 
     $users = [];
-    if ($isAdmin) {
+    if ($isMainAdmin) {
         $usersStmt = $pdo->query("SELECT * FROM users ORDER BY createdAt ASC");
         $rawUsers = $usersStmt->fetchAll();
         foreach ($rawUsers as $u) {
@@ -456,7 +472,7 @@ function buildScopedResponse($pdo, $sessionUser) {
     // 6. Coupons
     $coupons = [];
     try {
-        if ($isAdmin) {
+        if ($isAnyAdmin) {
             $cpnStmt = $pdo->query("SELECT * FROM coupons ORDER BY createdAt DESC");
             $coupons = $cpnStmt->fetchAll();
         } else {
@@ -470,7 +486,7 @@ function buildScopedResponse($pdo, $sessionUser) {
     try {
         $setStmt = $pdo->query("SELECT `key`, `value` FROM settings");
         while ($sRow = $setStmt->fetch()) {
-            if (!$isAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'facebook_page_access_token', 'facebook_app_secret'])) {
+            if (!$isMainAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'facebook_page_access_token', 'facebook_app_secret'])) {
                 continue;
             }
             $settings[$sRow['key']] = $sRow['value'];
@@ -485,7 +501,7 @@ function buildScopedResponse($pdo, $sessionUser) {
         $botStmt = $pdo->query("SELECT * FROM chatbot_config WHERE id = 1 LIMIT 1");
         $botRow = $botStmt->fetch();
         if ($botRow) {
-            if ($isAdmin) {
+            if ($isMainAdmin) {
                 $chatbotConfig = [
                     'provider'         => (string)$botRow['provider'],
                     'apiUrl'           => (string)($botRow['apiUrl'] ?? ''),
@@ -525,7 +541,7 @@ function buildScopedResponse($pdo, $sessionUser) {
             'enabled'          => true,
             'hasApiKey'        => false,
         ];
-        if ($isAdmin) {
+        if ($isMainAdmin) {
             $chatbotConfig['apiUrl'] = '';
             $chatbotConfig['apiKey'] = '';
             $chatbotConfig['systemPrompt'] = 'You are "Pont Pont AI" (ပုံ့ပုံ့ AI အကူအညီ), the polite, friendly customer assistant for "Pont Pont Handbag Shop" (ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး) based in Mandalay, Myanmar.';
@@ -547,8 +563,8 @@ function buildScopedResponse($pdo, $sessionUser) {
         'deliveryConfig' => $deliveryConfig,
         'currentUser'    => sanitizeUser($sessionUser),
         'theme'         => $theme,
-        'traffic'       => (function() use ($pdo, $isAdmin) {
-            if (!$isAdmin) return null;
+        'traffic'       => (function() use ($pdo, $isAnyAdmin) {
+            if (!$isAnyAdmin) return null;
             $mmNow = time() + 23400; // UTC+6:30 Myanmar Time
             $today = gmdate('Y-m-d', $mmNow);
             $weekStart = gmdate('Y-m-d', $mmNow - (6 * 86400));
@@ -617,11 +633,20 @@ function buildScopedResponse($pdo, $sessionUser) {
 
             return $summary;
         })(),
+        'chatSessionsCount' => (function() use ($pdo, $isAnyAdmin) {
+            if (!$isAnyAdmin) return 0;
+            try {
+                $r = $pdo->query("SELECT COUNT(DISTINCT sessionId) AS c FROM ai_chat_logs")->fetch();
+                return $r ? (int)$r['c'] : 0;
+            } catch (\Throwable $e) {
+                return 0;
+            }
+        })(),
         'chatbotConfig' => $chatbotConfig,
-        'paymentMethods' => (function() use ($pdo, $isAdmin) {
+        'paymentMethods' => (function() use ($pdo, $isAnyAdmin) {
             $methods = [];
             try {
-                if ($isAdmin) {
+                if ($isAnyAdmin) {
                     $stmt = $pdo->query("SELECT * FROM payment_methods ORDER BY sortOrder ASC, createdAt ASC");
                 } else {
                     $stmt = $pdo->query("SELECT * FROM payment_methods WHERE isActive = 1 ORDER BY sortOrder ASC, createdAt ASC");
@@ -739,13 +764,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $address = trim($body['address'] ?? ($city ?: ''));
 
         if (!$name || !$email || !$password || !$phone) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'လိုအပ်သော အချက်အလက်များ အားလုံး ဖြည့်စွက်ပေးပါ။'], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
         if (mb_strlen($password) < 6) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'စကားဝှက်သည် အနည်းဆုံး (၆) လုံး ရှိရပါမည်။'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -754,7 +779,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $pdo->prepare("SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1");
         $stmt->execute([$email]);
         if ($stmt->fetch()) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'ဤအီးမေးလ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား ဖြစ်ပါသည်။ အကောင့်ဝင်ရန် (Login) ကို နှိပ်ပါ။'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -917,13 +942,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($body['newPassword'])) {
             $newPwd = trim($body['newPassword']);
             if (mb_strlen($newPwd) < 6) {
-                http_response_code(400);
+            http_response_code(400);
                 echo json_encode(['error' => 'စကားဝှက်အသစ်သည် အနည်းဆုံး ၆ လုံး ရှိရပါမည်'], JSON_UNESCAPED_UNICODE);
                 exit;
             }
             if (isset($body['currentPassword']) && $body['currentPassword'] !== '') {
                 if (!password_verify($body['currentPassword'], $existing['password'])) {
-                    http_response_code(400);
+                http_response_code(400);
                     echo json_encode(['error' => 'လက်ရှိစကားဝှက် မှားယွင်းနေပါသည်'], JSON_UNESCAPED_UNICODE);
                     exit;
                 }
@@ -962,7 +987,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $file = $_FILES['avatar'] ?? ($body['avatar_data'] ?? null);
         $res = handleSecureImageUpload($file, 'avatars', 'avatar');
         if (!$res['ok']) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => $res['error']], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -1039,7 +1064,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'CREATE_ORDER') {
         $incoming = $body['order'] ?? null;
         if (!is_array($incoming) || empty($incoming['items']) || !is_array($incoming['items'])) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'Invalid order details.'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -1069,7 +1094,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         : ((int)$product['stock'] <= 0);
                     if ($isOutOfStock) {
                         $pdo->rollBack();
-                        http_response_code(400);
+                    http_response_code(400);
                         $pName = $product['nameMm'] ?: $product['nameEn'];
                         echo json_encode([
                             'ok' => false,
@@ -1081,6 +1106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $verifiedItems[] = [
                     'productId'     => $productId,
+                    'productCode'   => $product ? (!empty($product['productCode']) ? (string)$product['productCode'] : null) : (!empty($item['productCode']) ? trim((string)$item['productCode']) : null),
                     'nameEn'        => $product ? $product['nameEn'] : (string)($item['nameEn'] ?? ''),
                     'nameMm'        => $product ? $product['nameMm'] : (string)($item['nameMm'] ?? ''),
                     'price'         => $unitPrice,
@@ -1224,7 +1250,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $subtotal = max(0, (int)($body['subtotal'] ?? 0));
 
         if (!$code) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'ကျေးဇူးပြု၍ ကူပွန်ကုဒ် ရိုက်ထည့်ပါ'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -1240,19 +1266,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!empty($cpn['expiresAt']) && strtotime($cpn['expiresAt']) < time()) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'ဤကူပွန်သည် သက်တမ်းကုန်ဆုံးသွားပါပြီ'], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
         if ($cpn['usageLimit'] > 0 && (int)$cpn['usedCount'] >= (int)$cpn['usageLimit']) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'ဤကူပွန်သည် အသုံးပြုခွင့် အရေအတွက် ပြည့်သွားပါပြီ'], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
         if ($subtotal < (int)$cpn['minOrderAmount']) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'ဤကူပွန် အသုံးပြုရန် အနည်းဆုံး ' . number_format($cpn['minOrderAmount']) . ' ကျပ်ဖိုး ဝယ်ယူရပါမည်'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -1284,7 +1310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['ok']) {
             echo json_encode(['ok' => true, 'url' => $res['url']], JSON_UNESCAPED_UNICODE);
         } else {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => $res['error']], JSON_UNESCAPED_UNICODE);
         }
         exit;
@@ -1311,7 +1337,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'CHAT_MESSAGE') {
         $message = trim($body['message'] ?? '');
         if (!$message) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'Message cannot be empty.'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -1333,6 +1359,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $res = processAiChatbotQuery($pdo, $message, $cleanHistory, $overrideConfig);
+
+        // Log customer/visitor AI conversation turn (skip admin test overrides)
+        if ($overrideConfig === null && !empty($res['reply'])) {
+            $clientSessionId = trim((string)($body['sessionId'] ?? ''));
+            if ($clientSessionId === '') {
+                $clientSessionId = $sessionUser
+                    ? ('usr-' . $sessionUser['id'])
+                    : ('web-' . substr(hash('sha256', session_id() ?: ($_SERVER['REMOTE_ADDR'] ?? 'guest')), 0, 16));
+            }
+            logAiChatTurn($pdo, [
+                'sessionId'   => $clientSessionId,
+                'channel'     => 'web',
+                'userId'      => $sessionUser['id'] ?? null,
+                'userName'    => $sessionUser['name'] ?? 'Guest Visitor',
+                'userEmail'   => $sessionUser['email'] ?? null,
+                'userMessage' => $message,
+                'botReply'    => (string)$res['reply'],
+                'provider'    => $res['provider'] ?? null,
+                'model'       => $res['model'] ?? null,
+            ]);
+        }
+
         echo json_encode($res, JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -1341,6 +1389,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 5.2. FETCH_AI_MODELS (Fetch AI Models dynamically from Provider API)
     if ($action === 'FETCH_AI_MODELS') {
+        if (!$sessionUser || $sessionUser['role'] !== 'admin') {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden: Main Admin privileges required.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
         $provider = trim($body['provider'] ?? '');
         $apiKey = trim($body['apiKey'] ?? '');
         $apiUrl = trim($body['apiUrl'] ?? '');
@@ -1467,12 +1520,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // --------------------------------------------------------------------------
-    // ALL REMAINING ACTIONS REQUIRE ADMIN PRIVILEGES
+    // ALL REMAINING ACTIONS REQUIRE ADMIN PRIVILEGES (Main Admin or Sale Admin)
     // --------------------------------------------------------------------------
-    if (!$sessionUser || $sessionUser['role'] !== 'admin') {
+    if (!$sessionUser || !in_array($sessionUser['role'], ['admin', 'sale_admin'], true)) {
         http_response_code(403);
         echo json_encode(['error' => 'Forbidden: Admin privileges required.'], JSON_UNESCAPED_UNICODE);
         exit;
+    }
+
+    // Actions restricted exclusively to Main Admin (disabled for Sale Admin)
+    $mainAdminOnlyActions = [
+        'UPDATE_USER_ROLE',
+        'DELETE_USER',
+        'UPDATE_THEME',
+        'UPDATE_CHATBOT_CONFIG',
+        'DELETE_CHAT_SESSION',
+        'TEST_TELEGRAM',
+        'TEST_FACEBOOK_CONNECTION',
+        'TEST_CHATBOT_CONNECTION',
+    ];
+    if (in_array($action, $mainAdminOnlyActions, true) && $sessionUser['role'] !== 'admin') {
+        http_response_code(403);
+        echo json_encode(['error' => 'Forbidden: Main Admin privileges required.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    if ($action === 'UPDATE_SETTINGS' && $sessionUser['role'] !== 'admin') {
+        $incomingKeys = is_array($body['settings'] ?? null) ? array_keys($body['settings']) : [];
+        if (empty($incomingKeys) || array_diff($incomingKeys, ['product_badges'])) {
+            http_response_code(403);
+            echo json_encode(['error' => 'Forbidden: Main Admin privileges required.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
     }
 
     // 6. UPDATE_ORDER_STATUS
@@ -1495,6 +1573,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'ADD_PRODUCT') {
         $p = $body['product'] ?? [];
         $id = !empty($p['id']) ? trim($p['id']) : ('pp-bag-' . time());
+        $productCode = !empty($p['productCode']) ? trim((string)$p['productCode']) : null;
         $nameEn = trim($p['nameEn'] ?? 'New Pont Pont Handbag');
         $nameMm = trim($p['nameMm'] ?? 'ပုံ့ပုံ့ ဒီဇိုင်းသစ် အိတ်');
         $category = trim($p['category'] ?? 'Tote');
@@ -1518,9 +1597,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $descriptionEn = trim($p['descriptionEn'] ?? '');
         $descriptionMm = trim($p['descriptionMm'] ?? '');
 
-        $insProd = $pdo->prepare("INSERT INTO products (id, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
         $insProd->execute([
-            $id, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
+            $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
             $wholesalePrice, $image, $colorsJson, $badge, $rating, $reviewsCount,
             $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions, $descriptionEn, $descriptionMm
         ]);
@@ -1537,6 +1616,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $p = $body['product'] ?? [];
         $id = trim($p['id'] ?? '');
         if ($id) {
+            $productCode = !empty($p['productCode']) ? trim((string)$p['productCode']) : null;
             $nameEn = trim($p['nameEn'] ?? '');
             $nameMm = trim($p['nameMm'] ?? '');
             $category = trim($p['category'] ?? '');
@@ -1560,9 +1640,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $descriptionEn = trim($p['descriptionEn'] ?? '');
             $descriptionMm = trim($p['descriptionMm'] ?? '');
 
-            $updProd = $pdo->prepare("UPDATE products SET nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, originalPrice = ?, wholesalePrice = ?, image = ?, colorsJson = ?, badge = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ? WHERE id = ?");
+            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, originalPrice = ?, wholesalePrice = ?, image = ?, colorsJson = ?, badge = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ? WHERE id = ?");
             $updProd->execute([
-                $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
+                $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
                 $wholesalePrice, $image, $colorsJson, $badge, $rating, $reviewsCount,
                 $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions, $descriptionEn, $descriptionMm, $id
             ]);
@@ -1645,16 +1725,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (!$id && $labelEn) {
             $id = preg_replace('/[^a-zA-Z0-9_\-]/', '', ucwords($labelEn));
+            if (!$id) {
+                $id = 'cat-' . substr(md5($labelEn . microtime(true)), 0, 8);
+            }
         }
 
         if ($id && $labelEn) {
-            $check = $pdo->prepare("SELECT id FROM categories WHERE LOWER(id) = ? OR LOWER(labelEn) = ? LIMIT 1");
-            $check->execute([strtolower($id), strtolower($labelEn)]);
-            if (!$check->fetch()) {
+            $checkName = $pdo->prepare("SELECT id FROM categories WHERE LOWER(labelEn) = ? LIMIT 1");
+            $checkName->execute([strtolower($labelEn)]);
+            if (!$checkName->fetch()) {
+                // Ensure generated ID is unique if slug collides with a differently named category
+                $baseId = substr($id, 0, 42);
+                $uniqueId = $baseId;
+                $suffix = 2;
+                $idCheckStmt = $pdo->prepare("SELECT id FROM categories WHERE LOWER(id) = ? LIMIT 1");
+                while (true) {
+                    $idCheckStmt->execute([strtolower($uniqueId)]);
+                    if (!$idCheckStmt->fetch()) break;
+                    $uniqueId = $baseId . '-' . $suffix;
+                    $suffix++;
+                }
+
                 $maxSort = $pdo->query("SELECT MAX(sortOrder) as m FROM categories")->fetch();
                 $sort = ($maxSort ? (int)$maxSort['m'] : 0) + 1;
                 $ins = $pdo->prepare("INSERT INTO categories (id, labelEn, labelMm, sortOrder) VALUES (?, ?, ?, ?)");
-                $ins->execute([$id, $labelEn, $labelMm, $sort]);
+                $ins->execute([$uniqueId, $labelEn, $labelMm, $sort]);
             }
         }
         echo json_encode([
@@ -1683,11 +1778,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $targetUserId = trim($body['userId'] ?? '');
         $role = trim($body['role'] ?? '');
         if ($targetUserId === $sessionUser['id']) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'Cannot change your own admin role'], JSON_UNESCAPED_UNICODE);
             exit;
         }
-        if (in_array($role, ['admin', 'customer'])) {
+        if (in_array($role, ['admin', 'sale_admin', 'customer'], true)) {
             $upd = $pdo->prepare("UPDATE users SET role = ? WHERE id = ?");
             $upd->execute([$role, $targetUserId]);
         }
@@ -1702,7 +1797,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'DELETE_USER') {
         $targetUserId = trim($body['userId'] ?? '');
         if ($targetUserId === $sessionUser['id']) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'Cannot delete your own admin account'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -1738,7 +1833,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['ok']) {
             echo json_encode(['ok' => true, 'url' => $res['url']], JSON_UNESCAPED_UNICODE);
         } else {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => $res['error']], JSON_UNESCAPED_UNICODE);
         }
         exit;
@@ -1764,7 +1859,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cpn = $body['coupon'] ?? [];
         $code = strtoupper(trim($cpn['code'] ?? ''));
         if (!$code) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['error' => 'Coupon code is required'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -1996,7 +2091,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!$token) {
-            http_response_code(400);
+        http_response_code(400);
             echo json_encode(['ok' => false, 'error' => 'ကျေးဇူးပြု၍ Facebook Page Access Token ထည့်သွင်းပါ'], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -2028,6 +2123,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         exit;
     }
+    // 28. GET_CHAT_LOGS (Admin & Sale Admin view AI chat history)
+    if ($action === 'GET_CHAT_LOGS') {
+        $logs = [];
+        try {
+            $stmt = $pdo->query("SELECT id, sessionId, channel, userId, userName, userEmail, userMessage, botReply, provider, model, createdAt FROM ai_chat_logs ORDER BY id DESC LIMIT 500");
+            $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {}
+
+        echo json_encode([
+            'ok'   => true,
+            'logs' => $logs
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 29. DELETE_CHAT_SESSION (Main Admin only)
+    if ($action === 'DELETE_CHAT_SESSION') {
+        $sid = trim((string)($body['sessionId'] ?? ''));
+        if ($sid !== '') {
+            $del = $pdo->prepare("DELETE FROM ai_chat_logs WHERE sessionId = ?");
+            $del->execute([$sid]);
+        }
+        echo json_encode([
+            'ok' => true,
+            'db' => buildScopedResponse($pdo, $sessionUser)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     http_response_code(400);
     echo json_encode(['error' => 'Unknown action: ' . $action], JSON_UNESCAPED_UNICODE);
     exit;

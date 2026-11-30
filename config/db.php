@@ -70,7 +70,11 @@ function ensureSchemaUpdated($pdo) {
             $pdo->exec("ALTER TABLE `users` ADD COLUMN `avatar` VARCHAR(255) DEFAULT NULL AFTER `address`");
         }
 
-        // 1c. Ensure outOfStock and isPromotion columns exist in products table
+        // 1c. Ensure productCode, outOfStock and isPromotion columns exist in products table
+        $colProdCode = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'productCode'");
+        if (!$colProdCode->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `productCode` VARCHAR(100) DEFAULT NULL AFTER `id`");
+        }
         $colOutOfStock = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'outOfStock'");
         if (!$colOutOfStock->fetch()) {
             $pdo->exec("ALTER TABLE `products` ADD COLUMN `outOfStock` TINYINT(1) NOT NULL DEFAULT 0 AFTER `stock`");
@@ -220,6 +224,34 @@ function ensureSchemaUpdated($pdo) {
           `visitorHash` VARCHAR(64) NOT NULL,
           `firstSeenAt` VARCHAR(50) NOT NULL,
           PRIMARY KEY (`visitDate`, `visitorHash`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // 7. Ensure Facebook Meta data deletion requests log table exists
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `data_deletion_requests` (
+          `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `confirmation_code` VARCHAR(40) NOT NULL UNIQUE,
+          `fb_user_id` VARCHAR(128) NOT NULL,
+          `status` VARCHAR(30) NOT NULL DEFAULT 'completed',
+          `details` TEXT DEFAULT NULL,
+          `requested_at` VARCHAR(50) NOT NULL,
+          `completed_at` VARCHAR(50) DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // 8. Ensure AI chat history logs table exists
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `ai_chat_logs` (
+          `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `sessionId` VARCHAR(80) NOT NULL,
+          `channel` VARCHAR(20) NOT NULL DEFAULT 'web',
+          `userId` VARCHAR(50) DEFAULT NULL,
+          `userName` VARCHAR(100) DEFAULT NULL,
+          `userEmail` VARCHAR(150) DEFAULT NULL,
+          `userMessage` TEXT NOT NULL,
+          `botReply` MEDIUMTEXT NOT NULL,
+          `provider` VARCHAR(50) DEFAULT NULL,
+          `model` VARCHAR(100) DEFAULT NULL,
+          `createdAt` VARCHAR(50) NOT NULL,
+          INDEX `idx_chat_session` (`sessionId`),
+          INDEX `idx_chat_created` (`createdAt`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     } catch (\Throwable $e) {
         // Silently skip if database or tables do not exist yet (e.g. before install)

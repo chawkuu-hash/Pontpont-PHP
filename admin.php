@@ -121,7 +121,10 @@ require_once __DIR__ . '/config/db.php';
                     <i data-lucide="user-check" class="w-4 h-4"></i>
                 </div>
                 <div class="flex-1 min-w-0">
-                    <p id="adminUserName" class="text-xs font-bold text-white truncate">မပုံ့ (Admin)</p>
+                    <div class="flex items-center gap-1.5">
+                        <p id="adminUserName" class="text-xs font-bold text-white truncate">မပုံ့ (Admin)</p>
+                        <span id="adminUserRoleBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-extrabold whitespace-nowrap">Main Admin</span>
+                    </div>
                     <p id="adminUserEmail" class="text-[10px] text-stone-400 truncate">admin@pontpont.com</p>
                 </div>
             </div>
@@ -163,6 +166,13 @@ require_once __DIR__ . '/config/db.php';
                 <button onclick="switchTab('announcements')" id="nav-announcements" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
                     <i data-lucide="megaphone" class="w-4 h-4"></i>
                     <span>ကြေညာချက်များ (News)</span>
+                </button>
+                <button onclick="switchTab('chat-history')" id="nav-chat-history" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="message-square-text" class="w-4 h-4 text-sky-400"></i>
+                        <span>AI Chat မှတ်တမ်း</span>
+                    </div>
+                    <span id="badgeChatSessionsCount" class="bg-stone-800 text-stone-300 text-[10px] px-2 py-0.5 rounded-full font-bold">0</span>
                 </button>
                 <button onclick="switchTab('users')" id="nav-users" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
                     <i data-lucide="users" class="w-4 h-4"></i>
@@ -625,7 +635,11 @@ require_once __DIR__ . '/config/db.php';
 
                     <form onsubmit="handleSaveProduct(event)" class="space-y-4">
                         <input type="hidden" id="pFormId">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block font-bold mb-1">Product ID Code</label>
+                                <input type="text" id="pFormProductCode" placeholder="ဥပမာ - PP-001" class="w-full px-3 py-2 rounded-xl border border-stone-300 font-mono">
+                            </div>
                             <div>
                                 <label class="block font-bold mb-1">အင်္ဂလိပ် အမည် (Name En) *</label>
                                 <input type="text" id="pFormNameEn" required class="w-full px-3 py-2 rounded-xl border border-stone-300">
@@ -790,12 +804,7 @@ require_once __DIR__ . '/config/db.php';
                         </button>
                     </div>
                     <form onsubmit="handleSaveCategory(event)" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block font-bold mb-1">အမျိုးအစား Code / ID *</label>
-                                <input type="text" id="catFormId" required placeholder="ဥပမာ: Travel (စာလုံးပေါင်းတစ်ဆက်တည်း)" class="w-full px-3.5 py-2 rounded-xl border border-stone-300">
-                                <span class="text-[10px] text-stone-400">System Key (ဥပမာ: Tote, Crossbody, Travel)</span>
-                            </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block font-bold mb-1">အင်္ဂလိပ် အမည် (Name En) *</label>
                                 <input type="text" id="catFormLabelEn" required placeholder="ဥပမာ: Travel & Duffel Bags" class="w-full px-3.5 py-2 rounded-xl border border-stone-300">
@@ -885,6 +894,58 @@ require_once __DIR__ . '/config/db.php';
                 <div class="space-y-3">
                     <h4 class="font-extrabold text-stone-900 text-sm">လက်ရှိ ကြေညာချက်များ (News & Announcements)</h4>
                     <div id="adminAnnouncementsContainer" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- ----------------------------------------------------------- -->
+            <!-- 4b. AI CHAT HISTORY PANE (Main Admin & Sale Admin) -->
+            <!-- ----------------------------------------------------------- -->
+            <section id="pane-chat-history" class="pane space-y-4 hidden">
+                <div class="bg-white p-4 rounded-3xl border border-stone-200 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between text-xs">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                        <input type="text" id="chatHistorySearch" oninput="renderChatSessions()" placeholder="User အမည်၊ Email သို့မဟုတ် မေးမြန်းထားသော စာသားဖြင့် ရှာဖွေရန်..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="chatHistoryChannelFilter" onchange="renderChatSessions()" class="py-2.5 px-3 rounded-xl border border-stone-300 bg-white font-bold text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="ALL">Channel အားလုံး</option>
+                            <option value="web">🌐 Website Live Chat</option>
+                            <option value="facebook">💬 Facebook Messenger</option>
+                        </select>
+                        <button type="button" onclick="loadChatLogs(true)" class="px-3.5 py-2.5 bg-stone-900 hover:bg-black text-amber-400 rounded-xl font-bold text-xs flex items-center gap-1.5 transition shrink-0">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Refresh</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <!-- Left: Conversation Sessions List -->
+                    <div class="lg:col-span-5 bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden">
+                        <div class="px-4 py-3 border-b border-stone-100 flex items-center justify-between bg-stone-50/70">
+                            <h5 class="font-extrabold text-stone-900 text-xs">စကားပြောဆိုမှု စာရင်းများ (<span id="chatSessionsShownCount">0</span>)</h5>
+                            <span class="text-[10px] text-stone-400 font-semibold">နောက်ဆုံး ၅၀၀ ခု</span>
+                        </div>
+                        <div id="chatSessionsList" class="divide-y divide-stone-100 max-h-[600px] overflow-y-auto">
+                            <div class="p-8 text-center text-xs text-stone-400">ဖတ်ယူနေပါသည်...</div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Selected Conversation Thread -->
+                    <div class="lg:col-span-7 bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden flex flex-col min-h-[420px] max-h-[660px]">
+                        <div id="chatThreadHeader" class="px-5 py-3.5 border-b border-stone-100 bg-stone-50/70 flex items-center justify-between gap-3">
+                            <div>
+                                <h5 class="font-extrabold text-stone-900 text-xs">စကားပြောဆိုမှု အသေးစိတ်</h5>
+                                <p class="text-[11px] text-stone-500">ဘယ်ဘက်စာရင်းမှ User တစ်ဦးကို ရွေးချယ်ကြည့်ရှုပါ</p>
+                            </div>
+                        </div>
+                        <div id="chatThreadMessages" class="flex-1 p-4 sm:p-5 space-y-4 overflow-y-auto bg-stone-50/40 text-xs">
+                            <div class="h-full min-h-[300px] flex flex-col items-center justify-center text-stone-400 text-center space-y-2">
+                                <i data-lucide="message-square-text" class="w-10 h-10 text-stone-300"></i>
+                                <p class="text-xs font-semibold">User နှင့် AI Chatbot စကားပြောဆိုထားသည့် မှတ်တမ်းများကို ဤနေရာတွင် ကြည့်ရှုနိုင်ပါသည်</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -1584,6 +1645,7 @@ require_once __DIR__ . '/config/db.php';
                     <thead>
                         <tr class="border-b-2 border-stone-200 text-stone-500 font-bold text-[11px]">
                             <th class="py-2.5">စဉ်</th>
+                            <th class="py-2.5">ID Code</th>
                             <th class="py-2.5">ပစ္စည်းအမည်</th>
                             <th class="py-2.5">အရောင်</th>
                             <th class="py-2.5 text-center">အရေအတွက်</th>
@@ -1906,8 +1968,8 @@ require_once __DIR__ . '/config/db.php';
                 const data = await res.json();
                 shopData = data;
 
-                // Check Admin authorization
-                if (!shopData.currentUser || shopData.currentUser.role !== 'admin') {
+                // Check Admin authorization (Main Admin or Sale Admin)
+                if (!shopData.currentUser || !isAnyAdminRole(shopData.currentUser.role)) {
                     document.getElementById('loginScreen').classList.remove('hidden');
                 } else {
                     document.getElementById('loginScreen').classList.add('hidden');
@@ -1923,6 +1985,43 @@ require_once __DIR__ . '/config/db.php';
                         document.getElementById('refreshIcon').classList.remove('animate-spin');
                     }, 500);
                 }
+            }
+        }
+
+        const MAIN_ADMIN_ONLY_TABS = ['users', 'theme', 'settings', 'chatbot'];
+
+        function isAnyAdminRole(role) {
+            return role === 'admin' || role === 'sale_admin';
+        }
+
+        function isMainAdmin() {
+            return Boolean(shopData.currentUser && shopData.currentUser.role === 'admin');
+        }
+
+        function applyRolePermissions() {
+            const mainAdmin = isMainAdmin();
+            const roleBadge = document.getElementById('adminUserRoleBadge');
+            if (roleBadge) {
+                roleBadge.innerText = mainAdmin ? 'Main Admin' : 'Sale Admin';
+                roleBadge.className = mainAdmin
+                    ? 'px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-extrabold whitespace-nowrap'
+                    : 'px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-extrabold whitespace-nowrap';
+            }
+
+            MAIN_ADMIN_ONLY_TABS.forEach(tabName => {
+                const navBtn = document.getElementById('nav-' + tabName);
+                const pane = document.getElementById('pane-' + tabName);
+                if (navBtn) {
+                    if (mainAdmin) navBtn.classList.remove('hidden');
+                    else navBtn.classList.add('hidden');
+                }
+                if (pane && !mainAdmin) {
+                    pane.classList.add('hidden');
+                }
+            });
+
+            if (!mainAdmin && MAIN_ADMIN_ONLY_TABS.includes(currentTab)) {
+                switchTab('overview');
             }
         }
 
@@ -1945,7 +2044,7 @@ require_once __DIR__ . '/config/db.php';
                 });
                 const data = await res.json();
                 if (res.ok && data.ok) {
-                    if (data.user.role !== 'admin') {
+                    if (!isAnyAdminRole(data.user.role)) {
                         errBox.innerText = 'ဤအကောင့်သည် Admin အကောင့် မဟုတ်ပါ။ Admin အကောင့်ဖြင့်သာ ဝင်ရောက်နိုင်ပါသည်။';
                         errBox.classList.remove('hidden');
                     } else {
@@ -1981,6 +2080,9 @@ require_once __DIR__ . '/config/db.php';
         }
 
         function switchTab(tab) {
+            if (!isMainAdmin() && MAIN_ADMIN_ONLY_TABS.includes(tab)) {
+                tab = 'overview';
+            }
             currentTab = tab;
             document.querySelectorAll('.pane').forEach(el => el.classList.add('hidden'));
             document.getElementById('pane-' + tab).classList.remove('hidden');
@@ -2001,6 +2103,7 @@ require_once __DIR__ . '/config/db.php';
                 'products': ['ကုန်ပစ္စည်းများ စီမံခြင်း (Products)', 'ပစ္စည်းအသစ်ထည့်သွင်းခြင်း၊ ဈေးနှုန်းနှင့် ပစ္စည်းအခြေအနေ (Out of Stock) စီမံခြင်း'],
                 'categories': ['အမျိုးအစားများ စီမံခန့်ခွဲမှု (Categories)', 'အိတ်အမျိုးအစား အသစ်ထည့်သွင်းခြင်းနှင့် စီမံခြင်း'],
                 'announcements': ['သတင်းနှင့် ပရိုးမိုးရှင်းများ (News)', 'စတိုးဆိုင် ကြေညာချက်များနှင့် Discount ကူပွန်များ'],
+                'chat-history': ['User AI Chat မှတ်တမ်း (AI Chat History)', 'ဝယ်ယူသူများနှင့် AI Chatbot စကားပြောဆိုထားသည့် မှတ်တမ်းများကို ကြည့်ရှုစစ်ဆေးခြင်း'],
                 'users': ['အသုံးပြုသူ စာရင်း (Users)', 'အကောင့်ဖွင့်ထားသူများနှင့် Role သတ်မှတ်ခြင်း'],
                 'coupons': ['လျှော့ဈေး ကူပွန်များ (Coupons)', 'ဝယ်ယူသူများ အသုံးပြုနိုင်သော Discount Coupon ကုဒ်များ'],
                 'payments': ['ငွေပေးချေမှု နည်းလမ်းများ (Payment Methods)', 'ဝယ်ယူသူများ အသုံးပြုနိုင်သော ဘဏ်အကောင့်၊ KPay နှင့် ငွေချေနည်းလမ်းများ စီမံခြင်း'],
@@ -2014,22 +2117,32 @@ require_once __DIR__ . '/config/db.php';
                 document.getElementById('pageSubtitle').innerText = titles[tab][1];
             }
 
+            if (tab === 'chat-history') {
+                loadChatLogs();
+            }
+
             lucide.createIcons();
         }
 
         function renderAll() {
+            applyRolePermissions();
             updateStats();
             renderOrders();
             renderReports();
             renderProducts();
             renderCategories();
             renderAnnouncements();
-            renderUsers();
-            renderTheme();
             renderCoupons();
             renderPaymentMethods();
-            renderSettings();
-            renderChatbot();
+            if (isMainAdmin()) {
+                renderUsers();
+                renderTheme();
+                renderSettings();
+                renderChatbot();
+            }
+            if (currentTab === 'chat-history') {
+                loadChatLogs();
+            }
             populateProductCategoryDropdown();
             lucide.createIcons();
         }
@@ -2054,6 +2167,7 @@ require_once __DIR__ . '/config/db.php';
             setTxtIf('statTrafficTotalVisitors', Number(t.totalVisitors || 0).toLocaleString() + ' ဦး');
             setTxtIf('statTrafficTotalViews', `(${Number(t.totalViews || 0).toLocaleString()} ကြိမ်)`);
             setTxtIf('statTrafficSplit', `Home: ${Number(t.homeViews || 0).toLocaleString()} • Promotions: ${Number(t.promoViews || 0).toLocaleString()}`);
+            setTxtIf('badgeChatSessionsCount', Number(shopData.chatSessionsCount || 0).toLocaleString());
 
             const chartEl = document.getElementById('overviewTrafficChart');
             if (chartEl) {
@@ -2242,7 +2356,12 @@ require_once __DIR__ . '/config/db.php';
                 const card = document.createElement('div');
                 const isCompleted = (o.status === 'Completed' || o.status === 'Delivered');
                 card.className = `bg-white p-5 rounded-3xl border ${isCompleted ? 'border-emerald-200 bg-emerald-50/10' : 'border-stone-200'} shadow-sm text-xs space-y-3`;
-                const itemsText = (o.items || []).map(i => `${escapeHtml(i.nameMm || i.nameEn)} (${escapeHtml(i.selectedColor || 'Default')}) x ${Number(i.quantity) || 1}`).join(' • ');
+                const itemsText = (o.items || []).map(i => {
+                    const matchedProd = (shopData.products || []).find(p => p.id === i.productId);
+                    const pCode = i.productCode || (matchedProd ? matchedProd.productCode : '');
+                    const codePrefix = pCode ? `[${escapeHtml(pCode)}] ` : '';
+                    return `${codePrefix}${escapeHtml(i.nameMm || i.nameEn)} (${escapeHtml(i.selectedColor || 'Default')}) x ${Number(i.quantity) || 1}`;
+                }).join(' • ');
                 const refText = o.transactionRef ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-mono font-bold">Ref: ${escapeHtml(o.transactionRef)}</span>` : '';
                 const couponBadge = o.couponCode ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">🏷️ Coupon: ${escapeHtml(o.couponCode)} (-${Number(o.discount||0).toLocaleString()} Ks)</span>` : '';
                 const slipBtn = o.paymentSlip ? `<button onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl font-bold flex items-center gap-1 transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> 🖼️ ပြေစာပုံ ကြည့်မည်</button>` : '';
@@ -2491,6 +2610,7 @@ require_once __DIR__ . '/config/db.php';
             populateProductCategoryDropdown();
             populateProductBadgeDropdown('');
             document.getElementById('pFormId').value = '';
+            document.getElementById('pFormProductCode').value = '';
             document.getElementById('pFormNameEn').value = '';
             document.getElementById('pFormNameMm').value = '';
             document.getElementById('pFormPrice').value = '';
@@ -2519,6 +2639,7 @@ require_once __DIR__ . '/config/db.php';
             populateProductCategoryDropdown(p.category);
             populateProductBadgeDropdown(p.badge || '');
             document.getElementById('pFormId').value = p.id;
+            document.getElementById('pFormProductCode').value = p.productCode || '';
             document.getElementById('pFormNameEn').value = p.nameEn;
             document.getElementById('pFormNameMm').value = p.nameMm;
             document.getElementById('pFormCategory').value = p.category;
@@ -2568,6 +2689,7 @@ require_once __DIR__ . '/config/db.php';
 
             const product = {
                 id: id || ('pp-bag-' + Date.now()),
+                productCode: document.getElementById('pFormProductCode').value.trim() || null,
                 nameEn: document.getElementById('pFormNameEn').value.trim(),
                 nameMm: document.getElementById('pFormNameMm').value.trim(),
                 category: selectedCat,
@@ -2730,6 +2852,7 @@ require_once __DIR__ . '/config/db.php';
                                         (p.category && p.category.toLowerCase().includes(q)) ||
                                         (p.categoryMm && p.categoryMm.toLowerCase().includes(q)) ||
                                         (p.id && p.id.toLowerCase().includes(q)) ||
+                                        (p.productCode && p.productCode.toLowerCase().includes(q)) ||
                                         (p.material && p.material.toLowerCase().includes(q)) ||
                                         (p.badge && p.badge.toLowerCase().includes(q)) ||
                                         (p.price && p.price.toString().includes(q));
@@ -2775,7 +2898,8 @@ require_once __DIR__ . '/config/db.php';
                 div.innerHTML = `
                     <img src="${escapeHtml(p.image)}" class="w-14 h-14 rounded-2xl object-cover border border-stone-200 flex-shrink-0" onerror="this.src='https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=200'">
                     <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            ${p.productCode ? `<span class="bg-stone-900 text-amber-300 font-mono font-bold px-2 py-0.5 rounded text-[10px]">${escapeHtml(p.productCode)}</span>` : ''}
                             <h5 class="font-extrabold text-stone-900 text-sm truncate">${escapeHtml(p.nameEn)}</h5>
                             ${p.badge ? `<span class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded text-[10px]">${escapeHtml(p.badge)}</span>` : ''}
                             ${p.isOnPromotion ? `<span class="bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded text-[10px]">🔥 Promo${p.promotionEndDate ? ` (${escapeHtml(p.promotionEndDate)} ထိ)` : ''}</span>` : ''}
@@ -2815,7 +2939,6 @@ require_once __DIR__ . '/config/db.php';
         // CATEGORIES MANAGEMENT
         // ===================================================================
         function openCategoryForm() {
-            document.getElementById('catFormId').value = '';
             document.getElementById('catFormLabelEn').value = '';
             document.getElementById('catFormLabelMm').value = '';
             document.getElementById('categoryFormCard').classList.remove('hidden');
@@ -2828,12 +2951,11 @@ require_once __DIR__ . '/config/db.php';
 
         async function handleSaveCategory(e) {
             e.preventDefault();
-            const id = document.getElementById('catFormId').value.trim();
             const labelEn = document.getElementById('catFormLabelEn').value.trim();
             const labelMm = document.getElementById('catFormLabelMm').value.trim() || labelEn;
 
-            if (!id || !labelEn) {
-                alert('Category Code/ID နှင့် အင်္ဂလိပ်အမည် ဖြည့်စွက်ပေးပါ။');
+            if (!labelEn) {
+                alert('အင်္ဂလိပ်အမည် ဖြည့်စွက်ပေးပါ။');
                 return;
             }
 
@@ -2843,7 +2965,7 @@ require_once __DIR__ . '/config/db.php';
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         action: 'ADD_CATEGORY',
-                        category: { id, labelEn, labelMm }
+                        category: { labelEn, labelMm }
                     })
                 });
                 const data = await res.json();
@@ -3130,25 +3252,35 @@ require_once __DIR__ . '/config/db.php';
         // ===================================================================
         // USERS MANAGEMENT
         // ===================================================================
+        function getUserRoleDisplay(role) {
+            if (role === 'admin') return { label: 'Main Admin', cls: 'bg-amber-100 text-amber-900' };
+            if (role === 'sale_admin') return { label: 'Sale Admin', cls: 'bg-sky-100 text-sky-900' };
+            return { label: 'Customer', cls: 'bg-stone-100 text-stone-600' };
+        }
+
         function renderUsers() {
             const container = document.getElementById('adminUsersContainer');
+            if (!container) return;
             container.innerHTML = '';
             (shopData.users || []).forEach(u => {
+                const roleInfo = getUserRoleDisplay(u.role);
                 const div = document.createElement('div');
-                div.className = 'bg-white p-4 rounded-3xl border border-stone-200 shadow-sm flex items-center justify-between text-xs';
+                div.className = 'bg-white p-4 rounded-3xl border border-stone-200 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs';
                 div.innerHTML = `
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="font-bold text-stone-900 text-sm">${escapeHtml(u.name)}</span>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-600'}">[${escapeHtml(u.role)}]</span>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${roleInfo.cls}">[${roleInfo.label}]</span>
                         </div>
                         <p class="text-stone-500 mt-0.5">${escapeHtml(u.email)} • ${escapeHtml(u.phone)} • ${escapeHtml(u.city)}</p>
                     </div>
                     <div class="flex items-center gap-2">
                         ${u.id !== shopData.currentUser.id ? `
-                            <button onclick="updateUserRole('${escapeHtml(u.id)}', '${u.role === 'admin' ? 'customer' : 'admin'}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-xl font-bold transition">
-                                ${u.role === 'admin' ? 'Demote to Customer' : 'Promote to Admin'}
-                            </button>
+                            <select onchange="updateUserRole('${escapeHtml(u.id)}', this.value)" class="px-3 py-1.5 bg-stone-50 hover:bg-stone-100 border border-stone-300 rounded-xl font-bold text-xs focus:ring-2 focus:ring-amber-500">
+                                <option value="customer" ${u.role === 'customer' ? 'selected' : ''}>Customer</option>
+                                <option value="sale_admin" ${u.role === 'sale_admin' ? 'selected' : ''}>Sale Admin</option>
+                                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Main Admin</option>
+                            </select>
                             <button onclick="deleteUser('${escapeHtml(u.id)}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl font-bold transition">
                                 Delete
                             </button>
@@ -3273,8 +3405,11 @@ require_once __DIR__ . '/config/db.php';
                 const qty = Number(item.quantity) || 1;
                 const price = Number(item.price) || 0;
                 const total = qty * price;
+                const matchedProd = (shopData.products || []).find(p => p.id === item.productId);
+                const pCode = item.productCode || (matchedProd ? matchedProd.productCode : '') || '-';
                 tr.innerHTML = `
                     <td class="py-2 text-stone-400">${index + 1}</td>
+                    <td class="py-2 font-mono font-bold text-stone-700 whitespace-nowrap">${escapeHtml(pCode)}</td>
                     <td class="py-2 font-bold text-stone-800">${escapeHtml(item.nameMm || item.nameEn || 'Handbag')}</td>
                     <td class="py-2 text-stone-500">${escapeHtml(item.selectedColor || '-')}</td>
                     <td class="py-2 text-center font-bold">${qty}</td>
@@ -5040,6 +5175,231 @@ Store Information:
             } finally {
                 btn.disabled = false;
                 btnText.innerText = 'စမ်းသပ်မေးမည်';
+            }
+        }
+
+        // ===================================================================
+        // USER AI CHAT HISTORY VIEWER (Main Admin & Sale Admin)
+        // ===================================================================
+        let chatLogsCache = [];
+        let chatSessionsGrouped = [];
+        let activeChatSessionId = null;
+
+        async function loadChatLogs(forceRefresh = false) {
+            const listEl = document.getElementById('chatSessionsList');
+            if (listEl && (forceRefresh || chatLogsCache.length === 0)) {
+                listEl.innerHTML = `<div class="p-8 text-center text-xs text-stone-400">Chat မှတ်တမ်းများ ဖတ်ယူနေပါသည်...</div>`;
+            }
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'GET_CHAT_LOGS' })
+                });
+                const data = await res.json();
+                if (data.ok && Array.isArray(data.logs)) {
+                    chatLogsCache = data.logs;
+                    buildChatSessionsFromLogs();
+                    renderChatSessions();
+                } else if (listEl) {
+                    listEl.innerHTML = `<div class="p-8 text-center text-xs text-red-500">မှတ်တမ်း ဖတ်ယူ၍ မရပါ။</div>`;
+                }
+            } catch (err) {
+                if (listEl) {
+                    listEl.innerHTML = `<div class="p-8 text-center text-xs text-red-500">ချိတ်ဆက်မှု မအောင်မြင်ပါ။</div>`;
+                }
+            }
+        }
+
+        function buildChatSessionsFromLogs() {
+            const bySession = {};
+            // chatLogsCache is ordered newest-first (id DESC)
+            chatLogsCache.forEach(row => {
+                const sid = row.sessionId || 'unknown';
+                if (!bySession[sid]) {
+                    bySession[sid] = {
+                        sessionId: sid,
+                        channel: row.channel || 'web',
+                        userId: row.userId || null,
+                        userName: row.userName || (row.channel === 'facebook' ? 'Facebook User' : 'Guest Visitor'),
+                        userEmail: row.userEmail || null,
+                        lastAt: row.createdAt || '',
+                        lastMessage: row.userMessage || '',
+                        turns: []
+                    };
+                }
+                // Prefer named user info if logged in later during the same session
+                if (row.userEmail && !bySession[sid].userEmail) {
+                    bySession[sid].userEmail = row.userEmail;
+                }
+                if (row.userName && row.userName !== 'Guest Visitor') {
+                    bySession[sid].userName = row.userName;
+                }
+                bySession[sid].turns.push(row);
+            });
+
+            chatSessionsGrouped = Object.values(bySession).map(s => {
+                s.turns.sort((a, b) => Number(a.id) - Number(b.id));
+                return s;
+            });
+
+            const badge = document.getElementById('badgeChatSessionsCount');
+            if (badge) badge.innerText = chatSessionsGrouped.length.toLocaleString();
+        }
+
+        function renderChatSessions() {
+            const listEl = document.getElementById('chatSessionsList');
+            const countEl = document.getElementById('chatSessionsShownCount');
+            if (!listEl) return;
+
+            const q = (document.getElementById('chatHistorySearch')?.value || '').trim().toLowerCase();
+            const chFilter = document.getElementById('chatHistoryChannelFilter')?.value || 'ALL';
+
+            const filtered = chatSessionsGrouped.filter(s => {
+                if (chFilter !== 'ALL' && s.channel !== chFilter) return false;
+                if (q) {
+                    const matchMeta = (s.userName || '').toLowerCase().includes(q) ||
+                                      (s.userEmail || '').toLowerCase().includes(q) ||
+                                      (s.sessionId || '').toLowerCase().includes(q);
+                    const matchTurn = s.turns.some(t =>
+                        (t.userMessage || '').toLowerCase().includes(q) ||
+                        (t.botReply || '').toLowerCase().includes(q)
+                    );
+                    if (!matchMeta && !matchTurn) return false;
+                }
+                return true;
+            });
+
+            if (countEl) countEl.innerText = filtered.length.toLocaleString();
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-10 text-center text-xs text-stone-400 space-y-1.5">
+                        <i data-lucide="message-square-off" class="w-8 h-8 mx-auto text-stone-300"></i>
+                        <p class="font-bold text-stone-600">AI Chat မှတ်တမ်း မရှိသေးပါ</p>
+                        <p class="text-[11px]">Customer များ AI Chatbot နှင့် စကားပြောဆိုသည့်အခါ ဤနေရာတွင် ပေါ်လာပါမည်</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            listEl.innerHTML = '';
+            filtered.forEach(s => {
+                const isActive = s.sessionId === activeChatSessionId;
+                const isFb = s.channel === 'facebook';
+                const chBadge = isFb
+                    ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">💬 Messenger</span>`
+                    : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">🌐 Website</span>`;
+                const timeStr = s.lastAt ? new Date(s.lastAt).toLocaleString() : '';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectChatSession(s.sessionId);
+                btn.className = `w-full text-left p-4 transition hover:bg-amber-50/50 space-y-1.5 ${isActive ? 'bg-amber-50 border-l-4 border-amber-600' : ''}`;
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-extrabold text-stone-900 text-xs truncate">${escapeHtml(s.userName)}</span>
+                            ${chBadge}
+                        </div>
+                        <span class="text-[10px] font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full shrink-0">${s.turns.length} msg</span>
+                    </div>
+                    ${s.userEmail ? `<p class="text-[10px] text-stone-500 truncate">${escapeHtml(s.userEmail)}</p>` : ''}
+                    <p class="text-[11px] text-stone-600 line-clamp-2">${escapeHtml(s.lastMessage)}</p>
+                    <p class="text-[10px] text-stone-400">${escapeHtml(timeStr)}</p>
+                `;
+                listEl.appendChild(btn);
+            });
+
+            if (activeChatSessionId && filtered.some(s => s.sessionId === activeChatSessionId)) {
+                selectChatSession(activeChatSessionId, false);
+            } else if (!activeChatSessionId && filtered.length > 0) {
+                selectChatSession(filtered[0].sessionId, false);
+            }
+            lucide.createIcons();
+        }
+
+        function selectChatSession(sessionId, reRenderList = true) {
+            activeChatSessionId = sessionId;
+            if (reRenderList) {
+                renderChatSessions();
+                return;
+            }
+            const session = chatSessionsGrouped.find(s => s.sessionId === sessionId);
+            const headerEl = document.getElementById('chatThreadHeader');
+            const bodyEl = document.getElementById('chatThreadMessages');
+            if (!session || !headerEl || !bodyEl) return;
+
+            const isFb = session.channel === 'facebook';
+            const delBtn = isMainAdmin()
+                ? `<button type="button" onclick="deleteChatSession('${escapeHtml(session.sessionId)}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl font-bold text-[11px] flex items-center gap-1 transition shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ဖျက်မည်</button>`
+                : '';
+
+            headerEl.innerHTML = `
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h5 class="font-extrabold text-stone-900 text-sm truncate">${escapeHtml(session.userName)}</h5>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isFb ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'}">${isFb ? 'Facebook Messenger' : 'Website Live Chat'}</span>
+                    </div>
+                    <p class="text-[11px] text-stone-500 mt-0.5 truncate">${session.userEmail ? escapeHtml(session.userEmail) + ' • ' : ''}Session: <span class="font-mono">${escapeHtml(session.sessionId)}</span></p>
+                </div>
+                ${delBtn}
+            `;
+
+            bodyEl.innerHTML = '';
+            session.turns.forEach(t => {
+                const tTime = t.createdAt ? new Date(t.createdAt).toLocaleString() : '';
+                const modelTag = t.model ? `${t.provider ? t.provider.toUpperCase() + ' / ' : ''}${t.model}` : (t.provider || 'AI');
+
+                const turnDiv = document.createElement('div');
+                turnDiv.className = 'space-y-2.5';
+                turnDiv.innerHTML = `
+                    <!-- User Message -->
+                    <div class="flex justify-end">
+                        <div class="max-w-[85%] bg-stone-900 text-white rounded-2xl rounded-br-none px-4 py-2.5 shadow-xs space-y-1">
+                            <p class="whitespace-pre-line leading-relaxed">${escapeHtml(t.userMessage)}</p>
+                            <p class="text-[10px] text-stone-400 text-right">${escapeHtml(tTime)}</p>
+                        </div>
+                    </div>
+                    <!-- AI Bot Reply -->
+                    <div class="flex justify-start">
+                        <div class="max-w-[85%] bg-white border border-stone-200 text-stone-800 rounded-2xl rounded-bl-none px-4 py-2.5 shadow-xs space-y-1.5">
+                            <div class="flex items-center gap-1.5 text-[10px] font-bold text-emerald-700">
+                                <span>🤖 AI Bot</span>
+                                <span class="bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-mono">${escapeHtml(modelTag)}</span>
+                            </div>
+                            <p class="whitespace-pre-line leading-relaxed text-stone-700">${escapeHtml(t.botReply)}</p>
+                        </div>
+                    </div>
+                `;
+                bodyEl.appendChild(turnDiv);
+            });
+            bodyEl.scrollTop = bodyEl.scrollHeight;
+            lucide.createIcons();
+        }
+
+        async function deleteChatSession(sessionId) {
+            if (!isMainAdmin()) return;
+            if (!confirm('ဤ AI Chat မှတ်တမ်း Session ကို ဖျက်ပစ်ရန် သေချာပါသလား?')) return;
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'DELETE_CHAT_SESSION', sessionId })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    if (activeChatSessionId === sessionId) {
+                        activeChatSessionId = null;
+                        document.getElementById('chatThreadMessages').innerHTML = `<div class="p-10 text-center text-xs text-stone-400">ဖျက်ပြီးပါပြီ</div>`;
+                    }
+                    loadChatLogs(true);
+                } else {
+                    alert(data.error || 'ဖျက်ပစ်မှု မအောင်မြင်ပါ။');
+                }
+            } catch (err) {
+                alert('ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + err);
             }
         }
     </script>

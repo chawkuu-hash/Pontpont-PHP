@@ -39,6 +39,11 @@ Options -Indexes
 
     # Clean URL for install
     RewriteRule ^install/?$ install.php [L,QSA]
+
+    # Clean URLs for Meta App Review (Privacy Policy & Data Deletion)
+    RewriteRule ^privacy/?$ privacy.php [L,QSA]
+    RewriteRule ^data-deletion/?$ data-deletion.php [L,QSA]
+    RewriteRule ^api/data-deletion/?$ api/data_deletion.php [L,QSA]
 </IfModule>
 
 # 5. Fallback CORS Headers for Mobile Flutter App & External Clients

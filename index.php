@@ -310,7 +310,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             </div>
         </div>
 
-        <!-- Best Selling Products Showcase (Compact) -->
+        <!-- Best Selling Products Showcase (Slideshow up to 10 Items) -->
         <section id="bestSellersSection" class="space-y-2.5 hidden">
             <div class="flex items-center justify-between flex-wrap gap-2 bg-gradient-to-r from-amber-50 via-white to-rose-50 px-4 py-2.5 rounded-2xl border border-amber-200/70">
                 <div class="flex items-center gap-2.5">
@@ -319,12 +319,25 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     </div>
                     <div>
                         <h2 class="text-sm sm:text-base font-extrabold text-stone-900">🔥 အရောင်းရဆုံး အိတ်များ (Best Sellers)</h2>
-                        <p class="text-[11px] text-stone-500 font-medium">ဝယ်ယူအားပေးမှု အများဆုံးနှင့် လူကြိုက်အများဆုံး ဒီဇိုင်းများ</p>
+                        <p class="text-[11px] text-stone-500 font-medium">အော်ဒါအတက်ဆုံး Top 10 ဒီဇိုင်းများ (Slideshow)</p>
                     </div>
                 </div>
+                <div id="bestSellersNavControls" class="flex items-center gap-1.5">
+                    <button type="button" id="bestSellerPrevBtn" onclick="prevBestSellerSlide()" title="ရှေ့သို့" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" id="bestSellerNextBtn" onclick="nextBestSellerSlide()" title="နောက်သို့" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
-            <div id="bestSellersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <!-- Best sellers injected dynamically -->
+            <div id="bestSellersSliderWrapper" class="relative overflow-hidden py-0.5" onmouseenter="pauseBestSellerAutoSlide()" onmouseleave="startBestSellerAutoSlide()">
+                <div id="bestSellersTrack" class="flex -mx-1.5 transition-transform duration-500 ease-out">
+                    <!-- Best seller slides injected dynamically -->
+                </div>
+            </div>
+            <div id="bestSellersDots" class="flex items-center justify-center gap-1.5 pt-0.5">
+                <!-- Slide dots injected dynamically -->
             </div>
         </section>
 
@@ -495,7 +508,10 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     <!-- Details -->
                     <div class="p-6 space-y-4">
                         <div>
-                            <span id="modalProductCategory" class="text-xs font-bold text-amber-600 uppercase tracking-wider"></span>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="modalProductCategory" class="text-xs font-bold text-amber-600 uppercase tracking-wider"></span>
+                                <span id="modalProductCode" class="hidden text-[11px] font-mono font-bold bg-stone-900 text-amber-300 px-2 py-0.5 rounded"></span>
+                            </div>
                             <h3 id="modalProductNameEn" class="text-lg font-extrabold text-stone-900 mt-0.5"></h3>
                             <h4 id="modalProductNameMm" class="text-sm font-semibold text-stone-600"></h4>
                         </div>
@@ -952,7 +968,11 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                         <h5 class="font-bold text-stone-900" id="productFormTitle">ပစ္စည်းအသစ် ထည့်သွင်းခြင်း</h5>
                         <form onsubmit="handleSaveProduct(event)" class="space-y-3">
                             <input type="hidden" id="pFormId">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block font-bold mb-1">Product ID Code</label>
+                                    <input type="text" id="pFormProductCode" placeholder="ဥပမာ - PP-001" class="w-full px-3 py-1.5 rounded-xl border border-stone-300 font-mono">
+                                </div>
                                 <div>
                                     <label class="block font-bold mb-1">အင်္ဂလိပ် အမည် (Name En)</label>
                                     <input type="text" id="pFormNameEn" required class="w-full px-3 py-1.5 rounded-xl border border-stone-300">
@@ -1047,8 +1067,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                                     <input type="text" id="catLabelEn" required placeholder="e.g. Travel & Luggage, Luxury Clutches" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
                                 </div>
                                 <div>
-                                    <label class="block font-bold mb-1">Category Code / Tag (Optional)</label>
-                                    <input type="text" id="catId" placeholder="e.g. Travel, Clutch (အလွတ်ထားပါက အလိုအလျောက် သတ်မှတ်မည်)" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                    <label class="block font-bold mb-1">မြန်မာ အမည် (Myanmar Label) *</label>
+                                    <input type="text" id="catLabelMm" required placeholder="ဥပမာ - ခရီးဆောင်အိတ်များ" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
                                 </div>
                                 <button type="submit" class="w-full bg-stone-900 hover:bg-black text-white font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs">
                                     <i data-lucide="plus" class="w-4 h-4"></i>
@@ -1770,7 +1790,10 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                             ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">🔥 ${p.salesCount} လုံး ရောင်းရပြီး</span>` : ''}
                         </div>
                         <div>
-                            <h3 class="font-extrabold text-stone-900 text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">${escapeHtml(p.nameEn)}</h3>
+                            <div class="flex items-center gap-1.5">
+                                ${p.productCode ? `<span class="text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml(p.productCode)}</span>` : ''}
+                                <h3 class="font-extrabold text-stone-900 text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">${escapeHtml(p.nameEn)}</h3>
+                            </div>
                             <p class="text-xs text-stone-500 line-clamp-1 font-medium">${escapeHtml(p.nameMm)}</p>
                         </div>
 
@@ -1837,14 +1860,100 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             return card;
         }
 
+        let bestSellerSlideIndex = 0;
+        let bestSellerTotalItems = 0;
+        let bestSellerAutoTimer = null;
+
+        function getBestSellerVisibleCount() {
+            if (window.innerWidth >= 1024) return 4;
+            if (window.innerWidth >= 640) return 2;
+            return 1;
+        }
+
+        function updateBestSellerSlidePosition() {
+            const track = document.getElementById('bestSellersTrack');
+            const dotsEl = document.getElementById('bestSellersDots');
+            const navControls = document.getElementById('bestSellersNavControls');
+            if (!track) return;
+
+            const visible = getBestSellerVisibleCount();
+            const maxIdx = Math.max(0, bestSellerTotalItems - visible);
+            if (bestSellerSlideIndex > maxIdx) bestSellerSlideIndex = 0;
+            if (bestSellerSlideIndex < 0) bestSellerSlideIndex = maxIdx;
+
+            const stepPct = 100 / visible;
+            track.style.transform = `translateX(-${bestSellerSlideIndex * stepPct}%)`;
+
+            if (navControls) {
+                if (maxIdx === 0) navControls.classList.add('hidden');
+                else navControls.classList.remove('hidden');
+            }
+
+            if (dotsEl) {
+                if (maxIdx <= 0) {
+                    dotsEl.innerHTML = '';
+                } else {
+                    const totalPositions = maxIdx + 1;
+                    dotsEl.innerHTML = Array.from({ length: totalPositions }, (_, idx) => {
+                        const active = idx === bestSellerSlideIndex;
+                        return `<button type="button" onclick="goToBestSellerSlide(${idx})" aria-label="Slide ${idx + 1}" class="h-1.5 rounded-full transition-all ${active ? 'w-5 bg-amber-600' : 'w-1.5 bg-stone-300 hover:bg-amber-400'}"></button>`;
+                    }).join('');
+                }
+            }
+        }
+
+        function nextBestSellerSlide() {
+            const visible = getBestSellerVisibleCount();
+            const maxIdx = Math.max(0, bestSellerTotalItems - visible);
+            if (maxIdx === 0) return;
+            bestSellerSlideIndex = (bestSellerSlideIndex >= maxIdx) ? 0 : bestSellerSlideIndex + 1;
+            updateBestSellerSlidePosition();
+        }
+
+        function prevBestSellerSlide() {
+            const visible = getBestSellerVisibleCount();
+            const maxIdx = Math.max(0, bestSellerTotalItems - visible);
+            if (maxIdx === 0) return;
+            bestSellerSlideIndex = (bestSellerSlideIndex <= 0) ? maxIdx : bestSellerSlideIndex - 1;
+            updateBestSellerSlidePosition();
+        }
+
+        function goToBestSellerSlide(idx) {
+            bestSellerSlideIndex = idx;
+            updateBestSellerSlidePosition();
+            startBestSellerAutoSlide();
+        }
+
+        function pauseBestSellerAutoSlide() {
+            if (bestSellerAutoTimer) {
+                clearInterval(bestSellerAutoTimer);
+                bestSellerAutoTimer = null;
+            }
+        }
+
+        function startBestSellerAutoSlide() {
+            pauseBestSellerAutoSlide();
+            const visible = getBestSellerVisibleCount();
+            if (bestSellerTotalItems > visible) {
+                bestSellerAutoTimer = setInterval(nextBestSellerSlide, 4000);
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (bestSellerTotalItems > 0) {
+                updateBestSellerSlidePosition();
+            }
+        });
+
         function renderBestSellers() {
             const section = document.getElementById('bestSellersSection');
-            const grid = document.getElementById('bestSellersGrid');
-            if (!section || !grid) return;
+            const track = document.getElementById('bestSellersTrack');
+            if (!section || !track) return;
 
             const products = [...(shopData.products || [])].filter(p => !p.outOfStock);
             if (products.length === 0) {
                 section.classList.add('hidden');
+                pauseBestSellerAutoSlide();
                 return;
             }
 
@@ -1855,18 +1964,27 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 const bBest = (b.badge || '').toLowerCase() === 'best seller' ? 1 : 0;
                 if (bBest !== aBest) return bBest - aBest;
                 return (b.reviewsCount || 0) - (a.reviewsCount || 0);
-            }).slice(0, 4);
+            }).slice(0, 10);
+
+            bestSellerTotalItems = ranked.length;
+            bestSellerSlideIndex = 0;
 
             section.classList.remove('hidden');
-            grid.innerHTML = '';
+            track.innerHTML = '';
             ranked.forEach((p, idx) => {
-                grid.appendChild(buildCompactShowcaseCard(p, {
+                const slide = document.createElement('div');
+                slide.className = 'w-full sm:w-1/2 lg:w-1/4 flex-shrink-0 px-1.5';
+                slide.appendChild(buildCompactShowcaseCard(p, {
                     tagText: `#${idx + 1}`,
                     tagClass: 'bg-amber-500 text-stone-950',
                     showOriginal: true,
                     extraPill: p.salesCount > 0 ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">${p.salesCount} ခု</span>` : ''
                 }));
+                track.appendChild(slide);
             });
+
+            updateBestSellerSlidePosition();
+            startBestSellerAutoSlide();
             lucide.createIcons();
         }
 
@@ -1941,7 +2059,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     p.nameEn.toLowerCase().includes(searchQuery) ||
                     p.nameMm.toLowerCase().includes(searchQuery) ||
                     p.descriptionMm.toLowerCase().includes(searchQuery) ||
-                    p.category.toLowerCase().includes(searchQuery)
+                    p.category.toLowerCase().includes(searchQuery) ||
+                    (p.productCode && p.productCode.toLowerCase().includes(searchQuery))
                 );
             }
 
@@ -1980,6 +2099,16 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             document.getElementById('modalProductBadge').innerText = p.badge || 'Popular';
             document.getElementById('modalProductBadge').style.display = p.badge ? 'inline-block' : 'none';
             document.getElementById('modalProductCategory').innerText = p.category;
+            const modalCodeEl = document.getElementById('modalProductCode');
+            if (modalCodeEl) {
+                if (p.productCode) {
+                    modalCodeEl.innerText = 'ID: ' + p.productCode;
+                    modalCodeEl.classList.remove('hidden');
+                } else {
+                    modalCodeEl.innerText = '';
+                    modalCodeEl.classList.add('hidden');
+                }
+            }
             document.getElementById('modalProductNameEn').innerText = p.nameEn;
             document.getElementById('modalProductNameMm').innerText = p.nameMm;
             document.getElementById('modalProductPrice').innerText = p.price.toLocaleString() + ' Ks';
@@ -2556,6 +2685,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 const prod = shopData.products.find(p => p.id === item.productId);
                 return {
                     productId: item.productId,
+                    productCode: prod ? (prod.productCode || null) : null,
                     nameEn: prod ? prod.nameEn : '',
                     nameMm: prod ? prod.nameMm : '',
                     price: prod ? prod.price : 0,
@@ -2728,7 +2858,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     avatarImg.classList.add('hidden');
                     avatarIcon.classList.remove('hidden');
                 }
-                if (shopData.currentUser.role === 'admin') {
+                if (shopData.currentUser.role === 'admin' || shopData.currentUser.role === 'sale_admin') {
                     adminBtn.classList.remove('hidden');
                 } else {
                     adminBtn.classList.add('hidden');
@@ -2834,8 +2964,20 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         // ===================================================================
         // ADMIN DASHBOARD
         // ===================================================================
+        function isInlineMainAdmin() {
+            return Boolean(shopData.currentUser && shopData.currentUser.role === 'admin');
+        }
+
         function openAdminModal() {
-            if (!shopData.currentUser || shopData.currentUser.role !== 'admin') return;
+            if (!shopData.currentUser || (shopData.currentUser.role !== 'admin' && shopData.currentUser.role !== 'sale_admin')) return;
+            const mainAdmin = isInlineMainAdmin();
+            ['users', 'theme', 'chatbot'].forEach(t => {
+                const tabBtn = document.getElementById('adminTab' + t);
+                if (tabBtn) {
+                    if (mainAdmin) tabBtn.classList.remove('hidden');
+                    else tabBtn.classList.add('hidden');
+                }
+            });
             document.getElementById('adminModal').classList.remove('hidden');
             switchAdminTab('overview');
             updateAdminStats();
@@ -2843,7 +2985,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             renderAdminProducts();
             renderAdminCategories();
             renderAdminAnnouncements();
-            renderAdminUsers();
+            if (mainAdmin) {
+                renderAdminUsers();
+            }
             lucide.createIcons();
         }
 
@@ -2852,6 +2996,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         }
 
         function switchAdminTab(tab) {
+            if (!isInlineMainAdmin() && ['users', 'theme', 'chatbot'].includes(tab)) {
+                tab = 'overview';
+            }
             document.querySelectorAll('.admin-pane').forEach(el => el.classList.add('hidden'));
             const targetPane = document.getElementById('adminPane' + tab);
             if (targetPane) targetPane.classList.remove('hidden');
@@ -2899,9 +3046,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         async function handleAddCategory(e) {
             e.preventDefault();
             const label = document.getElementById('catLabelEn').value.trim();
-            let catId = document.getElementById('catId').value.trim();
+            const labelMmEl = document.getElementById('catLabelMm');
+            const labelMm = labelMmEl ? (labelMmEl.value.trim() || label) : label;
             if (!label) return;
-            if (!catId) catId = label.replace(/[^a-zA-Z0-9]/g, '');
 
             try {
                 const res = await fetch('api/shop.php', {
@@ -2909,13 +3056,13 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         action: 'ADD_CATEGORY',
-                        category: { id: catId, labelEn: label }
+                        category: { labelEn: label, labelMm: labelMm }
                     })
                 });
                 const data = await res.json();
                 if (data.ok) {
                     document.getElementById('catLabelEn').value = '';
-                    document.getElementById('catId').value = '';
+                    if (labelMmEl) labelMmEl.value = '';
                     await loadShopData();
                     renderAdminCategories();
                     alert('Category အသစ် အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။');
@@ -3169,7 +3316,10 @@ Store Information:
                 div.innerHTML = `
                     <img src="${escapeHtml(p.image)}" class="w-12 h-12 rounded-xl object-cover border border-stone-200">
                     <div class="flex-1 min-w-0">
-                        <h5 class="font-bold text-stone-900 truncate">${escapeHtml(p.nameEn)}</h5>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${p.productCode ? `<span class="bg-stone-900 text-amber-300 font-mono font-bold px-1.5 py-0.5 rounded text-[10px]">${escapeHtml(p.productCode)}</span>` : ''}
+                            <h5 class="font-bold text-stone-900 truncate">${escapeHtml(p.nameEn)}</h5>
+                        </div>
                         <p class="text-stone-500">${escapeHtml(p.category)} • ဈေးနှုန်း: ${p.price.toLocaleString()} Ks${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="line-through text-stone-400">${p.originalPrice.toLocaleString()} Ks</span>` : ''} • ${p.outOfStock ? '<span class="text-red-600 font-bold">Out of Stock</span>' : '<span class="text-emerald-700 font-bold">In Stock</span>'}</p>
                     </div>
                     <div class="flex items-center gap-2">
@@ -3202,6 +3352,7 @@ Store Information:
         function openAddProductForm() {
             populateInlineBadgeSelect('');
             document.getElementById('pFormId').value = '';
+            if (document.getElementById('pFormProductCode')) document.getElementById('pFormProductCode').value = '';
             document.getElementById('pFormNameEn').value = '';
             document.getElementById('pFormNameMm').value = '';
             document.getElementById('pFormPrice').value = '';
@@ -3233,6 +3384,7 @@ Store Information:
             const hasPromoDiscount = p.originalPrice && Number(p.originalPrice) > Number(p.price);
             populateInlineBadgeSelect(p.badge || '');
             document.getElementById('pFormId').value = p.id;
+            if (document.getElementById('pFormProductCode')) document.getElementById('pFormProductCode').value = p.productCode || '';
             document.getElementById('pFormNameEn').value = p.nameEn;
             document.getElementById('pFormNameMm').value = p.nameMm;
             document.getElementById('pFormCategory').value = p.category;
@@ -3277,6 +3429,7 @@ Store Information:
 
             const product = {
                 id: id || ('pp-bag-' + Date.now()),
+                productCode: document.getElementById('pFormProductCode') ? (document.getElementById('pFormProductCode').value.trim() || null) : null,
                 nameEn: document.getElementById('pFormNameEn').value.trim(),
                 nameMm: document.getElementById('pFormNameMm').value.trim(),
                 category: document.getElementById('pFormCategory').value,
@@ -3438,19 +3591,26 @@ Store Information:
 
         function renderAdminUsers() {
             const container = document.getElementById('adminUsersList');
+            if (!container) return;
             container.innerHTML = '';
             (shopData.users || []).forEach(u => {
+                const roleLabel = u.role === 'admin' ? 'Main Admin' : (u.role === 'sale_admin' ? 'Sale Admin' : 'Customer');
+                const roleClass = u.role === 'admin' ? 'text-amber-700' : (u.role === 'sale_admin' ? 'text-sky-700' : 'text-stone-500');
                 const div = document.createElement('div');
                 div.className = 'flex items-center justify-between p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs';
                 div.innerHTML = `
                     <div>
                         <span class="font-bold text-stone-900">${escapeHtml(u.name)}</span>
                         <span class="text-stone-500 ml-2">${escapeHtml(u.email)} (${escapeHtml(u.phone)})</span>
-                        <span class="ml-2 font-bold ${u.role === 'admin' ? 'text-amber-700' : 'text-stone-500'}">[${escapeHtml(u.role)}]</span>
+                        <span class="ml-2 font-bold ${roleClass}">[${roleLabel}]</span>
                     </div>
                     <div class="flex gap-2">
                         ${u.id !== shopData.currentUser.id ? `
-                            <button onclick="updateUserRole('${escapeHtml(u.id)}', '${u.role === 'admin' ? 'customer' : 'admin'}')" class="px-2.5 py-1 bg-white border border-stone-300 rounded-lg font-bold">${u.role === 'admin' ? 'Demote to Customer' : 'Promote to Admin'}</button>
+                            <select onchange="updateUserRole('${escapeHtml(u.id)}', this.value)" class="px-2.5 py-1 bg-white border border-stone-300 rounded-lg font-bold text-xs">
+                                <option value="customer" ${u.role === 'customer' ? 'selected' : ''}>Customer</option>
+                                <option value="sale_admin" ${u.role === 'sale_admin' ? 'selected' : ''}>Sale Admin</option>
+                                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Main Admin</option>
+                            </select>
                             <button onclick="deleteUser('${escapeHtml(u.id)}')" class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg font-bold">Delete</button>
                         ` : '<span class="text-stone-400 font-semibold">(You)</span>'}
                     </div>
@@ -3626,6 +3786,20 @@ Store Information:
         }
 
         const CHAT_HISTORY_KEY = 'pontpont_chat_history';
+        const CHAT_SESSION_KEY = 'pontpont_chat_session_id';
+
+        function getOrCreateChatSessionId() {
+            try {
+                let sid = sessionStorage.getItem(CHAT_SESSION_KEY);
+                if (!sid) {
+                    sid = 'web-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+                    sessionStorage.setItem(CHAT_SESSION_KEY, sid);
+                }
+                return sid;
+            } catch (e) {
+                return 'web-' + Date.now();
+            }
+        }
 
         function getStoredChatHistory() {
             try {
@@ -3648,6 +3822,7 @@ Store Information:
         function clearChatHistory() {
             try {
                 sessionStorage.removeItem(CHAT_HISTORY_KEY);
+                sessionStorage.removeItem(CHAT_SESSION_KEY);
             } catch (e) {}
             const body = document.getElementById('chatMessages');
             if (body) {
@@ -3748,11 +3923,16 @@ Store Information:
                 const botCfg = shopData.chatbotConfig;
                 let gotAiReply = false;
 
-                if (botCfg && botCfg.enabled !== false && botCfg.provider !== 'mock') {
+                if (botCfg && botCfg.enabled !== false) {
                     const res = await fetch('api/shop.php', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'CHAT_MESSAGE', message: query, history: historyForAI })
+                        body: JSON.stringify({
+                            action: 'CHAT_MESSAGE',
+                            sessionId: getOrCreateChatSessionId(),
+                            message: query,
+                            history: historyForAI
+                        })
                     });
                     if (res.ok) {
                         const data = await res.json();

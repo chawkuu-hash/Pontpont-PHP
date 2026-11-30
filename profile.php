@@ -374,7 +374,7 @@ try {
 
                 document.getElementById('profileContent').classList.remove('hidden');
                 document.getElementById('logoutBtn').classList.remove('hidden');
-                if (profileData.currentUser.role === 'admin') {
+                if (profileData.currentUser.role === 'admin' || profileData.currentUser.role === 'sale_admin') {
                     document.getElementById('adminBtn').classList.remove('hidden');
                 }
 
@@ -395,7 +395,7 @@ try {
             document.getElementById('profileDisplayCity').innerText = u.city || '-';
 
             const roleBadge = document.getElementById('profileRoleBadge');
-            roleBadge.innerText = u.role === 'admin' ? 'Shop Admin' : 'Verified Customer';
+            roleBadge.innerText = u.role === 'admin' ? 'Main Admin' : (u.role === 'sale_admin' ? 'Sale Admin' : 'Verified Customer');
 
             if (u.createdAt) {
                 const d = new Date(u.createdAt);

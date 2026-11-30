@@ -26,6 +26,7 @@ CREATE TABLE `categories` (
 DROP TABLE IF EXISTS `products`;
 CREATE TABLE `products` (
   `id` VARCHAR(50) NOT NULL PRIMARY KEY,
+  `productCode` VARCHAR(100) DEFAULT NULL,
   `nameEn` VARCHAR(255) NOT NULL,
   `nameMm` VARCHAR(255) NOT NULL,
   `category` VARCHAR(50) NOT NULL,
@@ -187,6 +188,26 @@ CREATE TABLE `traffic_visitors` (
   `visitorHash` VARCHAR(64) NOT NULL,
   `firstSeenAt` VARCHAR(50) NOT NULL,
   PRIMARY KEY (`visitDate`, `visitorHash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Table structure for `ai_chat_logs`
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `ai_chat_logs`;
+CREATE TABLE `ai_chat_logs` (
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `sessionId` VARCHAR(80) NOT NULL,
+  `channel` VARCHAR(20) NOT NULL DEFAULT 'web',
+  `userId` VARCHAR(50) DEFAULT NULL,
+  `userName` VARCHAR(100) DEFAULT NULL,
+  `userEmail` VARCHAR(150) DEFAULT NULL,
+  `userMessage` TEXT NOT NULL,
+  `botReply` MEDIUMTEXT NOT NULL,
+  `provider` VARCHAR(50) DEFAULT NULL,
+  `model` VARCHAR(100) DEFAULT NULL,
+  `createdAt` VARCHAR(50) NOT NULL,
+  INDEX `idx_chat_session` (`sessionId`),
+  INDEX `idx_chat_created` (`createdAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================

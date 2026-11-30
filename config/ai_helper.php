@@ -101,7 +101,7 @@ if (!function_exists('buildLiveShopContextForAI')) {
 
         // 1. Live Products
         try {
-            $stmt = $pdo->query("SELECT id, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, colorsJson, stock, outOfStock, material, dimensions, image FROM products ORDER BY sortOrder ASC");
+            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, colorsJson, stock, outOfStock, material, dimensions, image FROM products ORDER BY sortOrder ASC");
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if (!empty($products)) {
                 $lines[] = "\nProducts (" . count($products) . " items):";
@@ -118,7 +118,8 @@ if (!function_exists('buildLiveShopContextForAI')) {
                     $stockStr = $isOutOfStock ? "OUT OF STOCK" : "In Stock (Available)";
                     $origStr = !empty($p['originalPrice']) ? " (Original: " . number_format((int)$p['originalPrice']) . " Ks)" : "";
                     $wsStr = !empty($p['wholesalePrice']) ? " | Wholesale (5+ pcs): " . number_format((int)$p['wholesalePrice']) . " Ks" : "";
-                    $lines[] = "- [{$p['id']}] {$p['nameEn']} ({$p['nameMm']}) | Category: {$p['category']} ({$p['categoryMm']}) | Retail: " . number_format((int)$p['price']) . " Ks{$origStr}{$wsStr} | Availability: {$stockStr} | Colors: {$colorsStr} | Material: {$p['material']} | Size: {$p['dimensions']} | Image: {$p['image']}";
+                    $codeStr = !empty($p['productCode']) ? " | Product ID Code: {$p['productCode']}" : "";
+                    $lines[] = "- [{$p['id']}]{$codeStr} {$p['nameEn']} ({$p['nameMm']}) | Category: {$p['category']} ({$p['categoryMm']}) | Retail: " . number_format((int)$p['price']) . " Ks{$origStr}{$wsStr} | Availability: {$stockStr} | Colors: {$colorsStr} | Material: {$p['material']} | Size: {$p['dimensions']} | Image: {$p['image']}";
                 }
             }
         } catch (\Throwable $e) {}
@@ -751,5 +752,43 @@ if (!function_exists('verifyFacebookPageAccessToken')) {
         }
 
         return ['ok' => true, 'page' => ['name' => 'Pont Pont Facebook Page', 'id' => 'Active']];
+    }
+}
+
+/**
+ * Persist a single AI Chatbot conversation turn into MySQL `ai_chat_logs`
+ */
+if (!function_exists('logAiChatTurn')) {
+    function logAiChatTurn($pdo, $params) {
+        if (!$pdo) return;
+        try {
+            $sessionId = mb_substr(trim((string)($params['sessionId'] ?? 'unknown')), 0, 80);
+            if ($sessionId === '') $sessionId = 'unknown';
+            $channel = mb_substr(trim((string)($params['channel'] ?? 'web')), 0, 20);
+            $userId = !empty($params['userId']) ? mb_substr(trim((string)$params['userId']), 0, 50) : null;
+            $userName = !empty($params['userName']) ? mb_substr(trim((string)$params['userName']), 0, 100) : null;
+            $userEmail = !empty($params['userEmail']) ? mb_substr(trim((string)$params['userEmail']), 0, 150) : null;
+            $userMessage = (string)($params['userMessage'] ?? '');
+            $botReply = (string)($params['botReply'] ?? '');
+            $provider = !empty($params['provider']) ? mb_substr(trim((string)$params['provider']), 0, 50) : null;
+            $model = !empty($params['model']) ? mb_substr(trim((string)$params['model']), 0, 100) : null;
+            $createdAt = gmdate('Y-m-d\TH:i:s\Z');
+
+            $stmt = $pdo->prepare("INSERT INTO `ai_chat_logs` (`sessionId`, `channel`, `userId`, `userName`, `userEmail`, `userMessage`, `botReply`, `provider`, `model`, `createdAt`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([
+                $sessionId,
+                $channel,
+                $userId,
+                $userName,
+                $userEmail,
+                $userMessage,
+                $botReply,
+                $provider,
+                $model,
+                $createdAt
+            ]);
+        } catch (\Throwable $e) {
+            error_log('AI chat log insert warning: ' . $e->getMessage());
+        }
     }
 }

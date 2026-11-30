@@ -91,15 +91,28 @@ if ($method === 'POST') {
     // Retrieve Facebook settings from database
     $fbSettings = [
         'enabled' => '0',
-        'token'   => ''
+        'token'   => '',
+        'secret'  => ''
     ];
     try {
-        $st = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('facebook_messenger_enabled', 'facebook_page_access_token')");
+        $st = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_app_secret')");
         while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
             if ($r['key'] === 'facebook_messenger_enabled') $fbSettings['enabled'] = $r['value'];
             if ($r['key'] === 'facebook_page_access_token') $fbSettings['token'] = $r['value'];
+            if ($r['key'] === 'facebook_app_secret') $fbSettings['secret'] = trim((string)$r['value']);
         }
     } catch (\Throwable $e) {}
+
+    // Verify X-Hub-Signature-256 when Facebook App Secret is configured
+    if ($fbSettings['secret'] !== '') {
+        $hubSig = $_SERVER['HTTP_X_HUB_SIGNATURE_256'] ?? '';
+        $expectedSig = 'sha256=' . hash_hmac('sha256', $rawInput, $fbSettings['secret']);
+        if ($hubSig === '' || !hash_equals($expectedSig, $hubSig)) {
+            http_response_code(403);
+            echo "INVALID_SIGNATURE";
+            exit;
+        }
+    }
 
     // If auto-messaging is disabled or token not set, acknowledge to Meta and return
     if ($fbSettings['enabled'] !== '1' || empty($fbSettings['token'])) {
@@ -157,6 +170,18 @@ if ($method === 'POST') {
             $aiResult = processAiChatbotQuery($pdo, $userText);
             $replyText = $aiResult['reply'] ?? 'မင်္ဂလာပါရှင့် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်ရှင့်။ ဘာများ ကူညီပေးရမလဲရှင်။';
             $products = $aiResult['products'] ?? [];
+
+            logAiChatTurn($pdo, [
+                'sessionId'   => 'fb-' . $senderPsid,
+                'channel'     => 'facebook',
+                'userId'      => $senderPsid,
+                'userName'    => 'Facebook (' . $senderPsid . ')',
+                'userEmail'   => null,
+                'userMessage' => $userText,
+                'botReply'    => $replyText,
+                'provider'    => $aiResult['provider'] ?? null,
+                'model'       => $aiResult['model'] ?? null,
+            ]);
 
             // C. Clean Markdown image syntax from text message so it reads cleanly on Messenger
             $cleanReplyText = preg_replace('/!\[.*?\]\(.*?\)/u', '', $replyText);
