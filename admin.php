@@ -1609,11 +1609,15 @@ require_once __DIR__ . '/config/db.php';
             <!-- Printable Area -->
             <div id="invoicePrintArea" class="bg-white p-2 md:p-4 text-stone-800 space-y-6 font-sans">
                 <!-- Shop Header -->
-                <div class="flex justify-between items-start border-b-2 border-amber-600 pb-4">
-                    <div>
+                <div class="flex justify-between items-start gap-4 border-b-2 border-amber-600 pb-4">
+                    <div class="space-y-1">
                         <img id="invShopLogo" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-12 sm:h-14 w-auto max-w-[220px] object-contain mb-1.5" onerror="this.src='assets/images/pontpont_logo.jpg'">
-                        <p class="text-xs text-stone-600 mt-1">ပင်မဆိုင်: ၆၅ လမ်း၊ ၁၀၇ လမ်းနှင့် ၁၀၈ လမ်းကြား၊ မန္တလေးမြို့။</p>
-                        <p class="text-xs text-stone-600">ဖုန်း: <span id="invShopPhones" class="font-bold">09-963000502, 09-750072752</span></p>
+                        <div class="text-[11px] text-stone-600 space-y-0.5 leading-snug">
+                            <p><strong class="text-stone-800">ပင်မဆိုင်:</strong> ၆၅ လမ်း၊ ၁၀၇ လမ်းနှင့် ၁၀၈ လမ်းကြား၊ မန္တလေးမြို့။</p>
+                            <p><strong class="text-stone-800">ဆိုင်ခွဲ (၂):</strong> ၇၃ လမ်း၊ ၃၆ လမ်းနှင့် ၃၇ လမ်းကြား၊ မန္တလေးမြို့။</p>
+                            <p><strong class="text-stone-800">ဆိုင်ခွဲ (၃):</strong> ၇၈ လမ်း (ရန်ကုန်-မန္တလေး လမ်းမကြီး)၊ တံခွန်တိုင်ဈေးအနီး၊ မန္တလေးမြို့။</p>
+                        </div>
+                        <p class="text-xs text-stone-600 pt-0.5">ဖုန်း: <span id="invShopPhones" class="font-bold">09-963000502, 09-750072752</span></p>
                     </div>
                     <div class="text-right">
                         <span class="inline-block bg-amber-100 text-amber-900 text-xs font-black uppercase px-3 py-1 rounded-full mb-1">INVOICE / ပြေစာ</span>
