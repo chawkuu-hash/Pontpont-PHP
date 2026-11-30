@@ -676,15 +676,15 @@ require_once __DIR__ . '/config/db.php';
                             </div>
                             <div>
                                 <div class="flex items-center justify-between mb-1">
-                                    <label class="block font-bold">Badge (အမှတ်တံဆိပ်)</label>
-                                    <button type="button" onclick="toggleAddBadgeBox()" class="text-amber-600 hover:underline text-[11px] font-bold">+ Badge အသစ်ထည့်ရန်</button>
+                                    <label class="block font-bold">Brand (အမှတ်တံဆိပ်)</label>
+                                    <button type="button" onclick="toggleAddBadgeBox()" class="text-amber-600 hover:underline text-[11px] font-bold">+ Brand အသစ်ထည့်ရန်</button>
                                 </div>
                                 <select id="pFormBadge" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
                                     <!-- Populated dynamically from shopData.settings.product_badges -->
                                 </select>
                                 <div id="addBadgeInlineBox" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
                                     <div class="flex gap-1.5">
-                                        <input type="text" id="newBadgeNameInput" placeholder="Badge အမည် (ဥပမာ- VIP Luxury)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs">
+                                        <input type="text" id="newBadgeNameInput" placeholder="Brand အမည် (ဥပမာ- Charles &amp; Keith, Coach, Pont Pont)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs">
                                         <button type="button" onclick="handleAddCustomBadge()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold text-xs whitespace-nowrap">ထည့်မည်</button>
                                     </div>
                                     <div id="customBadgesChips" class="flex flex-wrap gap-1.5"></div>
@@ -2537,7 +2537,7 @@ require_once __DIR__ . '/config/db.php';
                 try {
                     await saveProductBadgesList(badges);
                 } catch (err) {
-                    alert('Badge သိမ်းဆည်းမှု မအောင်မြင်ပါ: ' + err);
+                    alert('Brand သိမ်းဆည်းမှု မအောင်မြင်ပါ: ' + err);
                     return;
                 }
             }
@@ -2552,7 +2552,7 @@ require_once __DIR__ . '/config/db.php';
                 const cur = document.getElementById('pFormBadge').value;
                 populateProductBadgeDropdown(cur === name ? '' : cur);
             } catch (err) {
-                alert('Badge ဖျက်မှု မအောင်မြင်ပါ: ' + err);
+                alert('Brand ဖျက်မှု မအောင်မြင်ပါ: ' + err);
             }
         }
 

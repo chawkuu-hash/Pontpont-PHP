@@ -101,7 +101,7 @@ if (!function_exists('buildLiveShopContextForAI')) {
 
         // 1. Live Products
         try {
-            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, colorsJson, stock, outOfStock, material, dimensions, image FROM products ORDER BY sortOrder ASC");
+            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, colorsJson, stock, outOfStock, material, dimensions, image FROM products ORDER BY sortOrder ASC");
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if (!empty($products)) {
                 $lines[] = "\nProducts (" . count($products) . " items):";
@@ -119,7 +119,8 @@ if (!function_exists('buildLiveShopContextForAI')) {
                     $origStr = !empty($p['originalPrice']) ? " (Original: " . number_format((int)$p['originalPrice']) . " Ks)" : "";
                     $wsStr = !empty($p['wholesalePrice']) ? " | Wholesale (5+ pcs): " . number_format((int)$p['wholesalePrice']) . " Ks" : "";
                     $codeStr = !empty($p['productCode']) ? " | Product ID Code: {$p['productCode']}" : "";
-                    $lines[] = "- [{$p['id']}]{$codeStr} {$p['nameEn']} ({$p['nameMm']}) | Category: {$p['category']} ({$p['categoryMm']}) | Retail: " . number_format((int)$p['price']) . " Ks{$origStr}{$wsStr} | Availability: {$stockStr} | Colors: {$colorsStr} | Material: {$p['material']} | Size: {$p['dimensions']} | Image: {$p['image']}";
+                    $brandStr = !empty($p['badge']) ? " | Brand: {$p['badge']}" : "";
+                    $lines[] = "- [{$p['id']}]{$codeStr}{$brandStr} {$p['nameEn']} ({$p['nameMm']}) | Category: {$p['category']} ({$p['categoryMm']}) | Retail: " . number_format((int)$p['price']) . " Ks{$origStr}{$wsStr} | Availability: {$stockStr} | Colors: {$colorsStr} | Material: {$p['material']} | Size: {$p['dimensions']} | Image: {$p['image']}";
                 }
             }
         } catch (\Throwable $e) {}

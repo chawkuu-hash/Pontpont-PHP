@@ -1002,7 +1002,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                                     </label>
                                 </div>
                                 <div>
-                                    <label class="block font-bold mb-1">Badge</label>
+                                    <label class="block font-bold mb-1">Brand (အမှတ်တံဆိပ်)</label>
                                     <select id="pFormBadge" class="w-full px-3 py-1.5 rounded-xl border border-stone-300 bg-white">
                                         <option value="">None</option>
                                         <option value="Best Seller">Best Seller</option>
@@ -2057,7 +2057,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     p.nameMm.toLowerCase().includes(searchQuery) ||
                     p.descriptionMm.toLowerCase().includes(searchQuery) ||
                     p.category.toLowerCase().includes(searchQuery) ||
-                    (p.productCode && p.productCode.toLowerCase().includes(searchQuery))
+                    (p.productCode && p.productCode.toLowerCase().includes(searchQuery)) ||
+                    (p.badge && p.badge.toLowerCase().includes(searchQuery))
                 );
             }
 
