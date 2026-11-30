@@ -1611,8 +1611,7 @@ require_once __DIR__ . '/config/db.php';
                 <!-- Shop Header -->
                 <div class="flex justify-between items-start border-b-2 border-amber-600 pb-4">
                     <div>
-                        <h2 class="text-xl md:text-2xl font-black text-stone-900" id="invShopName">ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး)</h2>
-                        <p id="invShopNameEn" class="text-xs text-stone-500 font-medium">Pont Pont Bag Shop</p>
+                        <img id="invShopLogo" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-12 sm:h-14 w-auto max-w-[220px] object-contain mb-1.5" onerror="this.src='assets/images/pontpont_logo.jpg'">
                         <p class="text-xs text-stone-600 mt-1">ပင်မဆိုင်: ၆၅ လမ်း၊ ၁၀၇ လမ်းနှင့် ၁၀၈ လမ်းကြား၊ မန္တလေးမြို့။</p>
                         <p class="text-xs text-stone-600">ဖုန်း: <span id="invShopPhones" class="font-bold">09-963000502, 09-750072752</span></p>
                     </div>
@@ -3374,9 +3373,9 @@ require_once __DIR__ . '/config/db.php';
             if (!o) return;
 
             const settings = shopData.settings || {};
-            document.getElementById('invShopName').innerText = settings.shop_name_mm || 'ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး)';
-            if (document.getElementById('invShopNameEn')) {
-                document.getElementById('invShopNameEn').innerText = settings.shop_name || 'Pont Pont Bag Shop';
+            const invLogoEl = document.getElementById('invShopLogo');
+            if (invLogoEl) {
+                invLogoEl.src = (settings.shop_logo && settings.shop_logo.trim()) ? settings.shop_logo.trim() : 'assets/images/pontpont_logo.jpg';
             }
             const parsedPhones = safeParseJsonArray(settings.contact_phones, []).map(p => p.number).filter(Boolean);
             const phones = (parsedPhones.length > 0 ? parsedPhones : [settings.phone_1 || '09-963000502', settings.phone_2 || '09-750072752'].filter(Boolean)).join(', ');
