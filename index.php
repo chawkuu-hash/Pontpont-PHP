@@ -96,22 +96,56 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             background: linear-gradient(180deg, rgba(240, 247, 255, 0.34) 0%, rgba(240, 247, 255, 0.16) 45%, rgba(240, 247, 255, 0.36) 100%);
         }
         body.theme-christmas-snow header {
-            background-color: rgba(255, 255, 255, 0.90) !important;
-            border-bottom: 2px solid rgba(186, 230, 253, 0.95) !important;
-            box-shadow: 0 4px 18px -4px rgba(56, 189, 248, 0.25);
+            background-color: rgba(255, 255, 255, 0.68) !important;
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border-bottom: 1.5px solid rgba(255, 255, 255, 0.72) !important;
+            box-shadow: 0 8px 26px -6px rgba(15, 23, 42, 0.14);
         }
-        body.theme-christmas-snow .xmas-section-bar {
-            background: rgba(255, 255, 255, 0.80);
-            backdrop-filter: blur(8px);
-            padding: 0.55rem 0.85rem;
-            border-radius: 1rem;
-            border: 1px solid rgba(224, 242, 254, 0.9);
-            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+        body.theme-christmas-snow .xmas-section-bar,
+        body.theme-christmas-snow #bestSellersSection > div:first-child,
+        body.theme-christmas-snow #homePromotionsSection > div:first-child {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(224, 242, 254, 0.22)) !important;
+            background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(224, 242, 254, 0.22)) !important;
+            backdrop-filter: blur(14px) saturate(160%);
+            -webkit-backdrop-filter: blur(14px) saturate(160%);
+            padding: 0.65rem 1rem;
+            border-radius: 1.15rem;
+            border: 1px solid rgba(255, 255, 255, 0.58) !important;
+            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.68);
+        }
+        body.theme-christmas-snow .xmas-section-bar h2,
+        body.theme-christmas-snow #bestSellersSection > div:first-child h2,
+        body.theme-christmas-snow #homePromotionsSection > div:first-child h2 {
+            color: #0f172a;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
+        }
+        body.theme-christmas-snow .xmas-section-bar p,
+        body.theme-christmas-snow .xmas-section-bar label,
+        body.theme-christmas-snow #bestSellersSection > div:first-child p,
+        body.theme-christmas-snow #homePromotionsSection > div:first-child p {
+            color: #1e293b;
+        }
+        body.theme-christmas-snow .xmas-section-bar select,
+        body.theme-christmas-snow .xmas-section-bar button,
+        body.theme-christmas-snow #bestSellersNavControls button,
+        body.theme-christmas-snow #categoryTabs button.bg-white {
+            background-color: rgba(255, 255, 255, 0.45) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-color: rgba(255, 255, 255, 0.65) !important;
+            color: #0f172a;
         }
         body.theme-christmas-snow #productsGrid > div,
-        body.theme-christmas-snow #tiktokVideosGrid > div {
-            background-color: rgba(255, 255, 255, 0.94);
-            border-color: rgba(186, 230, 253, 0.85);
+        body.theme-christmas-snow #tiktokVideosGrid > div,
+        body.theme-christmas-snow #bestSellersTrack > div > div,
+        body.theme-christmas-snow #homePromotionsGrid > div,
+        body.theme-christmas-snow #emptyState {
+            background-color: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-color: rgba(255, 255, 255, 0.75);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
         }
         .christmas-snow-flake {
             position: fixed;
