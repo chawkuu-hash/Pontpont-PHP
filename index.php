@@ -86,76 +86,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-        /* Fixed Full-Viewport Christmas Santa Sleigh Background & Snowy UI Styling */
-        .christmas-global-bg {
-            background-image: url('assets/images/christmas_santa_bg.jpg');
-            background-position: center center;
-            background-repeat: no-repeat;
-            background-size: cover;
-            opacity: 0.45;
-            filter: saturate(1.05);
-        }
-        .christmas-snow-flake {
-            position: fixed;
-            top: -12vh;
-            color: #ffffff;
-            text-shadow: 0 1px 4px rgba(100, 116, 139, 0.45), 0 0 8px rgba(224, 242, 254, 0.85);
-            user-select: none;
-            pointer-events: none;
-            will-change: transform, opacity;
-            animation-name: xmasSnowFall, xmasSnowSway;
-            animation-timing-function: linear, ease-in-out;
-            animation-iteration-count: infinite, infinite;
-        }
-        @keyframes xmasSnowFall {
-            0% {
-                transform: translateY(-10vh);
-                opacity: 0;
-            }
-            10% {
-                opacity: var(--flake-opacity, 0.78);
-            }
-            88% {
-                opacity: var(--flake-opacity, 0.78);
-            }
-            100% {
-                transform: translateY(110vh);
-                opacity: 0;
-            }
-        }
-        @keyframes xmasSnowSway {
-            0%, 100% {
-                margin-left: 0px;
-            }
-            50% {
-                margin-left: var(--flake-sway, 18px);
-            }
-        }
-        @keyframes xmasTwinkle {
-            0%, 100% { opacity: 0.45; transform: scale(0.92); }
-            50% { opacity: 1; transform: scale(1.15); }
-        }
-        .xmas-twinkle {
-            animation: xmasTwinkle 2.4s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .christmas-snow-flake, .xmas-twinkle {
-                animation: none !important;
-                display: none;
-            }
-        }
     </style>
 </head>
 <body class="text-stone-800 antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900 overflow-x-hidden" id="appBody">
 
-    <!-- Fixed Full-Screen Christmas Santa Background (Stays Pinned While Scrolling) -->
-    <div id="christmasGlobalBg" class="christmas-global-bg fixed inset-0 pointer-events-none" style="z-index: 0;" aria-hidden="true"></div>
-
-    <!-- Falling Snow Overlay (Non-blocking) -->
-    <div id="christmasSnowLayer" class="fixed inset-0 pointer-events-none overflow-hidden" style="z-index: 35;" aria-hidden="true"></div>
-
     <!-- Top Announcement Bar -->
-    <div class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
+    <div class="bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
                 <span class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
@@ -172,8 +108,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         </div>
     </div>
 
-    <!-- Navigation Bar (Frosty Holiday Rim) -->
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-sky-100/90 shadow-[0_4px_16px_-4px_rgba(186,230,253,0.45)]">
+    <!-- Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             <!-- Brand Logo & Shop Name Area -->
             <a href="index.php" id="brandHeaderLink" class="flex items-center group flex-shrink-0 min-w-0" title="Pont Pont Handbag Shop">
@@ -254,125 +190,96 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         </div>
     </header>
 
-    <!-- Upper Hero & TikTok Showcase (Over Fixed Full-Screen Christmas Background) -->
-    <section class="relative z-10 w-full">
-        <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-8">
-            <?php if ($isPromoPage): ?>
-            <!-- Promotion Hero Banner (Snow-Dusted) -->
-            <div id="heroBanner" class="rounded-3xl p-6 sm:p-10 pt-8 sm:pt-11 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-rose-950 via-stone-900 to-amber-950 border border-white/25">
-                <!-- Snowy Roof Cap SVG -->
-                <svg class="absolute top-0 left-0 w-full h-5 sm:h-6 pointer-events-none z-20" viewBox="0 0 1200 32" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M0,0 L1200,0 L1200,10 C1150,24 1095,8 1040,17 C980,27 920,9 860,16 C800,24 745,7 685,18 C625,28 570,10 510,16 C450,23 390,8 330,17 C270,26 215,9 155,16 C95,24 45,10 0,14 Z" fill="rgba(255,255,255,0.92)"/>
-                    <path d="M0,0 L1200,0 L1200,6 C1130,15 1060,4 990,11 C910,19 830,5 750,12 C660,20 570,5 480,12 C390,19 300,5 210,12 C130,18 60,6 0,10 Z" fill="#ffffff"/>
-                </svg>
-                <div class="relative z-10 max-w-3xl space-y-4">
-                    <div class="inline-flex items-center gap-2 bg-rose-500/25 text-rose-200 border border-rose-400/40 px-3 py-1 rounded-full text-xs font-bold">
-                        <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-300"></i>
-                        <span>🎄 Christmas Promotions &amp; Special Deals</span>
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+        <?php if ($isPromoPage): ?>
+        <!-- Promotion Hero Banner -->
+        <div id="heroBanner" class="rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-rose-950 via-stone-900 to-amber-950">
+            <div class="relative z-10 max-w-3xl space-y-4">
+                <div class="inline-flex items-center gap-2 bg-rose-500/25 text-rose-200 border border-rose-400/40 px-3 py-1 rounded-full text-xs font-bold">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-300"></i>
+                    <span>အထူး Promotion နှင့် Discount ပစ္စည်းများ</span>
+                </div>
+                <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                    🔥 Promotion Items &amp; Special Deals
+                </h1>
+                <p class="text-stone-300 text-sm sm:text-base leading-relaxed">
+                    လျှော့ဈေးပေးထားသော အိတ်များနှင့် Promotion ပစ္စည်းများအားလုံးကို တစ်နေရာတည်းတွင် ရွေးချယ်မှာယူနိုင်ပါပြီ။ Checkout တွင် Active Coupon ကုဒ်များကိုလည်း ထပ်မံအသုံးပြုနိုင်ပါသည်။
+                </p>
+                <div id="promoActiveCouponsBar" class="flex flex-wrap gap-2 pt-1"></div>
+                <div class="pt-1">
+                    <a href="index.php" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> ပင်မစာမျက်နှာ (ပစ္စည်းအားလုံး) သို့ ပြန်သွားမည်
+                    </a>
+                </div>
+            </div>
+            <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-rose-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        </div>
+        <?php else: ?>
+        <!-- Hero Section (Compact) -->
+        <div id="heroBanner" class="rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950">
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-2 max-w-2xl">
+                    <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+                        <span>✨ မန္တလေး လက်လီ/လက်ကား ဆိုင်ကြီး</span>
                     </div>
-                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                        🔥 Promotion Items &amp; Special Deals
+                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
+                        ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး
                     </h1>
-                    <p class="text-stone-300 text-sm sm:text-base leading-relaxed">
-                        လျှော့ဈေးပေးထားသော အိတ်များနှင့် Promotion ပစ္စည်းများအားလုံးကို တစ်နေရာတည်းတွင် ရွေးချယ်မှာယူနိုင်ပါပြီ။ Checkout တွင် Active Coupon ကုဒ်များကိုလည်း ထပ်မံအသုံးပြုနိုင်ပါသည်။
+                    <p class="text-stone-300 text-xs sm:text-sm leading-relaxed line-clamp-2">
+                        ရုံးတက်၊ ကျောင်းတက်၊ ပွဲတက်နှင့် နေ့စဉ်သုံး လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်များကို မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်မှ လက်လီ/လက်ကား စိတ်ကြိုက်ရွေးချယ် မှာယူနိုင်ပါပြီ။
                     </p>
-                    <div id="promoActiveCouponsBar" class="flex flex-wrap gap-2 pt-1"></div>
-                    <div class="pt-1">
-                        <a href="index.php" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition">
-                            <i data-lucide="arrow-left" class="w-4 h-4"></i> ပင်မစာမျက်နှာ (ပစ္စည်းအားလုံး) သို့ ပြန်သွားမည်
+                </div>
+
+                <div class="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-2.5 flex-shrink-0">
+                    <div class="flex flex-wrap gap-1.5">
+                        <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
+                            <i data-lucide="truck" class="w-3 h-3 text-amber-400"></i> ကားဂိတ်ပို့
+                        </span>
+                        <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
+                            <i data-lucide="check-circle-2" class="w-3 h-3 text-amber-400"></i> လက်ကား (၅) လုံး+
+                        </span>
+                        <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
+                            <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i> KPay / Wave / COD
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <a href="promotions.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-xs font-extrabold shadow-md transition">
+                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> Promotion ပစ္စည်းများ
+                        </a>
+                        <a href="#bestSellersSection" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold backdrop-blur-xs transition">
+                            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> အရောင်းရဆုံးများ
                         </a>
                     </div>
                 </div>
-                <div class="absolute -right-10 -bottom-10 w-80 h-80 bg-rose-500/15 rounded-full blur-3xl pointer-events-none"></div>
             </div>
-            <?php else: ?>
-            <!-- Hero Section (Compact + Snow-Dusted Christmas Finish) -->
-            <div id="heroBanner" class="rounded-2xl sm:rounded-3xl p-4 sm:p-6 pt-6 sm:pt-8 text-white relative overflow-hidden shadow-xl bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950 border border-white/20">
-                <!-- Snowy Roof Cap SVG -->
-                <svg class="absolute top-0 left-0 w-full h-4 sm:h-5 pointer-events-none z-20" viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M0,0 L1200,0 L1200,9 C1140,22 1080,7 1020,15 C955,24 895,7 835,14 C770,22 710,6 645,16 C580,25 515,8 450,14 C385,21 325,7 260,15 C195,23 135,8 75,14 C35,18 15,10 0,12 Z" fill="rgba(240,249,255,0.88)"/>
-                    <path d="M0,0 L1200,0 L1200,5 C1120,13 1040,4 960,10 C875,16 795,4 715,10 C630,17 545,4 460,10 C375,16 290,4 205,10 C125,15 55,5 0,8 Z" fill="#ffffff"/>
-                </svg>
-                <!-- Subtle Twinkling Holiday Lights Dots -->
-                <div class="absolute top-2.5 left-6 right-6 flex justify-between pointer-events-none z-20 opacity-85" aria-hidden="true">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d] xmas-twinkle"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185] xmas-twinkle" style="animation-delay:0.4s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7] xmas-twinkle" style="animation-delay:0.8s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-200 shadow-[0_0_8px_#fde68a] xmas-twinkle hidden sm:inline-block" style="animation-delay:1.2s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-300 shadow-[0_0_8px_#fda4af] xmas-twinkle hidden sm:inline-block" style="animation-delay:1.6s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7] xmas-twinkle" style="animation-delay:0.6s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d] xmas-twinkle" style="animation-delay:1.0s"></span>
-                </div>
-
-                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div class="space-y-2 max-w-2xl">
-                        <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-200 border border-amber-400/35 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
-                            <span>❄️ Merry Christmas • ✨ မန္တလေး လက်လီ/လက်ကား ဆိုင်ကြီး</span>
-                        </div>
-                        <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
-                            ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး
-                        </h1>
-                        <p class="text-stone-300 text-xs sm:text-sm leading-relaxed line-clamp-2">
-                            ရုံးတက်၊ ကျောင်းတက်၊ ပွဲတက်နှင့် နေ့စဉ်သုံး လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်များကို မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်မှ လက်လီ/လက်ကား စိတ်ကြိုက်ရွေးချယ် မှာယူနိုင်ပါပြီ။
-                        </p>
-                    </div>
-
-                    <div class="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-2.5 flex-shrink-0">
-                        <div class="flex flex-wrap gap-1.5">
-                            <span class="inline-flex items-center gap-1 bg-stone-800/80 border border-white/10 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
-                                <i data-lucide="truck" class="w-3 h-3 text-amber-400"></i> ကားဂိတ်ပို့
-                            </span>
-                            <span class="inline-flex items-center gap-1 bg-stone-800/80 border border-white/10 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
-                                <i data-lucide="check-circle-2" class="w-3 h-3 text-amber-400"></i> လက်ကား (၅) လုံး+
-                            </span>
-                            <span class="inline-flex items-center gap-1 bg-stone-800/80 border border-white/10 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
-                                <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i> KPay / Wave / COD
-                            </span>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <a href="promotions.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:from-rose-700 hover:to-amber-600 text-white text-xs font-extrabold shadow-md transition border border-white/15">
-                                <i data-lucide="flame" class="w-3.5 h-3.5"></i> 🎄 Promotion ပစ္စည်းများ
-                            </a>
-                            <a href="#bestSellersSection" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-xs font-bold backdrop-blur-xs transition">
-                                <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> အရောင်းရဆုံးများ
-                            </a>
-                        </div>
-                    </div>
-                </div>
-                <!-- Decorative festive glow -->
-                <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
-                <div class="absolute -left-10 -top-6 w-48 h-48 bg-sky-200/10 rounded-full blur-3xl pointer-events-none"></div>
-            </div>
-
-            <!-- TikTok Video Section (Below Hero Banner, Inside Santa Sleigh Zone) -->
-            <section id="tiktokSection" class="space-y-3 hidden">
-                <div class="flex items-center justify-between flex-wrap gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-xl bg-stone-900 text-pink-400 flex items-center justify-center shadow-xs border border-white/60">
-                            <i data-lucide="video" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-base sm:text-lg font-extrabold text-stone-900 flex items-center gap-1.5">🎵 TikTok ဗီဒီယိုများ <span class="text-xs font-bold text-sky-700 bg-white/80 border border-sky-200/80 px-2 py-0.5 rounded-full shadow-2xs">❄️ Holiday Picks</span></h2>
-                            <p class="text-[11px] text-stone-600 font-medium">အိတ်ဒီဇိုင်းအသစ်များနှင့် အပြင်ပုံစံ ဗီဒီယိုများကို တိုက်ရိုက်ကြည့်ရှုပါ</p>
-                        </div>
-                    </div>
-                    <a id="tiktokProfileFollowBtn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold transition shadow-xs">
-                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> TikTok Follow လုပ်မည်
-                    </a>
-                </div>
-                <div id="tiktokVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <!-- TikTok autoplay videos injected dynamically -->
-                </div>
-            </section>
-            <?php endif; ?>
+            <!-- Decorative circle -->
+            <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
         </div>
-    </section>
 
-    <!-- Main Content Area -->
-    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-6 space-y-8">
+        <!-- TikTok Video Section (Below Hero Banner) -->
+        <section id="tiktokSection" class="space-y-3 hidden">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-stone-900 text-pink-400 flex items-center justify-center shadow-xs">
+                        <i data-lucide="video" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900">🎵 TikTok ဗီဒီယိုများ</h2>
+                        <p class="text-[11px] text-stone-500 font-medium">အိတ်ဒီဇိုင်းအသစ်များနှင့် အပြင်ပုံစံ ဗီဒီယိုများကို တိုက်ရိုက်ကြည့်ရှုပါ</p>
+                    </div>
+                </div>
+                <a id="tiktokProfileFollowBtn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold transition shadow-xs">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> TikTok Follow လုပ်မည်
+                </a>
+            </div>
+            <div id="tiktokVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- TikTok autoplay videos injected dynamically -->
+            </div>
+        </section>
 
-        <?php if (!$isPromoPage): ?>
-        <!-- Announcements / Promotion Slideshow (Snow-Dusted Rim) -->
+        <!-- Announcements / Promotion Slideshow -->
         <div id="announcementsSection" class="space-y-3">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
@@ -498,7 +405,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
     </main>
 
     <!-- Footer & Shop Info -->
-    <footer class="relative z-10 bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
+    <footer class="bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <!-- Col 1: Brand Info -->
@@ -1844,10 +1751,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 if (videoId) {
                     const playerUrl = `https://www.tiktok.com/player/v1/${escapeHtml(videoId)}?autoplay=1&muted=1&loop=1`;
                     return `
-                        <div class="bg-white/95 backdrop-blur-xs rounded-3xl border border-sky-100 border-t-4 border-t-white overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col relative">
+                        <div class="bg-white rounded-3xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-lg transition flex flex-col">
                             <div class="relative w-full h-[360px] bg-stone-950">
                                 <iframe src="${playerUrl}" class="w-full h-full border-0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="lazy"></iframe>
-                                <span class="absolute top-2 left-2 text-[10px] font-bold bg-white/85 text-sky-900 px-2 py-0.5 rounded-full pointer-events-none shadow-xs">❄️</span>
                             </div>
                             <div class="p-3 flex items-center justify-between gap-2 border-t border-stone-100">
                                 <span class="text-xs font-bold text-stone-800 truncate">${escapeHtml(v.title || 'Pont Pont TikTok')}</span>
@@ -4464,34 +4370,6 @@ Store Information:
                 action: { label: "👜 အိတ်အားလုံး ကြည့်ရှုမည်", onClick: "window.scrollTo({top: 500, behavior: 'smooth'}); toggleChatbot();" }
             };
         }
-
-        // Gentle Christmas Snowfall Particles
-        (function initChristmasSnowfall() {
-            const layer = document.getElementById('christmasSnowLayer');
-            if (!layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            const glyphs = ['❄', '❅', '•', '✻'];
-            const count = window.innerWidth < 640 ? 18 : 28;
-            for (let i = 0; i < count; i++) {
-                const flake = document.createElement('span');
-                flake.className = 'christmas-snow-flake';
-                const glyph = glyphs[i % glyphs.length];
-                const size = glyph === '•' ? (6 + (i % 5)) : (11 + (i % 10));
-                const left = ((i * 37) % 100);
-                const fallDur = 9 + (i % 8) * 1.4;
-                const swayDur = 3.2 + (i % 4) * 0.8;
-                const delay = -((i * 1.3) % 14);
-                const opacity = (0.48 + ((i % 4) * 0.11)).toFixed(2);
-                const swayPx = ((i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6)) + 'px';
-                flake.textContent = glyph;
-                flake.style.left = left + 'vw';
-                flake.style.fontSize = size + 'px';
-                flake.style.animationDuration = `${fallDur}s, ${swayDur}s`;
-                flake.style.animationDelay = `${delay}s, ${delay / 2}s`;
-                flake.style.setProperty('--flake-opacity', opacity);
-                flake.style.setProperty('--flake-sway', swayPx);
-                layer.appendChild(flake);
-            }
-        })();
     </script>
 
     <!-- Floating Live Chat Toggle Button (Draggable) -->
