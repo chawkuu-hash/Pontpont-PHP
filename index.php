@@ -148,7 +148,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             }
         }
         .xmas-twinkle {
-            animation: xmasTwinkle 1.7s ease-in-out infinite;
+            animation: xmasTwinkle 2.6s ease-in-out infinite;
         }
         .xmas-bulb {
             position: absolute;
@@ -158,7 +158,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--bulb-core, #fde047) 48%, var(--bulb-edge, #f59e0b) 100%);
             box-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 14px var(--bulb-glow, #fbbf24), 0 0 26px var(--bulb-glow, #fbbf24);
             will-change: transform, opacity, filter;
-            animation: xmasTwinkle var(--bulb-dur, 1.7s) ease-in-out infinite;
+            animation: xmasTwinkle var(--bulb-dur, 2.6s) ease-in-out infinite;
         }
         @media (min-width: 640px) {
             .xmas-bulb {
@@ -193,12 +193,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         /* Apple iPhone Duo Inspired Staggered Scroll & Entrance Reveal */
         body.theme-christmas-snow .apple-reveal-item {
             opacity: 0;
-            transform: translate3d(0, 30px, 0) scale(0.975);
+            transform: translate3d(0, 34px, 0) scale(0.97);
             filter: blur(4px);
             transition:
-                opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-delay, 0ms),
-                transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-delay, 0ms),
-                filter 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-delay, 0ms);
+                opacity 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-delay, 0ms),
+                transform 1.25s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-delay, 0ms),
+                filter 1.15s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-delay, 0ms);
             will-change: opacity, transform, filter;
         }
         body.theme-christmas-snow .apple-reveal-item.is-revealed {
@@ -209,12 +209,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         }
         body.theme-christmas-snow .apple-reveal-text {
             opacity: 0;
-            transform: translate3d(0, 22px, 0);
+            transform: translate3d(0, 26px, 0);
             filter: blur(3px);
             transition:
-                opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-text-delay, 0ms),
-                transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-text-delay, 0ms),
-                filter 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-text-delay, 0ms);
+                opacity 1.3s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms),
+                transform 1.18s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms),
+                filter 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms);
         }
         body.theme-christmas-snow .is-revealed .apple-reveal-text,
         body.theme-christmas-snow .apple-reveal-text.is-revealed {
@@ -227,9 +227,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             transform: scale(1.08);
             filter: blur(5px);
             transition:
-                opacity 0.95s cubic-bezier(0, 0, 0.5, 1) var(--apple-media-delay, 80ms),
-                transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-media-delay, 80ms),
-                filter 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-media-delay, 80ms);
+                opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-media-delay, 120ms),
+                transform 1.55s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-media-delay, 120ms),
+                filter 1.25s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-media-delay, 120ms);
             will-change: opacity, transform, filter;
         }
         body.theme-christmas-snow .is-revealed .apple-reveal-media,
@@ -1696,8 +1696,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 bulb.style.setProperty('--bulb-core', c.core);
                 bulb.style.setProperty('--bulb-edge', c.edge);
                 bulb.style.setProperty('--bulb-glow', c.glow);
-                bulb.style.setProperty('--bulb-dur', (1.35 + (idx % 5) * 0.22).toFixed(2) + 's');
-                bulb.style.animationDelay = ((idx * 0.23) % 1.8).toFixed(2) + 's';
+                bulb.style.setProperty('--bulb-dur', (2.15 + (idx % 5) * 0.32).toFixed(2) + 's');
+                bulb.style.animationDelay = ((idx * 0.28) % 2.2).toFixed(2) + 's';
                 container.appendChild(bulb);
                 idx++;
             }
@@ -1767,7 +1767,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 markAppleRevealItem(hero, 0);
                 hero.querySelectorAll('h1, p, .inline-flex').forEach((el, idx) => {
                     if (!el.closest('#christmasHeroLights')) {
-                        markAppleRevealText(el, Math.min(idx * 85, 360));
+                        markAppleRevealText(el, Math.min(idx * 150, 650));
                     }
                 });
             }
@@ -1776,50 +1776,50 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             document.querySelectorAll('.xmas-section-bar').forEach(bar => {
                 markAppleRevealItem(bar, 0);
                 bar.querySelectorAll('h2, p').forEach((el, idx) => {
-                    markAppleRevealText(el, idx * 90);
+                    markAppleRevealText(el, idx * 140);
                 });
             });
 
             // Announcements container & slides
             const annWrap = document.getElementById('announcementsSliderWrapper');
             if (annWrap) {
-                markAppleRevealItem(annWrap, 60);
+                markAppleRevealItem(annWrap, 90);
                 annWrap.querySelectorAll('#announcementsTrack > div').forEach(slide => {
-                    slide.querySelectorAll('h3, p').forEach((el, idx) => markAppleRevealText(el, idx * 100));
-                    slide.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, 120));
+                    slide.querySelectorAll('h3, p').forEach((el, idx) => markAppleRevealText(el, idx * 150));
+                    slide.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, 180));
                 });
             }
 
             // Section cards (TikTok, Best Sellers, Home Promotions, Products Grid)
             document.querySelectorAll('#tiktokVideosGrid > *').forEach((card, idx) => {
-                markAppleRevealItem(card, (idx % 4) * 100);
-                card.querySelectorAll('span, p').forEach((el, tIdx) => markAppleRevealText(el, (idx % 4) * 100 + tIdx * 60));
+                markAppleRevealItem(card, (idx % 4) * 160);
+                card.querySelectorAll('span, p').forEach((el, tIdx) => markAppleRevealText(el, (idx % 4) * 160 + tIdx * 100));
             });
 
             const bestSellerSection = document.getElementById('bestSellersSection');
             if (bestSellerSection && !bestSellerSection.classList.contains('hidden')) {
                 markAppleRevealItem(bestSellerSection, 0);
                 bestSellerSection.querySelectorAll('#bestSellersTrack > div').forEach((slide, idx) => {
-                    const mediaDelay = Math.min(idx, 3) * 90 + 70;
+                    const mediaDelay = Math.min(idx, 3) * 150 + 130;
                     slide.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, mediaDelay));
                 });
             }
 
             document.querySelectorAll('#homePromotionsGrid > div').forEach((card, idx) => {
-                const delay = (idx % 4) * 95;
+                const delay = (idx % 4) * 155;
                 markAppleRevealItem(card, delay);
-                card.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, delay + 70));
+                card.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, delay + 130));
             });
 
             document.querySelectorAll('#productsGrid > div').forEach((card, idx) => {
-                const delay = (idx % 4) * 90;
+                const delay = (idx % 4) * 150;
                 markAppleRevealItem(card, delay);
-                card.querySelectorAll('.card-main-img').forEach(img => markAppleRevealMedia(img, delay + 80));
-                card.querySelectorAll('h3, p').forEach((el, tIdx) => markAppleRevealText(el, delay + 60 + tIdx * 55));
+                card.querySelectorAll('.card-main-img').forEach(img => markAppleRevealMedia(img, delay + 140));
+                card.querySelectorAll('h3, p').forEach((el, tIdx) => markAppleRevealText(el, delay + 110 + tIdx * 95));
             });
 
             document.querySelectorAll('footer .grid > div').forEach((col, idx) => {
-                markAppleRevealItem(col, (idx % 4) * 95);
+                markAppleRevealItem(col, (idx % 4) * 150);
             });
 
             if (!appleRevealObserver) {
@@ -1840,7 +1840,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             document.querySelectorAll('.apple-reveal-item:not(.is-revealed)').forEach(el => {
                 const rect = el.getBoundingClientRect();
                 if (rect.top < viewH * 0.94 && rect.bottom > 0) {
-                    requestAnimationFrame(() => el.classList.add('is-revealed'));
+                    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-revealed')));
                 } else {
                     appleRevealObserver.observe(el);
                 }
