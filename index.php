@@ -136,16 +136,50 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             50% { margin-left: var(--flake-sway, 18px); }
         }
         @keyframes xmasTwinkle {
-            0%, 100% { opacity: 0.45; transform: scale(0.92); }
-            50% { opacity: 1; transform: scale(1.15); }
+            0%, 100% {
+                opacity: 0.72;
+                transform: scale(0.92);
+                filter: brightness(0.95);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.26);
+                filter: brightness(1.45);
+            }
         }
         .xmas-twinkle {
-            animation: xmasTwinkle 2.4s ease-in-out infinite;
+            animation: xmasTwinkle 1.7s ease-in-out infinite;
+        }
+        .xmas-bulb {
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--bulb-core, #fde047) 48%, var(--bulb-edge, #f59e0b) 100%);
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 14px var(--bulb-glow, #fbbf24), 0 0 26px var(--bulb-glow, #fbbf24);
+            will-change: transform, opacity, filter;
+            animation: xmasTwinkle var(--bulb-dur, 1.7s) ease-in-out infinite;
+        }
+        @media (min-width: 640px) {
+            .xmas-bulb {
+                width: 11px;
+                height: 11px;
+            }
+        }
+        .xmas-light-wire {
+            position: absolute;
+            inset: 7px;
+            border-radius: 1.25rem;
+            border: 1px dashed rgba(255, 255, 255, 0.24);
+            box-shadow: inset 0 0 24px rgba(253, 224, 71, 0.12), 0 0 18px rgba(251, 191, 36, 0.16);
         }
         @media (prefers-reduced-motion: reduce) {
-            .christmas-snow-flake, .xmas-twinkle {
+            .christmas-snow-flake {
                 animation: none !important;
                 display: none;
+            }
+            .xmas-twinkle, .xmas-bulb {
+                animation: none !important;
             }
         }
         .hide-scrollbar::-webkit-scrollbar {
@@ -273,13 +307,15 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         <?php if ($isPromoPage): ?>
         <!-- Promotion Hero Banner -->
         <div id="heroBanner" class="rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-rose-950 via-stone-900 to-amber-950">
-            <!-- Christmas Snow Cap & Twinkling Lights (Only shown for christmas-snow theme) -->
+            <!-- Christmas Snow Cap (Only shown for christmas-snow theme) -->
             <div id="christmasPromoHeroDecor" class="hidden pointer-events-none" aria-hidden="true">
                 <svg class="absolute top-0 left-0 w-full h-5 sm:h-6 z-20" viewBox="0 0 1200 32" preserveAspectRatio="none">
                     <path d="M0,0 L1200,0 L1200,10 C1150,24 1095,8 1040,17 C980,27 920,9 860,16 C800,24 745,7 685,18 C625,28 570,10 510,16 C450,23 390,8 330,17 C270,26 215,9 155,16 C95,24 45,10 0,14 Z" fill="rgba(240,249,255,0.90)"/>
                     <path d="M0,0 L1200,0 L1200,6 C1130,15 1060,4 990,11 C910,19 830,5 750,12 C660,20 570,5 480,12 C390,19 300,5 210,12 C130,18 60,6 0,10 Z" fill="#ffffff"/>
                 </svg>
             </div>
+            <!-- Perimeter Twinkling Fairy Lights (Only shown for christmas-snow theme) -->
+            <div id="christmasHeroLights" class="hidden absolute inset-0 pointer-events-none z-20" aria-hidden="true"></div>
             <div class="relative z-10 max-w-3xl space-y-4">
                 <div class="inline-flex items-center gap-2 bg-rose-500/25 text-rose-200 border border-rose-400/40 px-3 py-1 rounded-full text-xs font-bold">
                     <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-300"></i>
@@ -303,22 +339,15 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         <?php else: ?>
         <!-- Hero Section (Compact) -->
         <div id="heroBanner" class="rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950">
-            <!-- Christmas Snow Cap & Twinkling Lights (Only shown for christmas-snow theme) -->
+            <!-- Christmas Snow Cap (Only shown for christmas-snow theme) -->
             <div id="christmasHeroDecor" class="hidden pointer-events-none" aria-hidden="true">
                 <svg class="absolute top-0 left-0 w-full h-4 sm:h-5 z-20" viewBox="0 0 1200 28" preserveAspectRatio="none">
                     <path d="M0,0 L1200,0 L1200,9 C1140,22 1080,7 1020,15 C955,24 895,7 835,14 C770,22 710,6 645,16 C580,25 515,8 450,14 C385,21 325,7 260,15 C195,23 135,8 75,14 C35,18 15,10 0,12 Z" fill="rgba(240,249,255,0.88)"/>
                     <path d="M0,0 L1200,0 L1200,5 C1120,13 1040,4 960,10 C875,16 795,4 715,10 C630,17 545,4 460,10 C375,16 290,4 205,10 C125,15 55,5 0,8 Z" fill="#ffffff"/>
                 </svg>
-                <div class="absolute top-2.5 left-6 right-6 flex justify-between z-20 opacity-85">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d] xmas-twinkle"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185] xmas-twinkle" style="animation-delay:0.4s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7] xmas-twinkle" style="animation-delay:0.8s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-200 shadow-[0_0_8px_#fde68a] xmas-twinkle hidden sm:inline-block" style="animation-delay:1.2s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-300 shadow-[0_0_8px_#fda4af] xmas-twinkle hidden sm:inline-block" style="animation-delay:1.6s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7] xmas-twinkle" style="animation-delay:0.6s"></span>
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d] xmas-twinkle" style="animation-delay:1.0s"></span>
-                </div>
             </div>
+            <!-- Perimeter Twinkling Fairy Lights (Only shown for christmas-snow theme) -->
+            <div id="christmasHeroLights" class="hidden absolute inset-0 pointer-events-none z-20" aria-hidden="true"></div>
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-2 max-w-2xl">
                     <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
@@ -1571,6 +1600,66 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             }
         }
 
+        function syncChristmasBannerLights(enabled) {
+            const container = document.getElementById('christmasHeroLights');
+            if (!container) return;
+            if (!enabled) {
+                container.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+            container.classList.remove('hidden');
+            if (container.childElementCount > 0) return;
+
+            const wire = document.createElement('div');
+            wire.className = 'xmas-light-wire';
+            container.appendChild(wire);
+
+            const palette = [
+                { core: '#fef08a', edge: '#f59e0b', glow: '#fbbf24' }, // Warm Gold
+                { core: '#fda4af', edge: '#f43f5e', glow: '#fb7185' }, // Festive Rose Red
+                { core: '#6ee7b7', edge: '#10b981', glow: '#34d399' }, // Emerald Green
+                { core: '#bae6fd', edge: '#38bdf8', glow: '#38bdf8' }, // Ice Sky Blue
+                { core: '#fed7aa', edge: '#fb923c', glow: '#f97316' }  // Amber Glow
+            ];
+
+            const isMobile = window.innerWidth < 640;
+            const horizCount = isMobile ? 11 : 21;
+            const vertCount = isMobile ? 4 : 6;
+            let idx = 0;
+
+            function addBulb(leftStyle, topStyle, rightStyle, bottomStyle) {
+                const c = palette[idx % palette.length];
+                const bulb = document.createElement('span');
+                bulb.className = 'xmas-bulb';
+                if (leftStyle !== null) bulb.style.left = leftStyle;
+                if (topStyle !== null) bulb.style.top = topStyle;
+                if (rightStyle !== null) bulb.style.right = rightStyle;
+                if (bottomStyle !== null) bulb.style.bottom = bottomStyle;
+                bulb.style.setProperty('--bulb-core', c.core);
+                bulb.style.setProperty('--bulb-edge', c.edge);
+                bulb.style.setProperty('--bulb-glow', c.glow);
+                bulb.style.setProperty('--bulb-dur', (1.35 + (idx % 5) * 0.22).toFixed(2) + 's');
+                bulb.style.animationDelay = ((idx * 0.23) % 1.8).toFixed(2) + 's';
+                container.appendChild(bulb);
+                idx++;
+            }
+
+            // Top & Bottom perimeter edges
+            for (let i = 0; i < horizCount; i++) {
+                const pct = (3 + (i / (horizCount - 1)) * 94).toFixed(2) + '%';
+                addBulb(`calc(${pct} - 5px)`, '5px', null, null);
+                addBulb(`calc(${pct} - 5px)`, null, null, '4px');
+            }
+
+            // Left & Right perimeter edges (between corners)
+            for (let j = 1; j <= vertCount; j++) {
+                const pct = ((j / (vertCount + 1)) * 100).toFixed(2) + '%';
+                addBulb('4px', `calc(${pct} - 5px)`, null, null);
+                addBulb(null, `calc(${pct} - 5px)`, '4px', null);
+            }
+        }
+
         function applyTheme(theme) {
             const activeTheme = theme || 'luxury-gold';
             const body = document.getElementById('appBody');
@@ -1587,22 +1676,26 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             if (promoDecor) promoDecor.classList.toggle('hidden', !isChristmas);
 
             syncChristmasSnowfall(isChristmas);
+            syncChristmasBannerLights(isChristmas);
 
             const hero = document.getElementById('heroBanner');
             if (hero) {
+                const defaultPad = IS_PROMO_PAGE ? 'p-6 sm:p-10' : 'p-4 sm:p-6';
                 const baseHero = IS_PROMO_PAGE
-                    ? 'rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl'
-                    : 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg';
+                    ? 'rounded-3xl text-white relative overflow-hidden shadow-2xl'
+                    : 'rounded-2xl sm:rounded-3xl text-white relative overflow-hidden shadow-lg';
 
                 if (activeTheme === 'rose-paris') {
-                    hero.className = `${baseHero} bg-gradient-to-r from-rose-950 via-rose-900 to-pink-900`;
+                    hero.className = `${baseHero} ${defaultPad} bg-gradient-to-r from-rose-950 via-rose-900 to-pink-900`;
                 } else if (activeTheme === 'minimal-noir') {
-                    hero.className = `${baseHero} bg-gradient-to-r from-stone-950 via-neutral-900 to-emerald-950`;
+                    hero.className = `${baseHero} ${defaultPad} bg-gradient-to-r from-stone-950 via-neutral-900 to-emerald-950`;
                 } else if (isChristmas) {
-                    const xmasPad = IS_PROMO_PAGE ? 'pt-8 sm:pt-11' : 'pt-6 sm:pt-8';
-                    hero.className = `${baseHero} ${xmasPad} bg-gradient-to-r from-slate-950/95 via-rose-950/95 to-amber-950/95 border border-sky-100/35 shadow-xl`;
+                    const xmasPad = IS_PROMO_PAGE
+                        ? 'px-7 py-8 sm:px-10 sm:py-11'
+                        : 'px-6 py-6 sm:px-8 sm:py-8';
+                    hero.className = `${baseHero} ${xmasPad} bg-gradient-to-r from-slate-950/95 via-rose-950/95 to-amber-950/95 border border-amber-200/45 shadow-2xl`;
                 } else {
-                    hero.className = `${baseHero} bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950`;
+                    hero.className = `${baseHero} ${defaultPad} bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950`;
                 }
             }
 
