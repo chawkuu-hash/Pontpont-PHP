@@ -181,6 +181,63 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             .xmas-twinkle, .xmas-bulb {
                 animation: none !important;
             }
+            body.theme-christmas-snow .apple-reveal-item,
+            body.theme-christmas-snow .apple-reveal-text,
+            body.theme-christmas-snow .apple-reveal-media {
+                opacity: 1 !important;
+                transform: none !important;
+                filter: none !important;
+                transition: none !important;
+            }
+        }
+        /* Apple iPhone Duo Inspired Staggered Scroll & Entrance Reveal */
+        body.theme-christmas-snow .apple-reveal-item {
+            opacity: 0;
+            transform: translate3d(0, 30px, 0) scale(0.975);
+            filter: blur(4px);
+            transition:
+                opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-delay, 0ms),
+                transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-delay, 0ms),
+                filter 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-delay, 0ms);
+            will-change: opacity, transform, filter;
+        }
+        body.theme-christmas-snow .apple-reveal-item.is-revealed {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            filter: blur(0);
+            will-change: auto;
+        }
+        body.theme-christmas-snow .apple-reveal-text {
+            opacity: 0;
+            transform: translate3d(0, 22px, 0);
+            filter: blur(3px);
+            transition:
+                opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-text-delay, 0ms),
+                transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-text-delay, 0ms),
+                filter 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-text-delay, 0ms);
+        }
+        body.theme-christmas-snow .is-revealed .apple-reveal-text,
+        body.theme-christmas-snow .apple-reveal-text.is-revealed {
+            opacity: 1;
+            transform: translate3d(0, 0, 0);
+            filter: blur(0);
+        }
+        body.theme-christmas-snow .apple-reveal-media {
+            opacity: 0.01;
+            transform: scale(1.08);
+            filter: blur(5px);
+            transition:
+                opacity 0.95s cubic-bezier(0, 0, 0.5, 1) var(--apple-media-delay, 80ms),
+                transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-media-delay, 80ms),
+                filter 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--apple-media-delay, 80ms);
+            will-change: opacity, transform, filter;
+        }
+        body.theme-christmas-snow .is-revealed .apple-reveal-media,
+        body.theme-christmas-snow .apple-reveal-media.is-revealed {
+            opacity: 1;
+            transform: scale(1);
+            filter: blur(0);
+            will-change: auto;
         }
         .hide-scrollbar::-webkit-scrollbar {
             display: none;
@@ -1660,6 +1717,136 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             }
         }
 
+        let appleRevealObserver = null;
+
+        function resetAppleRevealAnimations() {
+            if (appleRevealObserver) {
+                appleRevealObserver.disconnect();
+                appleRevealObserver = null;
+            }
+            document.querySelectorAll('.apple-reveal-item, .apple-reveal-text, .apple-reveal-media, .is-revealed').forEach(el => {
+                el.classList.remove('apple-reveal-item', 'apple-reveal-text', 'apple-reveal-media', 'is-revealed');
+                el.style.removeProperty('--apple-delay');
+                el.style.removeProperty('--apple-text-delay');
+                el.style.removeProperty('--apple-media-delay');
+            });
+        }
+
+        function markAppleRevealItem(el, delayMs = 0) {
+            if (!el) return;
+            el.classList.add('apple-reveal-item');
+            el.style.setProperty('--apple-delay', `${delayMs}ms`);
+        }
+
+        function markAppleRevealText(el, delayMs = 0) {
+            if (!el) return;
+            el.classList.add('apple-reveal-text');
+            el.style.setProperty('--apple-text-delay', `${delayMs}ms`);
+        }
+
+        function markAppleRevealMedia(el, delayMs = 80) {
+            if (!el) return;
+            el.classList.add('apple-reveal-media');
+            el.style.setProperty('--apple-media-delay', `${delayMs}ms`);
+        }
+
+        function syncAppleRevealAnimations(enabled) {
+            if (!enabled) {
+                resetAppleRevealAnimations();
+                return;
+            }
+
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+                resetAppleRevealAnimations();
+                return;
+            }
+
+            // Hero text & action stagger
+            const hero = document.getElementById('heroBanner');
+            if (hero) {
+                markAppleRevealItem(hero, 0);
+                hero.querySelectorAll('h1, p, .inline-flex').forEach((el, idx) => {
+                    if (!el.closest('#christmasHeroLights')) {
+                        markAppleRevealText(el, Math.min(idx * 85, 360));
+                    }
+                });
+            }
+
+            // Section header bars
+            document.querySelectorAll('.xmas-section-bar').forEach(bar => {
+                markAppleRevealItem(bar, 0);
+                bar.querySelectorAll('h2, p').forEach((el, idx) => {
+                    markAppleRevealText(el, idx * 90);
+                });
+            });
+
+            // Announcements container & slides
+            const annWrap = document.getElementById('announcementsSliderWrapper');
+            if (annWrap) {
+                markAppleRevealItem(annWrap, 60);
+                annWrap.querySelectorAll('#announcementsTrack > div').forEach(slide => {
+                    slide.querySelectorAll('h3, p').forEach((el, idx) => markAppleRevealText(el, idx * 100));
+                    slide.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, 120));
+                });
+            }
+
+            // Section cards (TikTok, Best Sellers, Home Promotions, Products Grid)
+            document.querySelectorAll('#tiktokVideosGrid > *').forEach((card, idx) => {
+                markAppleRevealItem(card, (idx % 4) * 100);
+                card.querySelectorAll('span, p').forEach((el, tIdx) => markAppleRevealText(el, (idx % 4) * 100 + tIdx * 60));
+            });
+
+            const bestSellerSection = document.getElementById('bestSellersSection');
+            if (bestSellerSection && !bestSellerSection.classList.contains('hidden')) {
+                markAppleRevealItem(bestSellerSection, 0);
+                bestSellerSection.querySelectorAll('#bestSellersTrack > div').forEach((slide, idx) => {
+                    const mediaDelay = Math.min(idx, 3) * 90 + 70;
+                    slide.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, mediaDelay));
+                });
+            }
+
+            document.querySelectorAll('#homePromotionsGrid > div').forEach((card, idx) => {
+                const delay = (idx % 4) * 95;
+                markAppleRevealItem(card, delay);
+                card.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, delay + 70));
+            });
+
+            document.querySelectorAll('#productsGrid > div').forEach((card, idx) => {
+                const delay = (idx % 4) * 90;
+                markAppleRevealItem(card, delay);
+                card.querySelectorAll('.card-main-img').forEach(img => markAppleRevealMedia(img, delay + 80));
+                card.querySelectorAll('h3, p').forEach((el, tIdx) => markAppleRevealText(el, delay + 60 + tIdx * 55));
+            });
+
+            document.querySelectorAll('footer .grid > div').forEach((col, idx) => {
+                markAppleRevealItem(col, (idx % 4) * 95);
+            });
+
+            if (!appleRevealObserver) {
+                appleRevealObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-revealed');
+                            appleRevealObserver.unobserve(entry.target);
+                        }
+                    });
+                }, {
+                    threshold: 0.06,
+                    rootMargin: '0px 0px -4% 0px'
+                });
+            }
+
+            const viewH = window.innerHeight || document.documentElement.clientHeight;
+            document.querySelectorAll('.apple-reveal-item:not(.is-revealed)').forEach(el => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < viewH * 0.94 && rect.bottom > 0) {
+                    requestAnimationFrame(() => el.classList.add('is-revealed'));
+                } else {
+                    appleRevealObserver.observe(el);
+                }
+            });
+        }
+
         function applyTheme(theme) {
             const activeTheme = theme || 'luxury-gold';
             const body = document.getElementById('appBody');
@@ -1712,6 +1899,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     activeCard.classList.add('border-amber-500', 'bg-amber-50/50');
                 }
             }
+
+            syncAppleRevealAnimations(isChristmas);
         }
 
         // ==================== ANNOUNCEMENTS SLIDESHOW ====================
@@ -1802,6 +1991,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             startAnnouncementAutoPlay();
             initAnnouncementTouchSwipe();
             lucide.createIcons();
+            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
         }
 
         function goToAnnouncementSlide(idx) {
@@ -2043,6 +2233,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 `;
             }).join('');
             lucide.createIcons();
+            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
         }
 
         function buildProductCard(p, options = {}) {
@@ -2277,6 +2468,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             updateBestSellerSlidePosition();
             startBestSellerAutoSlide();
             lucide.createIcons();
+            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
         }
 
         function renderHomePromotions() {
@@ -2307,6 +2499,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 }));
             });
             lucide.createIcons();
+            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
         }
 
         function renderPromoCouponsBar() {
@@ -2379,6 +2572,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             });
 
             lucide.createIcons();
+            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
         }
 
         function previewProductCardColor(ev, btnEl, productId, colorIdx) {
@@ -4110,6 +4304,7 @@ Store Information:
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'UPDATE_THEME', theme })
                 });
+                shopData.theme = theme;
                 applyTheme(theme);
                 alert('Shop theme ပြောင်းလဲပြီးပါပြီ။');
             } catch (err) {
