@@ -62,7 +62,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Padauk', sans-serif;
-            background-color: #FAF7F2;
+            background-color: var(--theme-bg, #FAF7F2);
         }
         .theme-luxury-gold {
             --theme-bg: #FAF7F2;
@@ -79,6 +79,75 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             --theme-hero: linear-gradient(135deg, #09090b, #064e3b);
             --theme-accent: #10b981;
         }
+        .theme-christmas-snow {
+            --theme-bg: #EAF2FA;
+            --theme-hero: linear-gradient(135deg, #0f172a, #7f1d1d, #451a03);
+            --theme-accent: #38bdf8;
+        }
+        .christmas-global-bg {
+            background-image: url('assets/images/christmas_village_bg.webp');
+            background-position: center center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            opacity: 0.62;
+            filter: saturate(1.04);
+        }
+        .christmas-bg-veil {
+            background: linear-gradient(180deg, rgba(240, 247, 255, 0.34) 0%, rgba(240, 247, 255, 0.16) 45%, rgba(240, 247, 255, 0.36) 100%);
+        }
+        body.theme-christmas-snow header {
+            background-color: rgba(255, 255, 255, 0.90) !important;
+            border-bottom: 2px solid rgba(186, 230, 253, 0.95) !important;
+            box-shadow: 0 4px 18px -4px rgba(56, 189, 248, 0.25);
+        }
+        body.theme-christmas-snow .xmas-section-bar {
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(8px);
+            padding: 0.55rem 0.85rem;
+            border-radius: 1rem;
+            border: 1px solid rgba(224, 242, 254, 0.9);
+            box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+        }
+        body.theme-christmas-snow #productsGrid > div,
+        body.theme-christmas-snow #tiktokVideosGrid > div {
+            background-color: rgba(255, 255, 255, 0.94);
+            border-color: rgba(186, 230, 253, 0.85);
+        }
+        .christmas-snow-flake {
+            position: fixed;
+            top: -12vh;
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(30, 41, 59, 0.45), 0 0 8px rgba(224, 242, 254, 0.9);
+            user-select: none;
+            pointer-events: none;
+            will-change: transform, opacity;
+            animation-name: xmasSnowFall, xmasSnowSway;
+            animation-timing-function: linear, ease-in-out;
+            animation-iteration-count: infinite, infinite;
+        }
+        @keyframes xmasSnowFall {
+            0% { transform: translateY(-10vh); opacity: 0; }
+            10% { opacity: var(--flake-opacity, 0.78); }
+            88% { opacity: var(--flake-opacity, 0.78); }
+            100% { transform: translateY(110vh); opacity: 0; }
+        }
+        @keyframes xmasSnowSway {
+            0%, 100% { margin-left: 0px; }
+            50% { margin-left: var(--flake-sway, 18px); }
+        }
+        @keyframes xmasTwinkle {
+            0%, 100% { opacity: 0.45; transform: scale(0.92); }
+            50% { opacity: 1; transform: scale(1.15); }
+        }
+        .xmas-twinkle {
+            animation: xmasTwinkle 2.4s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .christmas-snow-flake, .xmas-twinkle {
+                animation: none !important;
+                display: none;
+            }
+        }
         .hide-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -90,8 +159,16 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 </head>
 <body class="text-stone-800 antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900 overflow-x-hidden" id="appBody">
 
+    <!-- Fixed Full-Screen Christmas Background (Visible Only When christmas-snow Theme Active) -->
+    <div id="christmasGlobalBg" class="christmas-global-bg hidden fixed inset-0 pointer-events-none" style="z-index: 0;" aria-hidden="true">
+        <div class="christmas-bg-veil absolute inset-0"></div>
+    </div>
+
+    <!-- Falling Snow Overlay (Visible Only When christmas-snow Theme Active) -->
+    <div id="christmasSnowLayer" class="hidden fixed inset-0 pointer-events-none overflow-hidden" style="z-index: 35;" aria-hidden="true"></div>
+
     <!-- Top Announcement Bar -->
-    <div class="bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
+    <div class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
                 <span class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
@@ -191,11 +268,18 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
     </header>
 
     <!-- Main Content Area -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
 
         <?php if ($isPromoPage): ?>
         <!-- Promotion Hero Banner -->
         <div id="heroBanner" class="rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl bg-gradient-to-r from-rose-950 via-stone-900 to-amber-950">
+            <!-- Christmas Snow Cap & Twinkling Lights (Only shown for christmas-snow theme) -->
+            <div id="christmasPromoHeroDecor" class="hidden pointer-events-none" aria-hidden="true">
+                <svg class="absolute top-0 left-0 w-full h-5 sm:h-6 z-20" viewBox="0 0 1200 32" preserveAspectRatio="none">
+                    <path d="M0,0 L1200,0 L1200,10 C1150,24 1095,8 1040,17 C980,27 920,9 860,16 C800,24 745,7 685,18 C625,28 570,10 510,16 C450,23 390,8 330,17 C270,26 215,9 155,16 C95,24 45,10 0,14 Z" fill="rgba(240,249,255,0.90)"/>
+                    <path d="M0,0 L1200,0 L1200,6 C1130,15 1060,4 990,11 C910,19 830,5 750,12 C660,20 570,5 480,12 C390,19 300,5 210,12 C130,18 60,6 0,10 Z" fill="#ffffff"/>
+                </svg>
+            </div>
             <div class="relative z-10 max-w-3xl space-y-4">
                 <div class="inline-flex items-center gap-2 bg-rose-500/25 text-rose-200 border border-rose-400/40 px-3 py-1 rounded-full text-xs font-bold">
                     <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-300"></i>
@@ -219,6 +303,22 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         <?php else: ?>
         <!-- Hero Section (Compact) -->
         <div id="heroBanner" class="rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950">
+            <!-- Christmas Snow Cap & Twinkling Lights (Only shown for christmas-snow theme) -->
+            <div id="christmasHeroDecor" class="hidden pointer-events-none" aria-hidden="true">
+                <svg class="absolute top-0 left-0 w-full h-4 sm:h-5 z-20" viewBox="0 0 1200 28" preserveAspectRatio="none">
+                    <path d="M0,0 L1200,0 L1200,9 C1140,22 1080,7 1020,15 C955,24 895,7 835,14 C770,22 710,6 645,16 C580,25 515,8 450,14 C385,21 325,7 260,15 C195,23 135,8 75,14 C35,18 15,10 0,12 Z" fill="rgba(240,249,255,0.88)"/>
+                    <path d="M0,0 L1200,0 L1200,5 C1120,13 1040,4 960,10 C875,16 795,4 715,10 C630,17 545,4 460,10 C375,16 290,4 205,10 C125,15 55,5 0,8 Z" fill="#ffffff"/>
+                </svg>
+                <div class="absolute top-2.5 left-6 right-6 flex justify-between z-20 opacity-85">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d] xmas-twinkle"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185] xmas-twinkle" style="animation-delay:0.4s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7] xmas-twinkle" style="animation-delay:0.8s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-200 shadow-[0_0_8px_#fde68a] xmas-twinkle hidden sm:inline-block" style="animation-delay:1.2s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-300 shadow-[0_0_8px_#fda4af] xmas-twinkle hidden sm:inline-block" style="animation-delay:1.6s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_#6ee7b7] xmas-twinkle" style="animation-delay:0.6s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_#fcd34d] xmas-twinkle" style="animation-delay:1.0s"></span>
+                </div>
+            </div>
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-2 max-w-2xl">
                     <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
@@ -260,7 +360,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
         <!-- TikTok Video Section (Below Hero Banner) -->
         <section id="tiktokSection" class="space-y-3 hidden">
-            <div class="flex items-center justify-between flex-wrap gap-2">
+            <div class="xmas-section-bar flex items-center justify-between flex-wrap gap-2">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-stone-900 text-pink-400 flex items-center justify-center shadow-xs">
                         <i data-lucide="video" class="w-4 h-4"></i>
@@ -281,7 +381,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
         <!-- Announcements / Promotion Slideshow -->
         <div id="announcementsSection" class="space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="xmas-section-bar flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-5 h-5 text-amber-600"></i>
                     <h2 class="text-lg font-bold text-stone-900">ဆိုင်သတင်းနှင့် အထူးအစီအစဉ်များ</h2>
@@ -366,7 +466,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
         <!-- Categories Filter Tabs -->
         <div class="space-y-4">
-            <div class="flex items-center justify-between flex-wrap gap-3">
+            <div class="xmas-section-bar flex items-center justify-between flex-wrap gap-3">
                 <div class="flex items-center gap-2">
                     <i data-lucide="<?php echo $isPromoPage ? 'flame' : 'layout-grid'; ?>" class="w-5 h-5 <?php echo $isPromoPage ? 'text-rose-600' : 'text-amber-600'; ?>"></i>
                     <h2 class="text-xl font-extrabold text-stone-900"><?php echo $isPromoPage ? 'Promotion ပေးထားသော ကုန်ပစ္စည်းများ' : 'ပစ္စည်းအမျိုးအစားများ'; ?></h2>
@@ -405,7 +505,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
     </main>
 
     <!-- Footer & Shop Info -->
-    <footer class="bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
+    <footer class="relative z-10 bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <!-- Col 1: Brand Info -->
@@ -1158,27 +1258,34 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 <!-- Theme Pane -->
                 <div id="adminPanetheme" class="admin-pane space-y-4 hidden">
                     <h4 class="font-extrabold text-stone-900 text-sm">ဆိုင်ပုံစံ ဒီဇိုင်း (Store Theme) ရွေးချယ်ပါ</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div onclick="setShopTheme('luxury-gold')" class="p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-amber-500 bg-amber-50/50">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div id="inline-theme-luxury-gold" onclick="setShopTheme('luxury-gold')" class="inline-theme-card p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-amber-500 bg-amber-50/50">
                             <div class="h-16 rounded-xl bg-gradient-to-r from-stone-900 to-amber-900 mb-3 flex items-center justify-center text-amber-300 font-bold text-xs">
                                 Luxury Gold
                             </div>
                             <h5 class="font-bold text-sm text-stone-900">1. Classic Luxury Gold</h5>
                             <p class="text-xs text-stone-500 mt-1">ရွှေအိုရောင် ဇိမ်ခံဒီဇိုင်း (မူလ ပုံစံ)</p>
                         </div>
-                        <div onclick="setShopTheme('rose-paris')" class="p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-stone-200 hover:border-pink-500">
+                        <div id="inline-theme-rose-paris" onclick="setShopTheme('rose-paris')" class="inline-theme-card p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-stone-200 hover:border-pink-500">
                             <div class="h-16 rounded-xl bg-gradient-to-r from-rose-900 to-pink-700 mb-3 flex items-center justify-center text-pink-200 font-bold text-xs">
                                 Parisian Rose
                             </div>
                             <h5 class="font-bold text-sm text-stone-900">2. Parisian Rose</h5>
                             <p class="text-xs text-stone-500 mt-1">နူးညံ့လှပသော ပန်းနုရောင် ဖက်ရှင်စတိုင်</p>
                         </div>
-                        <div onclick="setShopTheme('minimal-noir')" class="p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-stone-200 hover:border-emerald-500">
+                        <div id="inline-theme-minimal-noir" onclick="setShopTheme('minimal-noir')" class="inline-theme-card p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-stone-200 hover:border-emerald-500">
                             <div class="h-16 rounded-xl bg-gradient-to-r from-stone-950 to-emerald-900 mb-3 flex items-center justify-center text-emerald-300 font-bold text-xs">
                                 Editorial Noir
                             </div>
                             <h5 class="font-bold text-sm text-stone-900">3. Modern Noir & Emerald</h5>
                             <p class="text-xs text-stone-500 mt-1">ခေတ်မီ အနက်နှင့် မြစိမ်းရောင် မဂ္ဂဇင်းစတိုင်</p>
+                        </div>
+                        <div id="inline-theme-christmas-snow" onclick="setShopTheme('christmas-snow')" class="inline-theme-card p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-stone-200 hover:border-sky-500">
+                            <div class="h-16 rounded-xl bg-cover bg-center mb-3 flex items-center justify-center text-white font-bold text-xs" style="background-image: linear-gradient(135deg, rgba(15, 23, 42, 0.45), rgba(127, 29, 29, 0.35)), url('assets/images/christmas_village_bg.webp');">
+                                <span class="drop-shadow">❄️ Christmas Village</span>
+                            </div>
+                            <h5 class="font-bold text-sm text-stone-900">4. Christmas Winter Magic</h5>
+                            <p class="text-xs text-stone-500 mt-1">နှင်းကျေးရွာနောက်ခံနှင့် ဆောင်းတွင်း ခရစ္စမတ်စတိုင်</p>
                         </div>
                     </div>
                 </div>
@@ -1429,18 +1536,88 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         }
 
         // Apply Theme Styles
+        function syncChristmasSnowfall(enabled) {
+            const layer = document.getElementById('christmasSnowLayer');
+            if (!layer) return;
+            if (!enabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                layer.classList.add('hidden');
+                layer.innerHTML = '';
+                return;
+            }
+            layer.classList.remove('hidden');
+            if (layer.childElementCount > 0) return;
+
+            const glyphs = ['❄', '❅', '•', '✻'];
+            const count = window.innerWidth < 640 ? 18 : 28;
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('span');
+                flake.className = 'christmas-snow-flake';
+                const glyph = glyphs[i % glyphs.length];
+                const size = glyph === '•' ? (6 + (i % 5)) : (11 + (i % 10));
+                const left = ((i * 37) % 100);
+                const fallDur = 9 + (i % 8) * 1.4;
+                const swayDur = 3.2 + (i % 4) * 0.8;
+                const delay = -((i * 1.3) % 14);
+                const opacity = (0.48 + ((i % 4) * 0.11)).toFixed(2);
+                const swayPx = ((i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 6)) + 'px';
+                flake.textContent = glyph;
+                flake.style.left = left + 'vw';
+                flake.style.fontSize = size + 'px';
+                flake.style.animationDuration = `${fallDur}s, ${swayDur}s`;
+                flake.style.animationDelay = `${delay}s, ${delay / 2}s`;
+                flake.style.setProperty('--flake-opacity', opacity);
+                flake.style.setProperty('--flake-sway', swayPx);
+                layer.appendChild(flake);
+            }
+        }
+
         function applyTheme(theme) {
+            const activeTheme = theme || 'luxury-gold';
             const body = document.getElementById('appBody');
-            body.className = body.className.replace(/theme-[a-z-]+/g, '');
-            body.classList.add('theme-' + (theme || 'luxury-gold'));
+            body.className = body.className.replace(/theme-[a-z-]+/g, '').trim();
+            body.classList.add('theme-' + activeTheme);
+
+            const isChristmas = activeTheme === 'christmas-snow';
+            const bgEl = document.getElementById('christmasGlobalBg');
+            if (bgEl) bgEl.classList.toggle('hidden', !isChristmas);
+
+            const heroDecor = document.getElementById('christmasHeroDecor');
+            if (heroDecor) heroDecor.classList.toggle('hidden', !isChristmas);
+            const promoDecor = document.getElementById('christmasPromoHeroDecor');
+            if (promoDecor) promoDecor.classList.toggle('hidden', !isChristmas);
+
+            syncChristmasSnowfall(isChristmas);
 
             const hero = document.getElementById('heroBanner');
-            if (theme === 'rose-paris') {
-                hero.className = 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-rose-950 via-rose-900 to-pink-900';
-            } else if (theme === 'minimal-noir') {
-                hero.className = 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-950 via-neutral-900 to-emerald-950';
-            } else {
-                hero.className = 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950';
+            if (hero) {
+                const baseHero = IS_PROMO_PAGE
+                    ? 'rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-2xl'
+                    : 'rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white relative overflow-hidden shadow-lg';
+
+                if (activeTheme === 'rose-paris') {
+                    hero.className = `${baseHero} bg-gradient-to-r from-rose-950 via-rose-900 to-pink-900`;
+                } else if (activeTheme === 'minimal-noir') {
+                    hero.className = `${baseHero} bg-gradient-to-r from-stone-950 via-neutral-900 to-emerald-950`;
+                } else if (isChristmas) {
+                    const xmasPad = IS_PROMO_PAGE ? 'pt-8 sm:pt-11' : 'pt-6 sm:pt-8';
+                    hero.className = `${baseHero} ${xmasPad} bg-gradient-to-r from-slate-950/95 via-rose-950/95 to-amber-950/95 border border-sky-100/35 shadow-xl`;
+                } else {
+                    hero.className = `${baseHero} bg-gradient-to-r from-stone-900 via-stone-800 to-amber-950`;
+                }
+            }
+
+            document.querySelectorAll('.inline-theme-card').forEach(card => {
+                card.classList.remove('border-amber-500', 'bg-amber-50/50', 'border-sky-500', 'bg-sky-50/50');
+                card.classList.add('border-stone-200');
+            });
+            const activeCard = document.getElementById('inline-theme-' + activeTheme);
+            if (activeCard) {
+                activeCard.classList.remove('border-stone-200');
+                if (isChristmas) {
+                    activeCard.classList.add('border-sky-500', 'bg-sky-50/50');
+                } else {
+                    activeCard.classList.add('border-amber-500', 'bg-amber-50/50');
+                }
             }
         }
 
