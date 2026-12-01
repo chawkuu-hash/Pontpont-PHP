@@ -2405,6 +2405,7 @@ require_once __DIR__ . '/config/db.php';
                 const couponBadge = o.couponCode ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">🏷️ Coupon: ${escapeHtml(o.couponCode)} (-${Number(o.discount||0).toLocaleString()} Ks)</span>` : '';
                 const slipBtn = o.paymentSlip ? `<button onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl font-bold flex items-center gap-1 transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> 🖼️ ပြေစာပုံ ကြည့်မည်</button>` : '';
                 const invoiceBtn = `<button onclick="openInvoiceModal('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl font-bold flex items-center gap-1 transition"><i data-lucide="printer" class="w-3.5 h-3.5"></i> 🖨️ ပြေစာ ထုတ်မည်</button>`;
+                const deleteBtn = `<button onclick="handleDeleteOrder('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl font-bold flex items-center gap-1 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ဖျက်မည်</button>`;
                 const completeBtn = (!isCompleted && o.status !== 'Cancelled')
                     ? `<button onclick="handleUpdateOrderStatus('${escapeHtml(o.id)}', 'Completed')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl font-bold flex items-center gap-1 transition shadow-xs"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> ✓ Complete Order</button>`
                     : (isCompleted ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1"><i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600"></i> ပြီးစီးပြီး (Completed)</span>` : '');
@@ -2451,10 +2452,11 @@ require_once __DIR__ . '/config/db.php';
                         <div class="flex items-center gap-2">
                             ${couponBadge}
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             ${completeBtn}
                             ${slipBtn}
                             ${invoiceBtn}
+                            ${deleteBtn}
                         </div>
                     </div>
                 `;
@@ -2473,6 +2475,25 @@ require_once __DIR__ . '/config/db.php';
                 loadData();
             } catch (err) {
                 alert('အော်ဒါ အခြေအနေ ပြင်ဆင်မှု မအောင်မြင်ပါ: ' + err);
+            }
+        }
+
+        async function handleDeleteOrder(orderId) {
+            if (!confirm(`ဤအော်ဒါ (${orderId}) ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?`)) return;
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'DELETE_ORDER', orderId })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    alert(data.error || 'အော်ဒါ ဖျက်ပစ်မှု မအောင်မြင်ပါ။');
+                    return;
+                }
+                loadData();
+            } catch (err) {
+                alert('အော်ဒါ ဖျက်ပစ်မှု မအောင်မြင်ပါ: ' + err);
             }
         }
 

@@ -1632,6 +1632,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // 6b. DELETE_ORDER
+    if ($action === 'DELETE_ORDER') {
+        $orderId = trim($body['orderId'] ?? '');
+        if ($orderId === '') {
+            http_response_code(400);
+            echo json_encode(['error' => 'Order ID is required.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $findOrder = $pdo->prepare("SELECT id, paymentSlip FROM orders WHERE id = ? LIMIT 1");
+        $findOrder->execute([$orderId]);
+        $existingOrder = $findOrder->fetch();
+        if (!$existingOrder) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Order not found.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $del = $pdo->prepare("DELETE FROM orders WHERE id = ?");
+        $del->execute([$orderId]);
+
+        $slip = trim((string)($existingOrder['paymentSlip'] ?? ''));
+        if ($slip !== '' && strpos($slip, 'assets/uploads/slips/') === 0) {
+            $slipsRoot = realpath(__DIR__ . '/../assets/uploads/slips');
+            $slipRealPath = realpath(__DIR__ . '/../' . $slip);
+            if ($slipsRoot && $slipRealPath && strpos($slipRealPath, $slipsRoot . DIRECTORY_SEPARATOR) === 0 && is_file($slipRealPath)) {
+                @unlink($slipRealPath);
+            }
+        }
+
+        echo json_encode([
+            'ok' => true,
+            'db' => buildScopedResponse($pdo, $sessionUser)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     // Helper: Normalize and validate per-color images and ID codes when named colors are configured
     function normalizeAndValidateProductColors(array $p, ?string &$errorMsg = null): array {
         $errorMsg = null;

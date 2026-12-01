@@ -3828,6 +3828,7 @@ Store Information:
                                 <option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>Delivered (ရောက်ရှိပြီး)</option>
                                 <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled (ပယ်ဖျက်)</option>
                             </select>
+                            <button onclick="handleDeleteOrder('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg font-bold hover:bg-red-100">Delete</button>
                         </div>
                     </div>
                     <div class="text-stone-600">
@@ -3847,6 +3848,25 @@ Store Information:
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'UPDATE_ORDER_STATUS', orderId, status })
                 });
+                loadShopData();
+            } catch (err) {
+                alert(err);
+            }
+        }
+
+        async function handleDeleteOrder(orderId) {
+            if (!confirm(`ဤအော်ဒါ (${orderId}) ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?`)) return;
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'DELETE_ORDER', orderId })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    alert(data.error || 'အော်ဒါ ဖျက်ပစ်မှု မအောင်မြင်ပါ။');
+                    return;
+                }
                 loadShopData();
             } catch (err) {
                 alert(err);
