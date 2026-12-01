@@ -261,6 +261,27 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 </head>
 <body class="text-stone-800 antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900 overflow-x-hidden" id="appBody">
 
+    <!-- Facebook JavaScript SDK -->
+    <div id="fb-root"></div>
+    <script>
+      window.fbAsyncInit = function() {
+        FB.init({
+          appId      : '1682127363554400',
+          xfbml      : true,
+          version    : 'v27.0'
+        });
+        FB.AppEvents.logPageView();
+      };
+
+      (function(d, s, id){
+         var js, fjs = d.getElementsByTagName(s)[0];
+         if (d.getElementById(id)) {return;}
+         js = d.createElement(s); js.id = id;
+         js.src = "https://connect.facebook.net/en_US/sdk.js";
+         fjs.parentNode.insertBefore(js, fjs);
+       }(document, 'script', 'facebook-jssdk'));
+    </script>
+
     <!-- Fixed Full-Screen Christmas Background (Visible Only When christmas-snow Theme Active) -->
     <div id="christmasGlobalBg" class="christmas-global-bg hidden fixed inset-0 pointer-events-none" style="z-index: 0;" aria-hidden="true">
         <div class="christmas-bg-veil absolute inset-0"></div>
