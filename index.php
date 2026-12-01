@@ -181,6 +181,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             .xmas-twinkle, .xmas-bulb {
                 animation: none !important;
             }
+            body.theme-luxury-gold .apple-reveal-item,
+            body.theme-luxury-gold .apple-reveal-text,
+            body.theme-luxury-gold .apple-reveal-media,
             body.theme-christmas-snow .apple-reveal-item,
             body.theme-christmas-snow .apple-reveal-text,
             body.theme-christmas-snow .apple-reveal-media {
@@ -191,6 +194,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             }
         }
         /* Apple iPhone Duo Inspired Staggered Scroll & Entrance Reveal */
+        body.theme-luxury-gold .apple-reveal-item,
         body.theme-christmas-snow .apple-reveal-item {
             opacity: 0;
             transform: translate3d(0, 34px, 0) scale(0.97);
@@ -201,12 +205,14 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 filter 1.15s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-delay, 0ms);
             will-change: opacity, transform, filter;
         }
+        body.theme-luxury-gold .apple-reveal-item.is-revealed,
         body.theme-christmas-snow .apple-reveal-item.is-revealed {
             opacity: 1;
             transform: translate3d(0, 0, 0) scale(1);
             filter: blur(0);
             will-change: auto;
         }
+        body.theme-luxury-gold .apple-reveal-text,
         body.theme-christmas-snow .apple-reveal-text {
             opacity: 0;
             transform: translate3d(0, 26px, 0);
@@ -216,12 +222,15 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 transform 1.18s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms),
                 filter 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms);
         }
+        body.theme-luxury-gold .is-revealed .apple-reveal-text,
+        body.theme-luxury-gold .apple-reveal-text.is-revealed,
         body.theme-christmas-snow .is-revealed .apple-reveal-text,
         body.theme-christmas-snow .apple-reveal-text.is-revealed {
             opacity: 1;
             transform: translate3d(0, 0, 0);
             filter: blur(0);
         }
+        body.theme-luxury-gold .apple-reveal-media,
         body.theme-christmas-snow .apple-reveal-media {
             opacity: 0.01;
             transform: scale(1.08);
@@ -232,6 +241,8 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 filter 1.25s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-media-delay, 120ms);
             will-change: opacity, transform, filter;
         }
+        body.theme-luxury-gold .is-revealed .apple-reveal-media,
+        body.theme-luxury-gold .apple-reveal-media.is-revealed,
         body.theme-christmas-snow .is-revealed .apple-reveal-media,
         body.theme-christmas-snow .apple-reveal-media.is-revealed {
             opacity: 1;
@@ -1719,6 +1730,11 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
 
         let appleRevealObserver = null;
 
+        function isAppleRevealTheme(theme) {
+            const active = theme || 'luxury-gold';
+            return active === 'luxury-gold' || active === 'christmas-snow';
+        }
+
         function resetAppleRevealAnimations() {
             if (appleRevealObserver) {
                 appleRevealObserver.disconnect();
@@ -1900,7 +1916,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 }
             }
 
-            syncAppleRevealAnimations(isChristmas);
+            syncAppleRevealAnimations(isAppleRevealTheme(activeTheme));
         }
 
         // ==================== ANNOUNCEMENTS SLIDESHOW ====================
@@ -1991,7 +2007,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             startAnnouncementAutoPlay();
             initAnnouncementTouchSwipe();
             lucide.createIcons();
-            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
+            syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
         }
 
         function goToAnnouncementSlide(idx) {
@@ -2233,7 +2249,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 `;
             }).join('');
             lucide.createIcons();
-            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
+            syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
         }
 
         function buildProductCard(p, options = {}) {
@@ -2468,7 +2484,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             updateBestSellerSlidePosition();
             startBestSellerAutoSlide();
             lucide.createIcons();
-            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
+            syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
         }
 
         function renderHomePromotions() {
@@ -2499,7 +2515,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 }));
             });
             lucide.createIcons();
-            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
+            syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
         }
 
         function renderPromoCouponsBar() {
@@ -2572,7 +2588,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             });
 
             lucide.createIcons();
-            syncAppleRevealAnimations(shopData.theme === 'christmas-snow');
+            syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
         }
 
         function previewProductCardColor(ev, btnEl, productId, colorIdx) {
