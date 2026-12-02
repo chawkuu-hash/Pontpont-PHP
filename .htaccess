@@ -44,6 +44,10 @@ Options -Indexes
     RewriteRule ^privacy/?$ privacy.php [L,QSA]
     RewriteRule ^data-deletion/?$ data-deletion.php [L,QSA]
     RewriteRule ^api/data-deletion/?$ api/data_deletion.php [L,QSA]
+
+    # SEO Clean URLs (Sitemap & Promotions)
+    RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]
+    RewriteRule ^promotions/?$ promotions.php [L,QSA]
 </IfModule>
 
 # 5. Fallback CORS Headers for Mobile Flutter App & External Clients

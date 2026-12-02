@@ -60,14 +60,32 @@ try {
         $baseUrl = $scheme . '://' . $_SERVER['HTTP_HOST'];
     }
 }
+require_once __DIR__ . '/config/seo_helper.php';
+$seoDataDeletion = [
+    'title' => 'User Data Deletion | ' . $shopName,
+    'description' => 'User Data Deletion instructions and request status lookup for ' . $shopName . ' (' . $shopNameMm . ') and its Facebook Messenger integration.',
+    'canonical' => rtrim($baseUrl, '/') . '/data-deletion',
+    'robots' => 'index, follow',
+    'ogType' => 'website',
+    'shopName' => $shopName,
+    'logoAbs' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
+    'ogImage' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
+    'jsonLd' => encodeJsonLd([
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => rtrim($baseUrl, '/') . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'User Data Deletion', 'item' => rtrim($baseUrl, '/') . '/data-deletion'],
+        ],
+    ]),
+];
 ?>
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Data Deletion | <?php echo htmlspecialchars($shopName); ?></title>
-    <meta name="description" content="User Data Deletion instructions and request status lookup for Pont Pont Handbag Shop and its Facebook Messenger integration.">
+    <?php echo renderSeoHeadTags($seoDataDeletion); ?>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

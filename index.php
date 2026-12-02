@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/config/db.php';
+require_once __DIR__ . '/config/seo_helper.php';
 
 // Safe check if database is set up
 try {
@@ -17,14 +18,19 @@ try {
 }
 
 $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotions';
+$seo = buildStorefrontSeoContext($pdo, [
+    'isPromoPage' => $isPromoPage,
+    'productId'   => $_GET['product'] ?? '',
+    'categoryId'  => $_GET['category'] ?? '',
+    'searchQuery' => $_GET['q'] ?? '',
+]);
 ?>
 <!DOCTYPE html>
 <html lang="my" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $isPromoPage ? 'Promotions & Special Deals | Pont Pont Handbag Shop' : 'Pont Pont Handbag Shop | ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး (မန္တလေး)'; ?></title>
-    <meta name="description" content="မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ် လက်လီ/လက်ကား ရောင်းဝယ်ရေး">
+    <?php echo renderSeoHeadTags($seo); ?>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -645,6 +651,34 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             <div id="productsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
                 <!-- Dynamically filled products -->
             </div>
+            <noscript>
+                <div class="bg-white rounded-3xl border border-stone-200 p-6 space-y-4">
+                    <h2 class="text-lg font-extrabold text-stone-900"><?php echo htmlspecialchars($seo['shopName'] . ' - ' . $seo['shopNameMm']); ?></h2>
+                    <p class="text-sm text-stone-600"><?php echo htmlspecialchars($seo['description']); ?></p>
+                    <?php if (!empty($seo['categories'])): ?>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <?php foreach ($seo['categories'] as $cat): ?>
+                        <a href="?category=<?php echo urlencode($cat['id']); ?>" class="px-3 py-1 rounded-full bg-stone-100 text-stone-800 font-semibold">
+                            <?php echo htmlspecialchars($cat['labelEn'] . (!empty($cat['labelMm']) ? ' (' . $cat['labelMm'] . ')' : '')); ?>
+                        </a>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                    <?php if (!empty($seo['products'])): ?>
+                    <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+                        <?php foreach ($seo['products'] as $sp): ?>
+                        <li class="border border-stone-200 rounded-2xl p-4">
+                            <a href="?product=<?php echo urlencode($sp['id']); ?>" class="font-bold text-stone-900 hover:underline">
+                                <?php echo htmlspecialchars($sp['nameEn'] . ' - ' . $sp['nameMm']); ?>
+                            </a>
+                            <div class="text-amber-800 font-bold mt-1"><?php echo number_format((int)$sp['price']); ?> Ks</div>
+                            <p class="text-xs text-stone-600 mt-1"><?php echo htmlspecialchars(seoTruncateText($sp['descriptionMm'] ?: $sp['descriptionEn'], 120)); ?></p>
+                        </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php endif; ?>
+                </div>
+            </noscript>
             <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-stone-200/80 p-8">
                 <div class="w-16 h-16 bg-stone-100 text-stone-400 rounded-full flex items-center justify-center mx-auto mb-3">
                     <i data-lucide="search-x" class="w-8 h-8"></i>
@@ -1579,12 +1613,22 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
         let appliedPromo = false;
         let appliedCoupon = null;
         let selectedSlipBase64 = null;
+        const initialUrlParams = new URLSearchParams(window.location.search);
+        let initialProductParam = initialUrlParams.get('product') || '';
+        const initialCategoryParam = initialUrlParams.get('category') || '';
+        const initialSearchParam = initialUrlParams.get('q') || '';
+        let defaultDocumentTitle = document.title;
 
         // Initialize App
         document.addEventListener('DOMContentLoaded', () => {
             if (window.location.search.includes('admin=1')) {
                 window.location.href = 'admin.php';
                 return;
+            }
+            if (initialSearchParam) {
+                searchQuery = initialSearchParam.trim().toLowerCase();
+                const desktopSearch = document.getElementById('searchInput');
+                if (desktopSearch) desktopSearch.value = initialSearchParam;
             }
             loadShopData();
             loadCartFromStorage();
@@ -1603,8 +1647,12 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 // Apply Branding, Title Bar & Settings
                 if (data.settings) {
                     const s = data.settings;
-                    if (s.title_bar) {
-                        document.title = IS_PROMO_PAGE ? ('Promotions - ' + s.title_bar) : s.title_bar;
+                    const configuredTitle = (s.seo_title && s.seo_title.trim()) ? s.seo_title.trim() : (s.title_bar || '');
+                    if (configuredTitle) {
+                        defaultDocumentTitle = IS_PROMO_PAGE ? ('Promotions - ' + configuredTitle) : configuredTitle;
+                        if (!initialProductParam && !selectedProductForModal) {
+                            document.title = defaultDocumentTitle;
+                        }
                     }
                     if (s.announcement) {
                         const annEl = document.getElementById('topAnnouncementText');
@@ -1649,6 +1697,13 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     }
                 }
 
+                if (initialCategoryParam && Array.isArray(data.categories)) {
+                    const matchedCat = data.categories.find(c => String(c.id).toLowerCase() === initialCategoryParam.trim().toLowerCase());
+                    if (matchedCat) {
+                        activeCategory = matchedCat.id;
+                    }
+                }
+
                 renderCategories();
                 if (IS_PROMO_PAGE) {
                     renderPromoCouponsBar();
@@ -1659,6 +1714,11 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                     renderTiktokVideos();
                 }
                 renderProducts();
+                if (initialProductParam) {
+                    const deepLinkId = initialProductParam;
+                    initialProductParam = '';
+                    openProductModal(deepLinkId);
+                }
                 renderCheckoutPaymentMethods();
                 updateUserUI();
 
@@ -2328,7 +2388,7 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
                 <div>
                     <!-- Image Container -->
                     <div class="relative h-44 sm:h-60 w-full bg-stone-100 overflow-hidden cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
-                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="card-main-img w-full h-full object-cover group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-cover group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${rankTag}
                         ${isOutOfStock ? `<span class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-red-600 text-white font-black text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">Out of Stock</span>` : ''}
                         <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/90 backdrop-blur-xs px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
@@ -2678,7 +2738,9 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             const activeColorObj = matchedInitial || colorsArr[0] || null;
             selectedColorForModal = activeColorObj ? activeColorObj.name : 'Default';
 
-            document.getElementById('modalProductImage').src = (activeColorObj && activeColorObj.image) ? activeColorObj.image : p.image;
+            const modalImg = document.getElementById('modalProductImage');
+            modalImg.src = (activeColorObj && activeColorObj.image) ? activeColorObj.image : p.image;
+            modalImg.alt = `${p.nameEn}${p.nameMm ? ' - ' + p.nameMm : ''}`;
             document.getElementById('modalProductBadge').innerText = p.badge || 'Popular';
             document.getElementById('modalProductBadge').style.display = p.badge ? 'inline-block' : 'none';
             document.getElementById('modalProductCategory').innerText = p.category;
@@ -2755,11 +2817,27 @@ $isPromoPage = defined('PONTPONT_PAGE_MODE') && PONTPONT_PAGE_MODE === 'promotio
             });
 
             document.getElementById('productModal').classList.remove('hidden');
+            const shopTitleName = (shopData.settings && shopData.settings.shop_name) ? shopData.settings.shop_name : 'Pont Pont Handbag Shop';
+            document.title = `${p.nameEn}${p.nameMm ? ' (' + p.nameMm + ')' : ''} | ${shopTitleName}`;
+            if (!IS_PROMO_PAGE && window.history && typeof window.history.replaceState === 'function') {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.set('product', p.id);
+                window.history.replaceState({}, '', nextUrl.toString());
+            }
             lucide.createIcons();
         }
 
         function closeProductModal() {
             document.getElementById('productModal').classList.add('hidden');
+            selectedProductForModal = null;
+            document.title = defaultDocumentTitle;
+            if (!IS_PROMO_PAGE && window.history && typeof window.history.replaceState === 'function') {
+                const nextUrl = new URL(window.location.href);
+                if (nextUrl.searchParams.has('product')) {
+                    nextUrl.searchParams.delete('product');
+                    window.history.replaceState({}, '', nextUrl.pathname + (nextUrl.search ? nextUrl.search : ''));
+                }
+            }
         }
 
         // Add to Cart

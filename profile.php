@@ -19,6 +19,8 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/jpeg" href="assets/images/pontpont_logo.jpg">
     <title>My Profile | Pont Pont Handbag Shop</title>
 
     <!-- Tailwind CSS -->

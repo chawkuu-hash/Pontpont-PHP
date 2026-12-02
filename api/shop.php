@@ -2091,7 +2091,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_secret',
                 'app_version', 'app_min_version', 'app_download_url',
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
-                'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges'
+                'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges',
+                'seo_title', 'seo_description', 'seo_keywords', 'seo_og_image',
+                'google_site_verification', 'facebook_domain_verification'
             ];
             $stmt = $pdo->prepare("INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?");
             foreach ($incomingSettings as $k => $v) {

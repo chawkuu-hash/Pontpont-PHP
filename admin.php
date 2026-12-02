@@ -10,6 +10,8 @@ require_once __DIR__ . '/config/db.php';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" type="image/jpeg" href="assets/images/pontpont_logo.jpg">
     <title>Admin Dashboard - ပုံ့ပုံ့ အိတ်ဆိုင် (Pont Pont Shop)</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1296,6 +1298,63 @@ require_once __DIR__ . '/config/db.php';
                                 <label class="block font-bold mb-1">Telegram Chat ID / Group ID</label>
                                 <input type="text" id="setTelegramChatId" placeholder="12345678 သို့မဟုတ် -10012345678" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono">
                                 <span class="text-[11px] text-stone-400">အသိပေးချက် လက်ခံမည့် သင်၏ Telegram Chat ID</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SEO & Search Engine Optimization Settings -->
+                    <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
+                            <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                                <i data-lucide="search" class="w-4 h-4 text-emerald-600"></i> SEO ဆက်တင်များ (Google Search &amp; Social Sharing)
+                            </h5>
+                            <div class="flex items-center gap-2 text-[11px]">
+                                <a href="sitemap.xml" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold border border-emerald-200 transition">sitemap.xml ↗</a>
+                                <a href="robots.txt" target="_blank" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold border border-stone-200 transition">robots.txt ↗</a>
+                            </div>
+                        </div>
+
+                        <!-- Live Google Search Snippet Preview -->
+                        <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-1">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Google Search Preview</span>
+                            <div class="text-[11px] text-emerald-700 font-medium">https://pontpontbagshop.com</div>
+                            <div id="seoPreviewTitle" class="text-sm font-bold text-blue-700 leading-snug">Pont Pont Handbag Shop | ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး (မန္တလေး)</div>
+                            <p id="seoPreviewDesc" class="text-xs text-stone-600 leading-relaxed line-clamp-2">မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်၊ ပွဲတက်အိတ် လက်လီ/လက်ကား ရောင်းဝယ်ရေး။</p>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold mb-1">SEO Meta Title (Google တွင် ပြသမည့် ခေါင်းစဉ်)</label>
+                            <input type="text" id="setSeoTitle" oninput="updateSeoPreview()" placeholder="Pont Pont Handbag Shop | ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး (မန္တလေး)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                            <span class="text-[11px] text-stone-400">အလွတ်ထားပါက Title Bar စာသားကို အလိုအလျောက် အသုံးပြုပါမည် (အကြံပြု စာလုံး 50–65 လုံး)</span>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold mb-1">SEO Meta Description (Google ရှာဖွေမှု အောက်တွင် ပြသမည့် အကြောင်းအရာ)</label>
+                            <textarea id="setSeoDescription" rows="2" oninput="updateSeoPreview()" placeholder="မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ် လက်လီ/လက်ကား ရောင်းဝယ်ရေး..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
+                            <span class="text-[11px] text-stone-400">အကြံပြု စာလုံး 120–160 လုံး (မြန်မာ + English စာသား)</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold mb-1">SEO Keywords (ကော်မာ `,` ခြား၍ ထည့်ပါ)</label>
+                                <input type="text" id="setSeoKeywords" placeholder="Pont Pont Handbag Shop, ပုံ့ပုံ့ အိတ်ဆိုင်, မန္တလေး အိတ်ဆိုင်, လက်ကိုင်အိတ်" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">Social Share Image URL (Open Graph / Facebook Preview)</label>
+                                <input type="text" id="setSeoOgImage" placeholder="assets/images/pontpont_logo.jpg သို့မဟုတ် https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-stone-100">
+                            <div>
+                                <label class="block font-bold mb-1">Google Search Console Verification Code</label>
+                                <input type="text" id="setGoogleSiteVerification" placeholder="google-site-verification content value" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono">
+                                <span class="text-[11px] text-stone-400">Google Search Console &gt; HTML tag ထဲမှ `content="..."` တန်ဖိုး</span>
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">Facebook Domain Verification Code</label>
+                                <input type="text" id="setFacebookDomainVerification" placeholder="facebook-domain-verification content value" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono">
+                                <span class="text-[11px] text-stone-400">Meta Business Suite &gt; Domain Verification ထဲမှ ကုဒ်</span>
                             </div>
                         </div>
                     </div>
@@ -4740,7 +4799,35 @@ require_once __DIR__ . '/config/db.php';
             const tgCheck = document.getElementById('setTelegramEnabled');
             if (tgCheck) tgCheck.checked = (s.telegram_enabled === '1');
 
+            // SEO Settings
+            setIf('setSeoTitle', s.seo_title || '');
+            setIf('setSeoDescription', s.seo_description || 'မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်၊ ပွဲတက်အိတ် လက်လီ/လက်ကား ရောင်းဝယ်ရေး။ မြန်မာနိုင်ငံအနှံ့ ကားဂိတ်မှ နေ့ချင်းပို့ဆောင်ပေးပါသည်။');
+            setIf('setSeoKeywords', s.seo_keywords || 'Pont Pont Handbag Shop, ပုံ့ပုံ့ အိတ်ဆိုင်, မန္တလေး အိတ်ဆိုင်, လက်ကိုင်အိတ်, ဘေးလွယ်အိတ်, ကျောပိုးအိတ်, ပွဲတက်အိတ်, လက်ကားအိတ်, handbag Mandalay, wholesale bags Myanmar');
+            setIf('setSeoOgImage', s.seo_og_image || '');
+            setIf('setGoogleSiteVerification', s.google_site_verification || '');
+            setIf('setFacebookDomainVerification', s.facebook_domain_verification || '');
+            updateSeoPreview();
+
             updateBrandDisplay();
+        }
+
+        function updateSeoPreview() {
+            const titleInput = document.getElementById('setSeoTitle');
+            const titleBarInput = document.getElementById('setTitleBar');
+            const descInput = document.getElementById('setSeoDescription');
+            const prevTitle = document.getElementById('seoPreviewTitle');
+            const prevDesc = document.getElementById('seoPreviewDesc');
+            if (prevTitle) {
+                const t = (titleInput && titleInput.value.trim())
+                    || (titleBarInput && titleBarInput.value.trim())
+                    || 'Pont Pont Handbag Shop | ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး (မန္တလေး)';
+                prevTitle.innerText = t;
+            }
+            if (prevDesc) {
+                const d = (descInput && descInput.value.trim())
+                    || 'မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်၊ ပွဲတက်အိတ် လက်လီ/လက်ကား ရောင်းဝယ်ရေး။';
+                prevDesc.innerText = d;
+            }
         }
 
         function updateBrandDisplay() {
@@ -4847,7 +4934,13 @@ require_once __DIR__ . '/config/db.php';
                 kpay_account: document.getElementById('setKpayAccount').value.trim(),
                 telegram_bot_token: document.getElementById('setTelegramBotToken').value.trim(),
                 telegram_chat_id: document.getElementById('setTelegramChatId').value.trim(),
-                telegram_enabled: document.getElementById('setTelegramEnabled').checked ? '1' : '0'
+                telegram_enabled: document.getElementById('setTelegramEnabled').checked ? '1' : '0',
+                seo_title: document.getElementById('setSeoTitle') ? document.getElementById('setSeoTitle').value.trim() : '',
+                seo_description: document.getElementById('setSeoDescription') ? document.getElementById('setSeoDescription').value.trim() : '',
+                seo_keywords: document.getElementById('setSeoKeywords') ? document.getElementById('setSeoKeywords').value.trim() : '',
+                seo_og_image: document.getElementById('setSeoOgImage') ? document.getElementById('setSeoOgImage').value.trim() : '',
+                google_site_verification: document.getElementById('setGoogleSiteVerification') ? document.getElementById('setGoogleSiteVerification').value.trim() : '',
+                facebook_domain_verification: document.getElementById('setFacebookDomainVerification') ? document.getElementById('setFacebookDomainVerification').value.trim() : ''
             };
             try {
                 const res = await fetch('api/shop.php', {

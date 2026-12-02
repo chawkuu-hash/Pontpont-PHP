@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /admin.php
+Disallow: /admin
+Disallow: /install.php
+Disallow: /install
+Disallow: /profile.php
+Disallow: /config/
+Disallow: /database/
+Disallow: /scripts/
+Disallow: /api/
+
+Sitemap: https://pontpontbagshop.com/sitemap.xml

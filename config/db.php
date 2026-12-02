@@ -153,7 +153,13 @@ function ensureSchemaUpdated($pdo) {
             ('app_download_url', 'https://pontpont.com/download'),
             ('tiktok_enabled', '1'),
             ('tiktok_videos', '[]'),
-            ('social_links', '[]')");
+            ('social_links', '[]'),
+            ('seo_title', ''),
+            ('seo_description', 'မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်၊ ပွဲတက်အိတ် လက်လီ/လက်ကား ရောင်းဝယ်ရေး။ မြန်မာနိုင်ငံအနှံ့ ကားဂိတ်မှ နေ့ချင်းပို့ဆောင်ပေးပါသည်။'),
+            ('seo_keywords', 'Pont Pont Handbag Shop, ပုံ့ပုံ့ အိတ်ဆိုင်, မန္တလေး အိတ်ဆိုင်, လက်ကိုင်အိတ်, ဘေးလွယ်အိတ်, ကျောပိုးအိတ်, ပွဲတက်အိတ်, လက်ကားအိတ်, handbag Mandalay, wholesale bags Myanmar'),
+            ('seo_og_image', ''),
+            ('google_site_verification', ''),
+            ('facebook_domain_verification', '')");
 
         $seedSettingsStmt = $pdo->prepare("INSERT IGNORE INTO `settings` (`key`, `value`) VALUES (?, ?)");
         $seedSettingsStmt->execute([

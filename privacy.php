@@ -29,14 +29,32 @@ try {
         $baseUrl = $scheme . '://' . $_SERVER['HTTP_HOST'];
     }
 }
+require_once __DIR__ . '/config/seo_helper.php';
+$seoPrivacy = [
+    'title' => 'Privacy Policy | ' . $shopName,
+    'description' => 'Privacy Policy for ' . $shopName . ' (' . $shopNameMm . ') website, mobile services, and Facebook Messenger customer support integration.',
+    'canonical' => rtrim($baseUrl, '/') . '/privacy',
+    'robots' => 'index, follow',
+    'ogType' => 'website',
+    'shopName' => $shopName,
+    'logoAbs' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
+    'ogImage' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
+    'jsonLd' => encodeJsonLd([
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => rtrim($baseUrl, '/') . '/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Privacy Policy', 'item' => rtrim($baseUrl, '/') . '/privacy'],
+        ],
+    ]),
+];
 ?>
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Policy | <?php echo htmlspecialchars($shopName); ?></title>
-    <meta name="description" content="Privacy Policy for Pont Pont Handbag Shop website, mobile services, and Facebook Messenger customer support integration.">
+    <?php echo renderSeoHeadTags($seoPrivacy); ?>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

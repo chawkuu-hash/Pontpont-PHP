@@ -18,6 +18,7 @@ if (file_exists($lockFile)) {
     <head>
         <meta charset='UTF-8'>
         <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+        <meta name='robots' content='noindex, nofollow'>
         <title>Installer Locked - Pont Pont Handbag Shop</title>
         <script src='https://cdn.tailwindcss.com'></script>
     </head>
@@ -229,6 +230,7 @@ function getDb() {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Pont Pont Handbag Shop - Bluehost Database Installer</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Padauk:wght@400;700&display=swap" rel="stylesheet">
