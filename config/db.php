@@ -10,8 +10,8 @@ if (defined('PONTPONT_DB_CONFIG_LOADED')) {
 }
 define('PONTPONT_DB_CONFIG_LOADED', true);
 
-// Start session if not started
-if (session_status() === PHP_SESSION_NONE) {
+// Start session if not started (can be skipped for static/crawler endpoints like sitemap.php)
+if (!defined('PONTPONT_SKIP_SESSION') && session_status() === PHP_SESSION_NONE) {
     // 7 days session lifetime with secure cookie settings
     ini_set('session.cookie_lifetime', 604800);
     ini_set('session.gc_maxlifetime', 604800);
