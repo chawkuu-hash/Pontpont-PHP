@@ -779,20 +779,20 @@ $seo = buildStorefrontSeoContext($pdo, [
 
     <!-- 1. PRODUCT DETAIL MODAL -->
     <div id="productModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-stone-200 animate-in fade-in zoom-in-95 duration-150 my-auto max-h-[92vh] overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-5xl w-full overflow-hidden shadow-2xl border border-stone-200 animate-in fade-in zoom-in-95 duration-150 my-auto max-h-[92vh] overflow-y-auto">
             <div class="relative">
                 <button onclick="closeProductModal()" class="absolute right-3 top-3 sm:right-4 sm:top-4 z-10 w-9 h-9 rounded-full bg-black/50 text-white hover:bg-black/70 flex items-center justify-center transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
-                <div class="grid grid-cols-1 md:grid-cols-2">
+                <div class="grid grid-cols-1 md:grid-cols-12">
                     <!-- Image -->
-                    <div class="h-56 sm:h-64 md:h-full bg-stone-100 relative">
-                        <img id="modalProductImage" src="" alt="" class="w-full h-full object-cover">
+                    <div class="md:col-span-7 min-h-[300px] sm:min-h-[380px] md:min-h-[520px] max-h-[78vh] bg-stone-100 relative flex items-center justify-center p-2">
+                        <img id="modalProductImage" src="" alt="" class="w-full h-full max-h-[75vh] object-contain">
                         <span id="modalProductBadge" class="absolute top-4 left-4 bg-amber-500 text-stone-950 text-xs font-black px-2.5 py-1 rounded-full shadow-md"></span>
                     </div>
 
                     <!-- Details -->
-                    <div class="p-4 sm:p-6 space-y-4">
+                    <div class="md:col-span-5 p-4 sm:p-6 space-y-4">
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span id="modalProductCategory" class="text-xs font-bold text-amber-600 uppercase tracking-wider"></span>
@@ -2387,8 +2387,8 @@ $seo = buildStorefrontSeoContext($pdo, [
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
-                    <div class="relative h-44 sm:h-60 w-full bg-stone-100 overflow-hidden cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
-                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-cover group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                    <div class="relative h-56 sm:h-72 w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
+                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-1 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${rankTag}
                         ${isOutOfStock ? `<span class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-red-600 text-white font-black text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">Out of Stock</span>` : ''}
                         <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/90 backdrop-blur-xs px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
