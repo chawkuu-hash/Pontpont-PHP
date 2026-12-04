@@ -66,7 +66,7 @@ $seo = buildStorefrontSeoContext($pdo, [
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <!-- Bilingual i18n (Myanmar / English) -->
-    <script src="assets/js/i18n.js?v=2"></script>
+    <script src="assets/js/i18n.js?v=3"></script>
 
     <style>
         body {
@@ -429,6 +429,32 @@ $seo = buildStorefrontSeoContext($pdo, [
         body.theme-charles-keith #authModal button[type="submit"]:hover {
             background-color: #27272a !important;
         }
+        body.theme-charles-keith #leftMenuToggleBtn {
+            border-radius: 2px !important;
+            border-color: #d4d4d8 !important;
+            background-color: #ffffff !important;
+            color: #111111 !important;
+        }
+        body.theme-charles-keith #leftMenuToggleBtn:hover {
+            border-color: #111111 !important;
+            background-color: #f5f5f5 !important;
+        }
+        body.theme-charles-keith #sideMenuPanel {
+            border-radius: 0 !important;
+            border-right-color: #e5e5e5 !important;
+        }
+        body.theme-charles-keith #sideMenuPanel button,
+        body.theme-charles-keith #sideMenuPanel a {
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith #sideMenuPanel .bg-amber-600 {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+        }
+        body.theme-charles-keith #sideMenuLangSwitcher button[aria-pressed="true"] {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+        }
         .christmas-global-bg {
             background-image: url('assets/images/christmas_village_bg.webp');
             background-position: center center;
@@ -693,8 +719,15 @@ $seo = buildStorefrontSeoContext($pdo, [
     <!-- Navigation Bar -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
         <div class="w-full mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
-            <!-- Brand Logo & Shop Name Area -->
-            <a href="index.php" id="brandHeaderLink" class="flex items-center group flex-shrink-0 min-w-0" title="Pont Pont Handbag Shop">
+            <!-- Left Side Menu Trigger + Brand Logo Area -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0 min-w-0">
+                <button type="button" id="leftMenuToggleBtn" onclick="toggleSideMenu(true)" aria-label="Open Left Menu" aria-controls="sideMenuDrawer" aria-expanded="false" class="inline-flex items-center gap-1.5 px-2.5 py-2 sm:px-3 sm:py-2.5 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-xs font-bold transition shadow-2xs cursor-pointer shrink-0">
+                    <i data-lucide="menu" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    <span data-i18n="menu.title" class="hidden sm:inline">မီနူး (Menu)</span>
+                </button>
+
+                <!-- Brand Logo & Shop Name Area -->
+                <a href="index.php" id="brandHeaderLink" class="flex items-center group flex-shrink-0 min-w-0" title="Pont Pont Handbag Shop">
                 <!-- Wide Banner Logo (Replaces separate logo icon and text) -->
                 <div id="brandBannerWrapper" class="h-10 sm:h-16 flex items-center">
                     <img id="brandBannerImg" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-9 sm:h-14 w-auto max-w-[105px] sm:max-w-[260px] object-contain transition duration-200 group-hover:scale-[1.02]">
@@ -713,6 +746,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     </div>
                 </div>
             </a>
+            </div>
 
             <!-- Search Bar (Desktop) -->
             <div class="hidden md:flex flex-1 max-w-xl mx-4">
@@ -1241,6 +1275,87 @@ $seo = buildStorefrontSeoContext($pdo, [
     <!-- =================================================================== -->
     <!-- MODALS & DRAWERS -->
     <!-- =================================================================== -->
+
+    <!-- 0. LEFT SLIDE-OUT SIDEBAR MENU DRAWER -->
+    <div id="sideMenuDrawer" class="fixed inset-0 z-50 pointer-events-none hidden" role="dialog" aria-modal="true" aria-label="Sidebar Navigation">
+        <!-- Backdrop -->
+        <div id="sideMenuBackdrop" onclick="toggleSideMenu(false)" class="fixed inset-0 bg-black/55 backdrop-blur-xs opacity-0 transition-opacity duration-300"></div>
+
+        <!-- Left Slide-Out Panel -->
+        <aside id="sideMenuPanel" class="fixed inset-y-0 left-0 w-[300px] sm:w-[340px] max-w-[88vw] bg-white shadow-2xl border-r border-stone-200 flex flex-col transform -translate-x-full transition-transform duration-300 ease-out">
+            <!-- Sidebar Header -->
+            <div class="p-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/90">
+                <a href="index.php" class="flex items-center gap-2.5 min-w-0">
+                    <img src="assets/images/pontpont_logo.jpg" alt="Pont Pont Handbag" class="h-9 w-auto max-w-[140px] object-contain">
+                </a>
+                <div class="flex items-center gap-2 shrink-0">
+                    <div id="sideMenuLangSwitcher" class="inline-flex items-center rounded-xl bg-stone-200/70 border border-stone-200 p-0.5 text-[10px] font-extrabold">
+                        <button type="button" id="sideLangBtnMy" onclick="setSiteLang('my')" class="px-2 py-1 rounded-lg transition cursor-pointer">MM</button>
+                        <button type="button" id="sideLangBtnEn" onclick="setSiteLang('en')" class="px-2 py-1 rounded-lg transition cursor-pointer">EN</button>
+                    </div>
+                    <button type="button" onclick="toggleSideMenu(false)" aria-label="Close Menu" class="p-2 rounded-xl text-stone-500 hover:text-stone-900 hover:bg-stone-200/80 transition cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sidebar Body -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-6">
+                <!-- Quick Navigation Links -->
+                <div class="space-y-1.5">
+                    <p data-i18n="menu.title" class="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 px-2 mb-2">မီနူး (Menu)</p>
+                    <a href="index.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition <?php echo !$isPromoPage ? 'bg-amber-600 text-white shadow-xs' : 'text-stone-800 hover:bg-stone-100'; ?>">
+                        <i data-lucide="home" class="w-4 h-4 shrink-0"></i>
+                        <span data-i18n="menu.home">ပင်မ</span>
+                    </a>
+                    <button type="button" onclick="sideMenuGo('catalog')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-stone-800 hover:bg-stone-100 transition text-left cursor-pointer">
+                        <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <span data-i18n="menu.allBags">အိတ်အားလုံး</span>
+                    </button>
+                    <button type="button" onclick="sideMenuGo('bestSellers')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-stone-800 hover:bg-stone-100 transition text-left cursor-pointer">
+                        <i data-lucide="award" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <span data-i18n="menu.bestSellers">အရောင်းရဆုံး</span>
+                    </button>
+                    <a href="promotions.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold transition <?php echo $isPromoPage ? 'bg-amber-600 text-white shadow-xs' : 'text-rose-700 bg-rose-50 hover:bg-rose-100'; ?>">
+                        <i data-lucide="flame" class="w-4 h-4 shrink-0"></i>
+                        <span data-i18n="menu.promotions">Promotions</span>
+                    </a>
+                    <button type="button" onclick="sideMenuGo('announcements')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-stone-800 hover:bg-stone-100 transition text-left cursor-pointer">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <span data-i18n="menu.announcements">သတင်းနှင့် အစီအစဉ်</span>
+                    </button>
+                    <button type="button" id="sideMenuTiktokBtn" onclick="sideMenuGo('tiktok')" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-stone-800 hover:bg-stone-100 transition text-left cursor-pointer">
+                        <i data-lucide="video" class="w-4 h-4 text-pink-600 shrink-0"></i>
+                        <span data-i18n="menu.tiktok">TikTok ဗီဒီယို</span>
+                    </button>
+                    <button type="button" onclick="sideMenuGo('branches')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-stone-800 hover:bg-stone-100 transition text-left cursor-pointer">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <span data-i18n="menu.branches">ဆိုင်ခွဲများနှင့် ဆက်သွယ်ရန်</span>
+                    </button>
+                </div>
+
+                <!-- Categories Section -->
+                <div class="pt-4 border-t border-stone-200 space-y-2">
+                    <p data-i18n="menu.categories" class="text-[10px] font-extrabold uppercase tracking-widest text-stone-400 px-2">အမျိုးအစားများ</p>
+                    <div id="sideMenuCategoriesList" class="space-y-1.5">
+                        <!-- Dynamic categories injected by renderSideMenuCategories() -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-4 border-t border-stone-200 bg-stone-50 text-xs space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-stone-500">
+                    <span data-i18n="menu.openHoursShort">နေ့စဉ် 8:00 AM - 7:00 PM</span>
+                    <a id="sideMenuPhoneLink" href="tel:09963000502" class="font-bold text-amber-700 hover:underline">09-963000502</a>
+                </div>
+                <button type="button" onclick="toggleSideMenu(false); handleUserBtnClick();" class="w-full py-2.5 px-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-800 font-bold flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="user" class="w-4 h-4"></i>
+                    <span id="sideMenuUserText" data-i18n="nav.login">အကောင့်ဝင်ရန်</span>
+                </button>
+            </div>
+        </aside>
+    </div>
 
     <!-- 1. PRODUCT DETAIL MODAL -->
     <div id="productModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto">
@@ -2125,6 +2240,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 if (e.key === 'Escape') {
                     closeMenuCategoriesDropdown();
                     closeCkMegaMenu();
+                    toggleSideMenu(false);
                 }
             });
         });
@@ -2178,6 +2294,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             applyDynamicChatbotTexts();
             renderCategories();
             renderMenuCategories();
+            renderSideMenuCategories();
             renderCkMenus();
             updateHeroMenuActiveState();
             if (IS_PROMO_PAGE) {
@@ -2267,6 +2384,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
                 renderCategories();
                 renderMenuCategories();
+                renderSideMenuCategories();
                 renderCkMenus();
                 updateHeroMenuActiveState();
                 if (IS_PROMO_PAGE) {
@@ -2278,6 +2396,8 @@ $seo = buildStorefrontSeoContext($pdo, [
                     if (ttMenuBtn) ttMenuBtn.classList.toggle('hidden', hideTiktok);
                     const ckTtBtn = document.getElementById('ckHeaderTiktokBtn');
                     if (ckTtBtn) ckTtBtn.classList.toggle('hidden', hideTiktok);
+                    const sideTtBtn = document.getElementById('sideMenuTiktokBtn');
+                    if (sideTtBtn) sideTtBtn.classList.toggle('hidden', hideTiktok);
                 } else {
                     renderAnnouncements();
                     renderBestSellers();
@@ -2791,6 +2911,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     activeCategory = c.id;
                     renderCategories();
                     renderMenuCategories();
+                    renderSideMenuCategories();
                     renderCkMenus();
                     renderProducts();
                 };
@@ -2951,13 +3072,89 @@ $seo = buildStorefrontSeoContext($pdo, [
             }
         }
 
+        // ==================== LEFT SLIDE-OUT SIDEBAR MENU ====================
+        function toggleSideMenu(open) {
+            const drawer = document.getElementById('sideMenuDrawer');
+            const backdrop = document.getElementById('sideMenuBackdrop');
+            const panel = document.getElementById('sideMenuPanel');
+            const trigger = document.getElementById('leftMenuToggleBtn');
+            if (!drawer || !backdrop || !panel) return;
+
+            if (open) {
+                drawer.classList.remove('hidden', 'pointer-events-none');
+                drawer.classList.add('pointer-events-auto');
+                requestAnimationFrame(() => {
+                    backdrop.classList.remove('opacity-0');
+                    backdrop.classList.add('opacity-100');
+                    panel.classList.remove('-translate-x-full');
+                    panel.classList.add('translate-x-0');
+                });
+                if (trigger) trigger.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+                lucide.createIcons();
+            } else {
+                backdrop.classList.remove('opacity-100');
+                backdrop.classList.add('opacity-0');
+                panel.classList.remove('translate-x-0');
+                panel.classList.add('-translate-x-full');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+                setTimeout(() => {
+                    if (panel.classList.contains('-translate-x-full')) {
+                        drawer.classList.add('hidden', 'pointer-events-none');
+                        drawer.classList.remove('pointer-events-auto');
+                    }
+                }, 280);
+            }
+        }
+
+        function sideMenuGo(target) {
+            toggleSideMenu(false);
+            setTimeout(() => navigateHeroMenu(target), 120);
+        }
+
+        function renderSideMenuCategories() {
+            const listEl = document.getElementById('sideMenuCategoriesList');
+            if (!listEl) return;
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            const baseProducts = IS_PROMO_PAGE
+                ? (shopData.products || []).filter(p => Boolean(p.isOnPromotion))
+                : (shopData.products || []);
+            const cats = [
+                { id: 'All', labelEn: 'All Bags', labelMm: 'အားလုံး' },
+                ...(shopData.categories || []).filter(c => c.id !== 'All')
+            ];
+
+            listEl.innerHTML = cats.map(c => {
+                const count = c.id === 'All'
+                    ? baseProducts.length
+                    : baseProducts.filter(p => p.category.toLowerCase() === c.id.toLowerCase()).length;
+                const isActive = activeCategory.toLowerCase() === c.id.toLowerCase();
+                const labelText = lang === 'en' ? c.labelEn : (c.labelMm || c.labelEn);
+                const subText = (lang === 'my' && c.labelMm && c.labelEn && c.labelMm !== c.labelEn)
+                    ? `<span class="text-[10px] opacity-70 truncate block">${escapeHtml(c.labelEn)}</span>`
+                    : '';
+                return `
+                    <button type="button" onclick="selectMenuCategory('${escapeHtml(c.id)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-bold transition cursor-pointer ${isActive ? 'bg-amber-600 text-white shadow-xs' : 'bg-stone-50 hover:bg-stone-100 text-stone-800 border border-stone-200/70'}">
+                        <div class="min-w-0">
+                            <span class="block truncate">${escapeHtml(labelText)}</span>
+                            ${subText}
+                        </div>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-white/20 text-white' : 'bg-stone-200/80 text-stone-700'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
         function selectMenuCategory(catId) {
             closeMenuCategoriesDropdown();
             closeCkMegaMenu();
+            toggleSideMenu(false);
             if (IS_PROMO_PAGE) {
                 activeCategory = catId;
                 renderCategories();
                 renderMenuCategories();
+                renderSideMenuCategories();
                 renderCkMenus();
                 renderProducts();
                 scrollToSectionSmooth('catalogSection');
@@ -2968,6 +3165,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             updateHeroMenuActiveState();
             renderCategories();
             renderMenuCategories();
+            renderSideMenuCategories();
             renderCkMenus();
             renderProducts();
             scrollToSectionSmooth('catalogSection');
@@ -2995,6 +3193,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 activeCategory = 'All';
                 renderCategories();
                 renderMenuCategories();
+                renderSideMenuCategories();
                 renderCkMenus();
                 renderProducts();
                 scrollToSectionSmooth('catalogSection');
@@ -3053,8 +3252,13 @@ $seo = buildStorefrontSeoContext($pdo, [
                 const primary = finalPhones[0].number;
                 const phoneEl = document.getElementById('topPhoneText');
                 const phoneLink = document.getElementById('topPhoneLink');
+                const sidePhoneLink = document.getElementById('sideMenuPhoneLink');
                 if (phoneEl) phoneEl.innerText = primary;
                 if (phoneLink) phoneLink.href = 'tel:' + primary.replace(/[^0-9+]/g, '');
+                if (sidePhoneLink) {
+                    sidePhoneLink.innerText = primary;
+                    sidePhoneLink.href = 'tel:' + primary.replace(/[^0-9+]/g, '');
+                }
 
                 const footerPhones = document.getElementById('footerPhonesList');
                 if (footerPhones) {
@@ -3115,6 +3319,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             const grid = document.getElementById('tiktokVideosGrid');
             const ttMenuBtn = document.getElementById('heroMenuTiktokBtn');
             const ckTtBtn = document.getElementById('ckHeaderTiktokBtn');
+            const sideTtBtn = document.getElementById('sideMenuTiktokBtn');
             if (!section || !grid) return;
 
             const s = shopData.settings || {};
@@ -3122,6 +3327,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 section.classList.add('hidden');
                 if (ttMenuBtn) ttMenuBtn.classList.add('hidden');
                 if (ckTtBtn) ckTtBtn.classList.add('hidden');
+                if (sideTtBtn) sideTtBtn.classList.add('hidden');
                 return;
             }
             const videos = safeParseJsonArray(s.tiktok_videos, []).filter(v => v && v.url);
@@ -3129,12 +3335,14 @@ $seo = buildStorefrontSeoContext($pdo, [
                 section.classList.add('hidden');
                 if (ttMenuBtn) ttMenuBtn.classList.add('hidden');
                 if (ckTtBtn) ckTtBtn.classList.add('hidden');
+                if (sideTtBtn) sideTtBtn.classList.add('hidden');
                 return;
             }
 
             section.classList.remove('hidden');
             if (ttMenuBtn) ttMenuBtn.classList.remove('hidden');
             if (ckTtBtn) ckTtBtn.classList.remove('hidden');
+            if (sideTtBtn) sideTtBtn.classList.remove('hidden');
             grid.innerHTML = videos.map(v => {
                 const videoId = extractTiktokVideoId(v.url);
                 if (videoId) {
@@ -4286,12 +4494,14 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         function updateUserUI() {
             const btnText = document.getElementById('userBtnText');
+            const sideUserText = document.getElementById('sideMenuUserText');
             const adminBtn = document.getElementById('adminBtn');
             const avatarImg = document.getElementById('userBtnAvatar');
             const avatarIcon = document.getElementById('userBtnIcon');
 
             if (shopData.currentUser) {
                 btnText.innerText = shopData.currentUser.name;
+                if (sideUserText) sideUserText.innerText = shopData.currentUser.name;
                 if (shopData.currentUser.avatar && avatarImg && avatarIcon) {
                     avatarImg.src = shopData.currentUser.avatar;
                     avatarImg.classList.remove('hidden');
@@ -4307,6 +4517,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 }
             } else {
                 btnText.innerText = t('nav.login');
+                if (sideUserText) sideUserText.innerText = t('nav.login');
                 if (avatarImg && avatarIcon) {
                     avatarImg.classList.add('hidden');
                     avatarIcon.classList.remove('hidden');

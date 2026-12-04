@@ -38,6 +38,7 @@
             'promoHero.backHome': 'ပင်မစာမျက်နှာ (ပစ္စည်းအားလုံး) သို့ ပြန်သွားမည်',
 
             // Menu Bar below Hero Banner
+            'menu.title': 'မီနူး (Menu)',
             'menu.home': 'ပင်မ',
             'menu.categories': 'အမျိုးအစားများ',
             'menu.allBags': 'အိတ်အားလုံး',
@@ -318,6 +319,7 @@
             'promoHero.backHome': 'Back to Home (All Products)',
 
             // Menu Bar below Hero Banner
+            'menu.title': 'Menu',
             'menu.home': 'Home',
             'menu.categories': 'Categories',
             'menu.allBags': 'All Bags',
@@ -603,19 +605,24 @@
     }
 
     function updateLangSwitcherButtons() {
-        const btnMy = document.getElementById('langBtnMy');
-        const btnEn = document.getElementById('langBtnEn');
         const activeCls = 'bg-amber-600 text-white shadow-xs';
         const inactiveCls = 'text-stone-600 hover:text-stone-900';
 
-        if (btnMy) {
-            btnMy.className = `px-2 py-1 rounded-lg transition cursor-pointer ${currentLang === 'my' ? activeCls : inactiveCls}`;
-            btnMy.setAttribute('aria-pressed', currentLang === 'my' ? 'true' : 'false');
-        }
-        if (btnEn) {
-            btnEn.className = `px-2 py-1 rounded-lg transition cursor-pointer ${currentLang === 'en' ? activeCls : inactiveCls}`;
-            btnEn.setAttribute('aria-pressed', currentLang === 'en' ? 'true' : 'false');
-        }
+        [
+            ['langBtnMy', 'langBtnEn'],
+            ['sideLangBtnMy', 'sideLangBtnEn']
+        ].forEach(([idMy, idEn]) => {
+            const btnMy = document.getElementById(idMy);
+            const btnEn = document.getElementById(idEn);
+            if (btnMy) {
+                btnMy.className = `px-2 py-1 rounded-lg transition cursor-pointer ${currentLang === 'my' ? activeCls : inactiveCls}`;
+                btnMy.setAttribute('aria-pressed', currentLang === 'my' ? 'true' : 'false');
+            }
+            if (btnEn) {
+                btnEn.className = `px-2 py-1 rounded-lg transition cursor-pointer ${currentLang === 'en' ? activeCls : inactiveCls}`;
+                btnEn.setAttribute('aria-pressed', currentLang === 'en' ? 'true' : 'false');
+            }
+        });
     }
 
     function applyTranslations(root = document) {
