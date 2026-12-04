@@ -2000,7 +2000,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 16. UPDATE_THEME
     if ($action === 'UPDATE_THEME') {
         $theme = trim($body['theme'] ?? '');
-        if (in_array($theme, ['luxury-gold', 'rose-paris', 'minimal-noir', 'christmas-snow'])) {
+        if (in_array($theme, ['luxury-gold', 'rose-paris', 'minimal-noir', 'christmas-snow', 'charles-keith'])) {
             $upd = $pdo->prepare("INSERT INTO settings (`key`, `value`) VALUES ('theme', ?) ON DUPLICATE KEY UPDATE `value` = ?");
             $upd->execute([$theme, $theme]);
         }

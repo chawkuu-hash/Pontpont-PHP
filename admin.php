@@ -1005,7 +1005,7 @@ require_once __DIR__ . '/config/db.php';
                     <h4 class="font-extrabold text-stone-900 text-sm">ဆိုင်ပုံစံ ဒီဇိုင်း (Store Theme) ရွေးချယ်ပါ</h4>
                     <p class="text-xs text-stone-500">ရွေးချယ်လိုက်သော Theme သည် စတိုးဆိုင် Web Frontend တွင် ချက်ချင်းပြောင်းလဲသွားပါမည်</p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
                     <div onclick="setShopTheme('luxury-gold')" id="theme-luxury-gold" class="theme-card p-5 rounded-3xl border-2 cursor-pointer transition hover:scale-102 bg-white">
                         <div class="h-20 rounded-2xl bg-gradient-to-r from-stone-900 to-amber-900 mb-3 flex items-center justify-center text-amber-300 font-bold text-sm shadow-inner">
                             Luxury Gold
@@ -1036,6 +1036,15 @@ require_once __DIR__ . '/config/db.php';
                         </div>
                         <h5 class="font-bold text-sm text-stone-900">4. Christmas Winter Magic</h5>
                         <p class="text-xs text-stone-500 mt-1">နှင်းကျေးရွာနောက်ခံနှင့် ဆောင်းတွင်း ခရစ္စမတ်စတိုင်</p>
+                    </div>
+
+                    <div onclick="setShopTheme('charles-keith')" id="theme-charles-keith" class="theme-card p-5 rounded-3xl border-2 cursor-pointer transition hover:scale-102 bg-white">
+                        <div class="h-20 rounded-sm bg-gradient-to-r from-neutral-950 via-neutral-800 to-stone-700 mb-3 flex flex-col items-center justify-center text-white border border-neutral-300 shadow-inner">
+                            <span class="font-bold text-[11px] tracking-[0.22em] uppercase">CHARLES &amp; KEITH</span>
+                            <span class="text-[9px] tracking-[0.18em] text-neutral-300 uppercase mt-1">MONOCHROME EDIT</span>
+                        </div>
+                        <h5 class="font-bold text-sm text-stone-900">5. Charles &amp; Keith Editorial</h5>
+                        <p class="text-xs text-stone-500 mt-1">ခေတ်မီ Luxury Monochrome ဖက်ရှင် မဂ္ဂဇင်းစတိုင်</p>
                     </div>
                 </div>
             </section>
@@ -3695,13 +3704,16 @@ require_once __DIR__ . '/config/db.php';
         function renderTheme() {
             const current = shopData.theme || 'luxury-gold';
             document.querySelectorAll('.theme-card').forEach(card => {
-                card.classList.remove('border-amber-500', 'border-pink-500', 'border-emerald-500', 'border-sky-500', 'shadow-md');
+                card.classList.remove('border-amber-500', 'border-pink-500', 'border-emerald-500', 'border-sky-500', 'border-neutral-900', 'shadow-md');
                 card.classList.add('border-stone-200');
             });
             const active = document.getElementById('theme-' + current);
             if (active) {
                 active.classList.remove('border-stone-200');
-                active.classList.add(current === 'christmas-snow' ? 'border-sky-500' : 'border-amber-500', 'shadow-md');
+                const activeBorder = current === 'christmas-snow'
+                    ? 'border-sky-500'
+                    : (current === 'charles-keith' ? 'border-neutral-900' : 'border-amber-500');
+                active.classList.add(activeBorder, 'shadow-md');
             }
         }
 

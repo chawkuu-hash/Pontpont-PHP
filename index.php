@@ -93,6 +93,347 @@ $seo = buildStorefrontSeoContext($pdo, [
             --theme-hero: linear-gradient(135deg, #0f172a, #7f1d1d, #451a03);
             --theme-accent: #38bdf8;
         }
+        .theme-charles-keith {
+            --theme-bg: #FFFFFF;
+            --theme-hero: linear-gradient(135deg, #111111, #262626);
+            --theme-accent: #111111;
+            color: #111111;
+        }
+        /* Charles & Keith Editorial Theme (Monochrome Luxury + Warm Studio Neutrals) */
+        body.theme-charles-keith #topAnnouncementBar {
+            background-color: #0a0a0a !important;
+            color: #f5f5f5 !important;
+            border-bottom-color: #262626 !important;
+            letter-spacing: 0.04em;
+        }
+        body.theme-charles-keith #topAnnouncementBar [data-i18n="top.promoBadge"] {
+            background-color: #ffffff !important;
+            color: #111111 !important;
+            border-radius: 2px !important;
+            letter-spacing: 0.12em;
+        }
+        body.theme-charles-keith #topAnnouncementBar #topPhoneLink svg,
+        body.theme-charles-keith #topAnnouncementBar #topPhoneLink:hover {
+            color: #ffffff !important;
+        }
+        body.theme-charles-keith header {
+            background-color: rgba(255, 255, 255, 0.98) !important;
+            border-bottom: 1px solid #e5e5e5 !important;
+            box-shadow: none !important;
+        }
+        body.theme-charles-keith header input#searchInput,
+        body.theme-charles-keith header input#mobileSearchInput {
+            border-radius: 2px !important;
+            background-color: #f5f5f5 !important;
+            border: 1px solid #e5e5e5 !important;
+            color: #111111 !important;
+        }
+        body.theme-charles-keith header input#searchInput:focus,
+        body.theme-charles-keith header input#mobileSearchInput:focus {
+            background-color: #ffffff !important;
+            border-color: #111111 !important;
+            --tw-ring-color: #111111 !important;
+        }
+        body.theme-charles-keith #langSwitcher {
+            border-radius: 2px !important;
+            background-color: #f5f5f5 !important;
+            border-color: #e5e5e5 !important;
+        }
+        body.theme-charles-keith #langSwitcher button {
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith #langSwitcher button[aria-pressed="true"] {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+        }
+        body.theme-charles-keith header a[href="promotions.php"],
+        body.theme-charles-keith header button[onclick*="toggleCartDrawer"] {
+            border-radius: 2px !important;
+            background: #111111 !important;
+            background-image: none !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        body.theme-charles-keith header a[href="promotions.php"]:hover,
+        body.theme-charles-keith header button[onclick*="toggleCartDrawer"]:hover {
+            background: #262626 !important;
+        }
+        body.theme-charles-keith header #cartCountBadge {
+            background-color: #ffffff !important;
+            color: #111111 !important;
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith header #userBtn,
+        body.theme-charles-keith header a[href="index.php"]:not(#brandHeaderLink) {
+            border-radius: 2px !important;
+            border-color: #d4d4d8 !important;
+            background-color: #ffffff !important;
+            color: #111111 !important;
+        }
+        body.theme-charles-keith #heroBanner {
+            border-radius: 2px !important;
+            box-shadow: none !important;
+            border: 1px solid #262626 !important;
+        }
+        body.theme-charles-keith #heroBanner h1 {
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        body.theme-charles-keith #heroBanner .rounded-full {
+            border-radius: 2px !important;
+            background-color: rgba(255, 255, 255, 0.12) !important;
+            border-color: rgba(255, 255, 255, 0.28) !important;
+            color: #f5f5f4 !important;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        body.theme-charles-keith #heroBanner .rounded-lg,
+        body.theme-charles-keith #heroBanner .rounded-xl {
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith #heroBanner a[href="promotions.php"] {
+            background: #ffffff !important;
+            background-image: none !important;
+            color: #111111 !important;
+            box-shadow: none !important;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+        body.theme-charles-keith #heroBanner a[href="promotions.php"]:hover {
+            background: #e5e5e5 !important;
+        }
+        body.theme-charles-keith #heroBanner .rounded-lg {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            color: #e5e5e5 !important;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        body.theme-charles-keith #heroBanner svg {
+            color: currentColor !important;
+        }
+        body.theme-charles-keith #heroMenuBar {
+            border-radius: 2px !important;
+            background-color: #ffffff !important;
+            border: 1px solid #e5e5e5 !important;
+            box-shadow: none !important;
+        }
+        body.theme-charles-keith #heroMenuBar #menuCategoriesBtn {
+            border-radius: 2px !important;
+            background-color: #111111 !important;
+            color: #ffffff !important;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        body.theme-charles-keith #heroMenuBar .hero-menu-item {
+            border-radius: 2px !important;
+            letter-spacing: 0.04em;
+        }
+        body.theme-charles-keith #heroMenuBar .hero-menu-item:not(.hero-menu-active) {
+            background-color: #fafafa !important;
+            border: 1px solid #e5e5e5 !important;
+            color: #27272a !important;
+        }
+        body.theme-charles-keith #heroMenuBar .hero-menu-item:not(.hero-menu-active):hover {
+            background-color: #f4f4f5 !important;
+            border-color: #111111 !important;
+        }
+        body.theme-charles-keith #heroMenuBar .hero-menu-item.hero-menu-active {
+            background: #111111 !important;
+            background-image: none !important;
+            color: #ffffff !important;
+            border: 1px solid #111111 !important;
+        }
+        body.theme-charles-keith #heroMenuBar .hero-menu-item svg {
+            color: currentColor !important;
+        }
+        body.theme-charles-keith #menuCategoriesDropdown {
+            border-radius: 2px !important;
+            border-color: #d4d4d8 !important;
+        }
+        body.theme-charles-keith #menuCategoriesList button {
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith #menuCategoriesList button.bg-amber-600 {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+        }
+        body.theme-charles-keith .xmas-section-bar,
+        body.theme-charles-keith #bestSellersSection > div:first-child,
+        body.theme-charles-keith #homePromotionsSection > div:first-child {
+            background: transparent !important;
+            background-image: none !important;
+            border: none !important;
+            border-bottom: 1px solid #e5e5e5 !important;
+            border-radius: 0 !important;
+            padding: 0 0 0.75rem 0 !important;
+        }
+        body.theme-charles-keith .xmas-section-bar h2,
+        body.theme-charles-keith #bestSellersSection > div:first-child h2,
+        body.theme-charles-keith #homePromotionsSection > div:first-child h2 {
+            color: #111111 !important;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+        body.theme-charles-keith #bestSellersSection > div:first-child .w-8,
+        body.theme-charles-keith #homePromotionsSection > div:first-child .w-8,
+        body.theme-charles-keith #tiktokSection > div:first-child .w-8 {
+            border-radius: 2px !important;
+            background: #111111 !important;
+            background-image: none !important;
+            color: #ffffff !important;
+        }
+        body.theme-charles-keith .xmas-section-bar svg {
+            color: #111111 !important;
+        }
+        body.theme-charles-keith #homePromotionsSection > div:first-child a[href="promotions.php"] {
+            border-radius: 2px !important;
+            background: #111111 !important;
+            background-image: none !important;
+            color: #ffffff !important;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        body.theme-charles-keith #sortBy {
+            border-radius: 2px !important;
+            border-color: #d4d4d8 !important;
+        }
+        body.theme-charles-keith #categoryTabs button {
+            border-radius: 2px !important;
+            letter-spacing: 0.04em;
+        }
+        body.theme-charles-keith #categoryTabs button.bg-amber-600 {
+            background-color: #111111 !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+        }
+        body.theme-charles-keith #categoryTabs button.bg-white {
+            border-color: #d4d4d8 !important;
+            color: #27272a !important;
+        }
+        body.theme-charles-keith #categoryTabs button.bg-white:hover {
+            border-color: #111111 !important;
+        }
+        body.theme-charles-keith #productsGrid > div,
+        body.theme-charles-keith #bestSellersTrack > div > div,
+        body.theme-charles-keith #homePromotionsGrid > div,
+        body.theme-charles-keith #tiktokVideosGrid > div,
+        body.theme-charles-keith #emptyState {
+            border-radius: 2px !important;
+            border: 1px solid #e5e5e5 !important;
+            box-shadow: none !important;
+            background-color: #ffffff !important;
+            transition: border-color 0.2s ease, box-shadow 0.25s ease;
+        }
+        body.theme-charles-keith #productsGrid > div:hover,
+        body.theme-charles-keith #bestSellersTrack > div > div:hover,
+        body.theme-charles-keith #homePromotionsGrid > div:hover {
+            border-color: #171717 !important;
+            box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.16) !important;
+        }
+        body.theme-charles-keith #productsGrid > div > div:first-child > div:first-child,
+        body.theme-charles-keith #bestSellersTrack > div > div > div:first-child,
+        body.theme-charles-keith #homePromotionsGrid > div > div:first-child {
+            background-color: #f6f5f3 !important;
+            border-radius: 0 !important;
+        }
+        body.theme-charles-keith #productsGrid > div h3,
+        body.theme-charles-keith #bestSellersTrack > div > div h3,
+        body.theme-charles-keith #homePromotionsGrid > div h3 {
+            color: #111111 !important;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+        }
+        body.theme-charles-keith #productsGrid > div .text-amber-900,
+        body.theme-charles-keith #bestSellersTrack > div > div .text-amber-900,
+        body.theme-charles-keith #homePromotionsGrid > div .text-amber-900 {
+            color: #111111 !important;
+            font-weight: 700;
+        }
+        body.theme-charles-keith #productsGrid > div .bg-amber-500,
+        body.theme-charles-keith #bestSellersTrack > div > div .bg-amber-500 {
+            background: #ffffff !important;
+            background-image: none !important;
+            color: #111111 !important;
+            border: 1px solid #d4d4d8 !important;
+            border-radius: 2px !important;
+            box-shadow: none !important;
+            letter-spacing: 0.08em;
+        }
+        body.theme-charles-keith #productsGrid > div .bg-purple-50 {
+            background-color: #f5f5f4 !important;
+            color: #3f3f46 !important;
+            border: 1px solid #e4e4e7;
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith #productsGrid > div button[onclick*="quickAddToCart"] {
+            border-radius: 2px !important;
+            background-color: #111111 !important;
+            color: #ffffff !important;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+            box-shadow: none !important;
+        }
+        body.theme-charles-keith #productsGrid > div button[onclick*="quickAddToCart"]:hover {
+            background-color: #27272a !important;
+        }
+        body.theme-charles-keith #productsGrid > div button[onclick*="quickAddToCart"] svg {
+            color: #ffffff !important;
+        }
+        body.theme-charles-keith #announcementsSliderWrapper {
+            border-radius: 2px !important;
+            background: linear-gradient(135deg, #111111, #262626) !important;
+            border-color: #262626 !important;
+            box-shadow: none !important;
+        }
+        body.theme-charles-keith #announcementsSliderWrapper .rounded-2xl {
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith #announcementsSliderWrapper a[href^="tel:"] {
+            border-radius: 2px !important;
+            background-color: #ffffff !important;
+            color: #111111 !important;
+        }
+        body.theme-charles-keith #shopFooter {
+            background-color: #0a0a0a !important;
+            border-top-color: #262626 !important;
+        }
+        body.theme-charles-keith #shopFooter .text-amber-400,
+        body.theme-charles-keith #shopFooter .text-amber-300 {
+            color: #e5e5e5 !important;
+        }
+        body.theme-charles-keith #chatbotToggleBtn {
+            border-radius: 2px !important;
+            background: #111111 !important;
+            background-image: none !important;
+            border-color: #3f3f46 !important;
+        }
+        body.theme-charles-keith #chatbotWindow,
+        body.theme-charles-keith #productModal > div,
+        body.theme-charles-keith #authModal > div {
+            border-radius: 2px !important;
+        }
+        body.theme-charles-keith #chatHeaderDragHandle {
+            background: #111111 !important;
+            background-image: none !important;
+        }
+        body.theme-charles-keith #modalAddToCartBtn,
+        body.theme-charles-keith #cartNextBtn,
+        body.theme-charles-keith #cartDrawer button[onclick*="toggleCartDrawer(false); location.reload"],
+        body.theme-charles-keith #authModal button[type="submit"],
+        body.theme-charles-keith #chatbotWindow button[type="submit"] {
+            border-radius: 2px !important;
+            background-color: #111111 !important;
+            box-shadow: none !important;
+        }
+        body.theme-charles-keith #modalAddToCartBtn:hover,
+        body.theme-charles-keith #cartNextBtn:hover,
+        body.theme-charles-keith #authModal button[type="submit"]:hover {
+            background-color: #27272a !important;
+        }
         .christmas-global-bg {
             background-image: url('assets/images/christmas_village_bg.webp');
             background-position: center center;
@@ -337,7 +678,7 @@ $seo = buildStorefrontSeoContext($pdo, [
     <div id="christmasSnowLayer" class="hidden fixed inset-0 pointer-events-none overflow-hidden" style="z-index: 35;" aria-hidden="true"></div>
 
     <!-- Top Announcement Bar -->
-    <div class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
+    <div id="topAnnouncementBar" class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
                 <span data-i18n="top.promoBadge" class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
@@ -1519,7 +1860,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <!-- Theme Pane -->
                 <div id="adminPanetheme" class="admin-pane space-y-4 hidden">
                     <h4 class="font-extrabold text-stone-900 text-sm">ဆိုင်ပုံစံ ဒီဇိုင်း (Store Theme) ရွေးချယ်ပါ</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         <div id="inline-theme-luxury-gold" onclick="setShopTheme('luxury-gold')" class="inline-theme-card p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-amber-500 bg-amber-50/50">
                             <div class="h-16 rounded-xl bg-gradient-to-r from-stone-900 to-amber-900 mb-3 flex items-center justify-center text-amber-300 font-bold text-xs">
                                 Luxury Gold
@@ -1547,6 +1888,14 @@ $seo = buildStorefrontSeoContext($pdo, [
                             </div>
                             <h5 class="font-bold text-sm text-stone-900">4. Christmas Winter Magic</h5>
                             <p class="text-xs text-stone-500 mt-1">နှင်းကျေးရွာနောက်ခံနှင့် ဆောင်းတွင်း ခရစ္စမတ်စတိုင်</p>
+                        </div>
+                        <div id="inline-theme-charles-keith" onclick="setShopTheme('charles-keith')" class="inline-theme-card p-4 rounded-2xl border-2 cursor-pointer transition hover:scale-102 border-stone-200 hover:border-neutral-900">
+                            <div class="h-16 rounded-sm bg-gradient-to-r from-neutral-950 via-neutral-800 to-stone-700 mb-3 flex flex-col items-center justify-center text-white border border-neutral-300">
+                                <span class="font-bold text-[10px] tracking-[0.2em] uppercase">CHARLES &amp; KEITH</span>
+                                <span class="text-[8px] tracking-[0.15em] text-neutral-300 uppercase mt-0.5">MONOCHROME EDIT</span>
+                            </div>
+                            <h5 class="font-bold text-sm text-stone-900">5. Charles &amp; Keith Editorial</h5>
+                            <p class="text-xs text-stone-500 mt-1">ခေတ်မီ Luxury Monochrome ဖက်ရှင် မဂ္ဂဇင်းစတိုင်</p>
                         </div>
                     </div>
                 </div>
@@ -2167,6 +2516,9 @@ $seo = buildStorefrontSeoContext($pdo, [
                     hero.className = `${baseHero} ${defaultPad} bg-gradient-to-r from-rose-950 via-rose-900 to-pink-900`;
                 } else if (activeTheme === 'minimal-noir') {
                     hero.className = `${baseHero} ${defaultPad} bg-gradient-to-r from-stone-950 via-neutral-900 to-emerald-950`;
+                } else if (activeTheme === 'charles-keith') {
+                    const ckPad = IS_PROMO_PAGE ? 'px-6 py-8 sm:px-10 sm:py-11' : 'px-5 py-6 sm:px-8 sm:py-7';
+                    hero.className = `rounded-sm text-white relative overflow-hidden ${ckPad} bg-gradient-to-r from-neutral-950 via-neutral-900 to-stone-800 border border-neutral-800`;
                 } else if (isChristmas) {
                     const xmasPad = IS_PROMO_PAGE
                         ? 'px-7 py-8 sm:px-10 sm:py-11'
@@ -2178,7 +2530,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             }
 
             document.querySelectorAll('.inline-theme-card').forEach(card => {
-                card.classList.remove('border-amber-500', 'bg-amber-50/50', 'border-sky-500', 'bg-sky-50/50');
+                card.classList.remove('border-amber-500', 'bg-amber-50/50', 'border-sky-500', 'bg-sky-50/50', 'border-neutral-900', 'bg-neutral-100');
                 card.classList.add('border-stone-200');
             });
             const activeCard = document.getElementById('inline-theme-' + activeTheme);
@@ -2186,6 +2538,8 @@ $seo = buildStorefrontSeoContext($pdo, [
                 activeCard.classList.remove('border-stone-200');
                 if (isChristmas) {
                     activeCard.classList.add('border-sky-500', 'bg-sky-50/50');
+                } else if (activeTheme === 'charles-keith') {
+                    activeCard.classList.add('border-neutral-900', 'bg-neutral-100');
                 } else {
                     activeCard.classList.add('border-amber-500', 'bg-amber-50/50');
                 }
