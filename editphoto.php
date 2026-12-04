@@ -2,7 +2,7 @@
 /**
  * Pont Pont Handbag Shop - Bag Photo Extractor Studio (editphoto.php)
  * Supports BOTH:
- *   Method 1: PHP Backend + Cloud Prompt-Based Segmentation API (fal.ai EVF-SAM / Replicate Grounded-SAM / remove.bg)
+ *   Method 1: PHP Backend + Cloud Prompt-Based Segmentation API (Google Gemini 2.5 Flash / fal.ai EVF-SAM / Replicate Grounded-SAM / remove.bg)
  *   Method 2: Browser-Side Free AI (Transformers.js Object Detection for Handbags + RMBG-1.4 Segmentation + Interactive Refinement)
  */
 
@@ -42,15 +42,23 @@ function editphotoGetAdminUser($pdo) {
 
 function editphotoLoadSettings($pdo) {
     $out = [
-        'editphoto_provider' => 'fal_evf_sam',
+        'editphoto_provider' => 'gemini_seg',
         'editphoto_prompt' => 'handbag, purse, bag',
         'editphoto_replicate_version' => 'ee871c19efb1941f55f66a3d7d960428c8a5afcb77449547fe8e5a3ab9ebc21c',
         'editphoto_api_key' => '',
+        'chatbot_gemini_api_key' => '',
     ];
     try {
         $stmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('editphoto_provider', 'editphoto_prompt', 'editphoto_replicate_version', 'editphoto_api_key')");
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $out[$row['key']] = (string)$row['value'];
+        }
+    } catch (\Throwable $e) {}
+    try {
+        $cStmt = $pdo->query("SELECT provider, apiKey FROM chatbot_config WHERE id = 1 LIMIT 1");
+        $cRow = $cStmt->fetch(PDO::FETCH_ASSOC);
+        if ($cRow && ($cRow['provider'] ?? '') === 'gemini' && !empty($cRow['apiKey'])) {
+            $out['chatbot_gemini_api_key'] = trim((string)$cRow['apiKey']);
         }
     } catch (\Throwable $e) {}
     return $out;
@@ -187,9 +195,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['api'])) {
         if ($adminUser['role'] !== 'admin') {
             editphotoJsonResponse(['ok' => false, 'error' => 'Main Admin permission required to save API keys.'], 403);
         }
-        $provider = trim((string)($body['provider'] ?? 'fal_evf_sam'));
-        if (!in_array($provider, ['fal_evf_sam', 'replicate_grounded_sam', 'removebg_product'], true)) {
-            $provider = 'fal_evf_sam';
+        $provider = trim((string)($body['provider'] ?? 'gemini_seg'));
+        if (!in_array($provider, ['gemini_seg', 'fal_evf_sam', 'replicate_grounded_sam', 'removebg_product'], true)) {
+            $provider = 'gemini_seg';
         }
         $prompt = trim((string)($body['prompt'] ?? 'handbag, purse, bag'));
         $repVer = trim((string)($body['replicateVersion'] ?? 'ee871c19efb1941f55f66a3d7d960428c8a5afcb77449547fe8e5a3ab9ebc21c'));
@@ -206,30 +214,135 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['api'])) {
 
         editphotoJsonResponse([
             'ok' => true,
-            'hasApiKey' => ($apiKey !== '' || !empty($savedSettings['editphoto_api_key'])),
+            'hasApiKey' => ($apiKey !== '' || !empty($savedSettings['editphoto_api_key']) || ($provider === 'gemini_seg' && !empty($savedSettings['chatbot_gemini_api_key']))),
             'provider' => $provider,
         ]);
     }
 
     if ($action === 'CLOUD_SEGMENT') {
         $provider = trim((string)($body['provider'] ?? $savedSettings['editphoto_provider']));
-        if (!in_array($provider, ['fal_evf_sam', 'replicate_grounded_sam', 'removebg_product'], true)) {
-            $provider = 'fal_evf_sam';
+        if (!in_array($provider, ['gemini_seg', 'fal_evf_sam', 'replicate_grounded_sam', 'removebg_product'], true)) {
+            $provider = 'gemini_seg';
         }
         $prompt = trim((string)($body['prompt'] ?? $savedSettings['editphoto_prompt'])) ?: 'handbag, purse, bag';
         $repVersion = trim((string)($body['replicateVersion'] ?? $savedSettings['editphoto_replicate_version'])) ?: 'ee871c19efb1941f55f66a3d7d960428c8a5afcb77449547fe8e5a3ab9ebc21c';
         $inlineKey = trim((string)($body['apiKey'] ?? ''));
-        $apiKey = $inlineKey !== '' ? $inlineKey : trim((string)$savedSettings['editphoto_api_key']);
+        $savedKey = trim((string)$savedSettings['editphoto_api_key']);
+        $botGeminiKey = trim((string)($savedSettings['chatbot_gemini_api_key'] ?? ''));
+        if ($inlineKey !== '') {
+            $apiKey = $inlineKey;
+        } elseif ($provider === 'gemini_seg') {
+            $apiKey = ($savedSettings['editphoto_provider'] === 'gemini_seg' && $savedKey !== '') ? $savedKey : $botGeminiKey;
+        } else {
+            $apiKey = $savedKey;
+        }
         $imageData = trim((string)($body['imageData'] ?? ''));
 
         if ($apiKey === '') {
-            editphotoJsonResponse(['ok' => false, 'error' => 'API Key ထည့်သွင်းပေးပါ (သို့မဟုတ် Save Config လုပ်ထားပါ)။'], 400);
+            editphotoJsonResponse(['ok' => false, 'error' => 'API Key ထည့်သွင်းပေးပါ (သို့မဟုတ် Save Key လုပ်ထားပါ)။'], 400);
         }
         if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+\/=]+)$/s', $imageData, $imgMatch)) {
             editphotoJsonResponse(['ok' => false, 'error' => 'Invalid image data format.'], 400);
         }
         if (strlen($imageData) > 10 * 1024 * 1024) {
             editphotoJsonResponse(['ok' => false, 'error' => 'Image payload is too large (max ~7MB).'], 400);
+        }
+
+        // Provider 0: Google Gemini 2.5 Flash (Conversational Image Segmentation Mask -> Transparent PNG)
+        if ($provider === 'gemini_seg') {
+            $mime = 'image/' . ($imgMatch[1] === 'jpg' ? 'jpeg' : strtolower($imgMatch[1]));
+            $segPrompt = "Give the segmentation masks for ONLY the {$prompt} (exclude human hands, arms, person, clothing, and background). Output a JSON list of segmentation masks where each entry has \"box_2d\" ([ymin, xmin, ymax, xmax] normalized 0-1000), \"mask\" (base64 PNG of the object inside box_2d), and \"label\".";
+            $payload = [
+                'contents' => [
+                    [
+                        'role' => 'user',
+                        'parts' => [
+                            [
+                                'inline_data' => [
+                                    'mime_type' => $mime,
+                                    'data' => $imgMatch[2],
+                                ],
+                            ],
+                            ['text' => $segPrompt],
+                        ],
+                    ],
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.1,
+                    'responseMimeType' => 'application/json',
+                    'thinkingConfig' => ['thinkingBudget' => 0],
+                ],
+            ];
+
+            $geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . urlencode($apiKey);
+            $res = makeHttpRequest($geminiUrl, 'POST', [
+                'Content-Type' => 'application/json',
+                'x-goog-api-key' => $apiKey,
+            ], json_encode($payload), 55);
+
+            $gData = json_decode((string)$res['body'], true);
+            if ($res['status'] < 200 || $res['status'] >= 300 || !is_array($gData)) {
+                $errMsg = is_array($gData) ? ($gData['error']['message'] ?? '') : '';
+                editphotoJsonResponse([
+                    'ok' => false,
+                    'error' => 'Gemini API Error (HTTP ' . $res['status'] . '): ' . ($errMsg ?: substr((string)$res['body'], 0, 220)),
+                ], 502);
+            }
+
+            $parts = $gData['candidates'][0]['content']['parts'] ?? [];
+            $textOut = '';
+            foreach ($parts as $p) {
+                if (empty($p['thought']) && isset($p['text'])) {
+                    $textOut .= $p['text'];
+                }
+            }
+            $cleanJson = trim($textOut);
+            if (preg_match('/```(?:json)?\s*([\s\S]*?)```/i', $cleanJson, $jm)) {
+                $cleanJson = trim($jm[1]);
+            } elseif (preg_match('/(\[[\s\S]*\])/', $cleanJson, $jm)) {
+                $cleanJson = $jm[1];
+            }
+            $items = json_decode($cleanJson, true);
+            if (!is_array($items) || empty($items)) {
+                editphotoJsonResponse([
+                    'ok' => false,
+                    'error' => 'Gemini မှ Segmentation mask မတွေ့ပါ ("' . $prompt . '" ကို ထပ်မံတိကျအောင် ရိုက်စမ်းပါ)။',
+                ], 502);
+            }
+
+            $geminiItems = [];
+            foreach ($items as $it) {
+                if (!is_array($it) || empty($it['box_2d']) || !is_array($it['box_2d']) || count($it['box_2d']) !== 4 || empty($it['mask'])) {
+                    continue;
+                }
+                $mStr = trim((string)$it['mask']);
+                if (strpos($mStr, 'base64,') !== false) {
+                    $mParts = explode('base64,', $mStr, 2);
+                    $mB64 = $mParts[1];
+                } else {
+                    $mB64 = $mStr;
+                }
+                $mDataUrl = 'data:image/png;base64,' . $mB64;
+                $geminiItems[] = [
+                    'box_2d' => array_map('floatval', $it['box_2d']),
+                    'maskDataUrl' => $mDataUrl,
+                    'label' => (string)($it['label'] ?? $prompt),
+                ];
+            }
+            if (empty($geminiItems)) {
+                editphotoJsonResponse([
+                    'ok' => false,
+                    'error' => 'Gemini response ထဲတွင် မှန်ကန်သော Mask data မပါဝင်ပါ။',
+                ], 502);
+            }
+
+            editphotoJsonResponse([
+                'ok' => true,
+                'provider' => 'gemini_seg',
+                'mode' => 'gemini_mask',
+                'geminiItems' => $geminiItems,
+                'gdUsed' => false,
+            ]);
         }
 
         // Provider 1: fal.ai EVF-SAM (Prompt-based single object segmentation)
@@ -386,6 +499,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['api'])) {
 }
 
 $hasSavedApiKey = !empty($savedSettings['editphoto_api_key']);
+$hasChatbotGeminiKey = !empty($savedSettings['chatbot_gemini_api_key']);
 $gdSupported = function_exists('imagecreatefromstring') && function_exists('imagealphablending');
 ?>
 <!DOCTYPE html>
@@ -613,14 +727,15 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                                 PHP Backend + Cloud Segmentation API
                             </p>
                             <p class="text-[11px] leading-relaxed text-blue-900">
-                                PHP Server (<code>editphoto.php</code>) မှတစ်ဆင့် Prompt-based AI (<strong>fal.ai EVF-SAM</strong> သို့ <strong>Replicate Grounded-SAM</strong>) ဆီ ပို့ပြီး လူ/လက်ကို ဖယ်၍ <strong>အိတ်တစ်ခုတည်း</strong> ကို ဖြတ်ထုတ်ပေးပါသည်။
+                                PHP Server (<code>editphoto.php</code>) မှတစ်ဆင့် <strong>Google Gemini 2.5 Flash</strong> (သို့) <strong>fal.ai / Replicate / remove.bg</strong> ဆီ ပို့ပြီး လူ/လက်ကို ဖယ်၍ <strong>အိတ်တစ်ခုတည်း Transparent PNG</strong> ထုတ်ပေးပါသည်။
                             </p>
                         </div>
 
                         <div>
                             <label class="block font-bold text-stone-700 mb-1">Cloud Provider ရွေးချယ်ရန်</label>
                             <select id="cloudProvider" onchange="handleCloudProviderChange()" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-semibold">
-                                <option value="fal_evf_sam" <?php echo $savedSettings['editphoto_provider'] === 'fal_evf_sam' ? 'selected' : ''; ?>>fal.ai EVF-SAM (Prompt-based • အကြံပြု)</option>
+                                <option value="gemini_seg" <?php echo $savedSettings['editphoto_provider'] === 'gemini_seg' ? 'selected' : ''; ?>>Google Gemini 2.5 Flash (Segmentation Mask • Free Tier ရှိ)</option>
+                                <option value="fal_evf_sam" <?php echo $savedSettings['editphoto_provider'] === 'fal_evf_sam' ? 'selected' : ''; ?>>fal.ai EVF-SAM (Prompt-based)</option>
                                 <option value="replicate_grounded_sam" <?php echo $savedSettings['editphoto_provider'] === 'replicate_grounded_sam' ? 'selected' : ''; ?>>Replicate Grounded-SAM (Prompt-based)</option>
                                 <option value="removebg_product" <?php echo $savedSettings['editphoto_provider'] === 'removebg_product' ? 'selected' : ''; ?>>remove.bg (type=product)</option>
                             </select>
@@ -641,9 +756,10 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                             <label class="block font-bold text-stone-700 mb-1">
                                 API Key
                                 <span id="savedKeyBadge" class="<?php echo $hasSavedApiKey ? '' : 'hidden'; ?> ml-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">Database တွင် သိမ်းထားပြီး ✓</span>
+                                <span id="chatbotGeminiKeyBadge" class="<?php echo ($hasChatbotGeminiKey && $savedSettings['editphoto_provider'] === 'gemini_seg') ? '' : 'hidden'; ?> ml-1 text-[10px] font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded">Chatbot Gemini Key အသုံးပြုမည် ✓</span>
                             </label>
                             <div class="flex gap-2">
-                                <input type="password" id="cloudApiKey" placeholder="<?php echo $hasSavedApiKey ? '●●●●●●●● (အသစ်ပြောင်းလိုမှသာ ရိုက်ပါ)' : 'fal_... သို့ r8_...'; ?>" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 font-mono text-xs">
+                                <input type="password" id="cloudApiKey" placeholder="<?php echo ($hasSavedApiKey || $hasChatbotGeminiKey) ? '●●●●●●●● (အသစ်ပြောင်းလိုမှသာ ရိုက်ပါ)' : 'AIzaSy... / fal_... / r8_...'; ?>" class="flex-1 px-3 py-2 rounded-xl border border-stone-300 font-mono text-xs">
                                 <?php if ($adminUser['role'] === 'admin'): ?>
                                 <button type="button" onclick="saveCloudConfig()" class="px-3 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold shrink-0 cursor-pointer">
                                     Save Key
@@ -824,10 +940,13 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
             }
         }
 
+        const HAS_CHATBOT_GEMINI_KEY = <?php echo $hasChatbotGeminiKey ? 'true' : 'false'; ?>;
         function handleCloudProviderChange() {
             const prov = document.getElementById('cloudProvider').value;
             document.getElementById('cloudPromptRow').classList.toggle('hidden', prov === 'removebg_product');
             document.getElementById('replicateVersionRow').classList.toggle('hidden', prov !== 'replicate_grounded_sam');
+            const botBadge = document.getElementById('chatbotGeminiKeyBadge');
+            if (botBadge) botBadge.classList.toggle('hidden', !(HAS_CHATBOT_GEMINI_KEY && prov === 'gemini_seg'));
         }
 
         function setStatus(msg, type = 'info', pct = null) {
@@ -1394,18 +1513,22 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
 
             try {
                 // If user drew/selected a crop box, crop before sending to cloud API for extra precision!
+                // Cap max dimension at 1400px so cloud upload & server processing stay fast while staying crisp for 1200px output.
                 const baseCanvas = document.createElement('canvas');
+                let sx = 0, sy = 0, sw = sourceImg.naturalWidth, sh = sourceImg.naturalHeight;
                 if (activeCropBox) {
                     const padPct = (Number(document.getElementById('boxPaddingRange')?.value || 0)) / 100;
                     const box = getPaddedCropBox(activeCropBox, padPct);
-                    baseCanvas.width = Math.max(1, box.xmax - box.xmin);
-                    baseCanvas.height = Math.max(1, box.ymax - box.ymin);
-                    baseCanvas.getContext('2d').drawImage(sourceImg, box.xmin, box.ymin, baseCanvas.width, baseCanvas.height, 0, 0, baseCanvas.width, baseCanvas.height);
-                } else {
-                    baseCanvas.width = sourceImg.naturalWidth;
-                    baseCanvas.height = sourceImg.naturalHeight;
-                    baseCanvas.getContext('2d').drawImage(sourceImg, 0, 0);
+                    sx = box.xmin;
+                    sy = box.ymin;
+                    sw = Math.max(1, box.xmax - box.xmin);
+                    sh = Math.max(1, box.ymax - box.ymin);
                 }
+                const cloudMaxSide = 1400;
+                const scaleFactor = Math.min(1, cloudMaxSide / Math.max(sw, sh));
+                baseCanvas.width = Math.max(1, Math.round(sw * scaleFactor));
+                baseCanvas.height = Math.max(1, Math.round(sh * scaleFactor));
+                baseCanvas.getContext('2d').drawImage(sourceImg, sx, sy, sw, sh, 0, 0, baseCanvas.width, baseCanvas.height);
 
                 const sendDataUrl = baseCanvas.toDataURL('image/jpeg', 0.92);
                 const res = await fetch('editphoto.php?api=1', {
@@ -1440,6 +1563,31 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                         setStatus(`✓ နည်းလမ်း (၁) (${data.provider}) ဖြင့် အိတ်ပုံ ဖြတ်ထုတ်ပြီးပါပြီ!`, 'success', 100);
                     };
                     mImg.src = data.maskDataUrl;
+                } else if (Array.isArray(data.geminiItems) && data.geminiItems.length > 0) {
+                    const fullMaskCanvas = document.createElement('canvas');
+                    fullMaskCanvas.width = baseCanvas.width;
+                    fullMaskCanvas.height = baseCanvas.height;
+                    const fmCtx = fullMaskCanvas.getContext('2d');
+                    fmCtx.fillStyle = '#000000';
+                    fmCtx.fillRect(0, 0, fullMaskCanvas.width, fullMaskCanvas.height);
+                    fmCtx.globalCompositeOperation = 'lighten';
+
+                    await Promise.all(data.geminiItems.map(item => new Promise((resolve) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            const [ymin, xmin, ymax, xmax] = item.box_2d;
+                            const px1 = Math.max(0, Math.floor((xmin / 1000) * fullMaskCanvas.width));
+                            const py1 = Math.max(0, Math.floor((ymin / 1000) * fullMaskCanvas.height));
+                            const px2 = Math.min(fullMaskCanvas.width, Math.ceil((xmax / 1000) * fullMaskCanvas.width));
+                            const py2 = Math.min(fullMaskCanvas.height, Math.ceil((ymax / 1000) * fullMaskCanvas.height));
+                            fmCtx.drawImage(img, px1, py1, Math.max(1, px2 - px1), Math.max(1, py2 - py1));
+                            resolve();
+                        };
+                        img.onerror = () => resolve();
+                        img.src = item.maskDataUrl;
+                    })));
+                    applyMaskAndBaseToWorkCanvas(baseCanvas, fullMaskCanvas);
+                    setStatus(`✓ နည်းလမ်း (၁) (${data.provider}) ဖြင့် အိတ်ပုံ ဖြတ်ထုတ်ပြီးပါပြီ!`, 'success', 100);
                 }
             } catch (err) {
                 setStatus('Cloud API ချိတ်ဆက်မှု အမှား: ' + err.message, 'error');
