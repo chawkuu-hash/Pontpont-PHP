@@ -87,6 +87,10 @@ function editphotoCallGeminiWithFallback($apiKey, $payload, $modelsToTry, $disco
 
     $lastHttpStatus = 502;
     $lastErrMsg = '';
+    $priorityStatus = 0;
+    $priorityErr = '';
+    $attemptSummary = [];
+
     foreach ($modelsToTry as $tryModel) {
         $tryRes = $callModel($tryModel);
         $tryJson = json_decode((string)$tryRes['body'], true);
@@ -95,16 +99,25 @@ function editphotoCallGeminiWithFallback($apiKey, $payload, $modelsToTry, $disco
         }
         $lastHttpStatus = (int)$tryRes['status'];
         $lastErrMsg = is_array($tryJson) ? ($tryJson['error']['message'] ?? '') : substr((string)$tryRes['body'], 0, 220);
-        // Stop early on auth/billing errors rather than trying other models unnecessarily
+        $attemptSummary[] = $tryModel . ' (HTTP ' . $lastHttpStatus . ')';
+        // Preserve the first non-404 error (e.g., 429 quota/billing or 400/403) so later 404s don't hide it
+        if ($lastHttpStatus !== 404 && $priorityStatus === 0) {
+            $priorityStatus = $lastHttpStatus;
+            $priorityErr = $tryModel . ': ' . $lastErrMsg;
+        }
+        // Stop early on auth/invalid-key errors
         if (in_array($lastHttpStatus, [400, 401, 403], true)
             && stripos($lastErrMsg, 'schema') === false
             && stripos($lastErrMsg, 'thinking') === false
-            && stripos($lastErrMsg, 'responseModalities') === false) {
+            && stripos($lastErrMsg, 'responseModalities') === false
+            && stripos($lastErrMsg, 'not supported') === false) {
             break;
         }
     }
 
-    if ($lastHttpStatus === 404 && $discoveryKeyword !== '') {
+    $keywords = is_array($discoveryKeyword) ? $discoveryKeyword : ($discoveryKeyword !== '' ? [$discoveryKeyword] : []);
+    $discoveredNames = [];
+    if (!empty($keywords) && $priorityStatus === 0) {
         $listUrl = 'https://generativelanguage.googleapis.com/v1beta/models?key=' . urlencode($apiKey);
         $listRes = makeHttpRequest($listUrl, 'GET', ['x-goog-api-key' => $apiKey], null, 15);
         $listJson = json_decode((string)$listRes['body'], true);
@@ -112,23 +125,48 @@ function editphotoCallGeminiWithFallback($apiKey, $payload, $modelsToTry, $disco
             foreach ($listJson['models'] as $mInfo) {
                 $mName = str_replace('models/', '', (string)($mInfo['name'] ?? ''));
                 $methods = $mInfo['supportedGenerationMethods'] ?? [];
-                if ($mName && in_array('generateContent', $methods, true)
-                    && stripos($mName, $discoveryKeyword) !== false
-                    && !in_array($mName, $modelsToTry, true)) {
-                    $tryRes = $callModel($mName);
-                    $tryJson = json_decode((string)$tryRes['body'], true);
-                    if ($tryRes['status'] >= 200 && $tryRes['status'] < 300 && is_array($tryJson)) {
-                        return ['ok' => true, 'data' => $tryJson, 'model' => $mName];
+                if (!$mName || !in_array('generateContent', $methods, true)) {
+                    continue;
+                }
+                $matched = false;
+                foreach ($keywords as $kw) {
+                    if ($kw !== '' && stripos($mName, $kw) !== false) {
+                        $matched = true;
+                        break;
+                    }
+                }
+                if ($matched) {
+                    $discoveredNames[] = $mName;
+                    if (!in_array($mName, $modelsToTry, true)) {
+                        $tryRes = $callModel($mName);
+                        $tryJson = json_decode((string)$tryRes['body'], true);
+                        if ($tryRes['status'] >= 200 && $tryRes['status'] < 300 && is_array($tryJson)) {
+                            return ['ok' => true, 'data' => $tryJson, 'model' => $mName];
+                        }
+                        $dStatus = (int)$tryRes['status'];
+                        $dMsg = is_array($tryJson) ? ($tryJson['error']['message'] ?? '') : substr((string)$tryRes['body'], 0, 180);
+                        if ($dStatus !== 404 && $priorityStatus === 0) {
+                            $priorityStatus = $dStatus;
+                            $priorityErr = $mName . ': ' . $dMsg;
+                        }
                     }
                 }
             }
         }
     }
 
+    $finalStatus = $priorityStatus ?: ($lastHttpStatus ?: 502);
+    $finalErr = $priorityErr ?: ($lastErrMsg ?: 'No compatible Gemini model responded.');
+    if (!$priorityErr && !empty($discoveredNames)) {
+        $finalErr .= ' [Available matching models: ' . implode(', ', array_slice($discoveredNames, 0, 8)) . ']';
+    } elseif (!$priorityErr && !empty($keywords)) {
+        $finalErr .= ' [No active image-generation model found in ListModels for this API key — check Paid Billing or use "Google Gemini (Detect Bag + Transparent Cutout)". Tried: ' . implode(', ', $attemptSummary) . ']';
+    }
+
     return [
         'ok' => false,
-        'status' => $lastHttpStatus ?: 502,
-        'error' => $lastErrMsg ?: 'No compatible Gemini model responded.',
+        'status' => $finalStatus,
+        'error' => $finalErr,
     ];
 }
 
@@ -436,18 +474,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['api'])) {
                 ],
                 'generationConfig' => [
                     'responseModalities' => ['TEXT', 'IMAGE'],
-                    'imageConfig' => [
-                        'aspectRatio' => '1:1',
-                    ],
                 ],
             ];
 
             $gRes = editphotoCallGeminiWithFallback($apiKey, $payload, [
-                'gemini-2.5-flash-image',
+                'gemini-3.1-flash-image',
+                'gemini-3.1-flash-lite-image',
                 'gemini-3.1-flash-image-preview',
+                'gemini-2.5-flash-image',
+                'gemini-3-pro-image',
                 'gemini-3-pro-image-preview',
-                'gemini-2.0-flash-exp-image-generation',
-            ], 'image', 60);
+                'gemini-nano-banana-2.1',
+            ], ['image', 'banana'], 60);
 
             if (!$gRes['ok']) {
                 editphotoJsonResponse([
