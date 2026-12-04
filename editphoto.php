@@ -679,13 +679,11 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
 
                     <div class="grid grid-cols-2 gap-3 text-xs">
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1">နောက်ခံအရောင်</label>
-                            <select id="outputBgMode" onchange="renderFinalStudioOutput()" class="w-full px-2.5 py-2 rounded-xl border border-stone-300 bg-white font-semibold">
-                                <option value="transparent">Transparent (PNG)</option>
-                                <option value="#F6F5F3">Studio Neutral (#F6F5F3)</option>
-                                <option value="#FFFFFF">Pure White (#FFFFFF)</option>
-                                <option value="#FAF7F2">Luxury Cream (#FAF7F2)</option>
-                            </select>
+                            <label class="block font-bold text-stone-700 mb-1">နောက်ခံ (Background)</label>
+                            <div class="w-full px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold flex items-center gap-1.5">
+                                <span class="w-3.5 h-3.5 rounded checkerboard-bg border border-stone-300 inline-block shrink-0"></span>
+                                <span>Transparent (PNG)</span>
+                            </div>
                         </div>
                         <div>
                             <label class="block font-bold text-stone-700 mb-1">Frame အချိုး</label>
@@ -1163,11 +1161,6 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                 resultCanvas.height = work.height;
                 const rctx = resultCanvas.getContext('2d');
                 rctx.clearRect(0, 0, resultCanvas.width, resultCanvas.height);
-                const bgMode = document.getElementById('outputBgMode').value;
-                if (bgMode !== 'transparent') {
-                    rctx.fillStyle = bgMode;
-                    rctx.fillRect(0, 0, resultCanvas.width, resultCanvas.height);
-                }
                 rctx.drawImage(work, 0, 0);
             } else {
                 const exportCanvas = buildFramedExportCanvas();
@@ -1186,7 +1179,6 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
             const work = document.getElementById('workCutoutCanvas');
             const bounds = findNonTransparentBounds(work);
             const aspect = document.getElementById('outputAspectMode').value;
-            const bgMode = document.getElementById('outputBgMode').value;
             const marginPct = Number(document.getElementById('studioMarginRange').value || 8) / 100;
 
             let outW, outH;
@@ -1208,11 +1200,6 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
             exp.height = outH;
             const ctx = exp.getContext('2d');
             ctx.clearRect(0, 0, outW, outH);
-
-            if (bgMode !== 'transparent') {
-                ctx.fillStyle = bgMode;
-                ctx.fillRect(0, 0, outW, outH);
-            }
 
             const availW = outW * (1 - marginPct * 2);
             const availH = outH * (1 - marginPct * 2);
