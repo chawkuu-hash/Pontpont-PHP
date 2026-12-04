@@ -66,7 +66,7 @@ $seo = buildStorefrontSeoContext($pdo, [
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <!-- Bilingual i18n (Myanmar / English) -->
-    <script src="assets/js/i18n.js?v=1"></script>
+    <script src="assets/js/i18n.js?v=2"></script>
 
     <style>
         body {
@@ -214,50 +214,45 @@ $seo = buildStorefrontSeoContext($pdo, [
             color: currentColor !important;
         }
         body.theme-charles-keith #heroMenuBar {
-            border-radius: 2px !important;
-            background-color: #ffffff !important;
-            border: 1px solid #e5e5e5 !important;
+            border-radius: 0 !important;
+            background-color: transparent !important;
+            border: none !important;
+            border-bottom: 1px solid #e5e5e5 !important;
             box-shadow: none !important;
+            padding: 0 !important;
         }
-        body.theme-charles-keith #heroMenuBar #menuCategoriesBtn {
-            border-radius: 2px !important;
-            background-color: #111111 !important;
-            color: #ffffff !important;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-        }
-        body.theme-charles-keith #heroMenuBar .hero-menu-item {
-            border-radius: 2px !important;
-            letter-spacing: 0.04em;
-        }
-        body.theme-charles-keith #heroMenuBar .hero-menu-item:not(.hero-menu-active) {
-            background-color: #fafafa !important;
-            border: 1px solid #e5e5e5 !important;
-            color: #27272a !important;
-        }
-        body.theme-charles-keith #heroMenuBar .hero-menu-item:not(.hero-menu-active):hover {
-            background-color: #f4f4f5 !important;
-            border-color: #111111 !important;
-        }
-        body.theme-charles-keith #heroMenuBar .hero-menu-item.hero-menu-active {
-            background: #111111 !important;
-            background-image: none !important;
-            color: #ffffff !important;
-            border: 1px solid #111111 !important;
-        }
-        body.theme-charles-keith #heroMenuBar .hero-menu-item svg {
-            color: currentColor !important;
-        }
+        body.theme-charles-keith #defaultHeroMenuInner,
         body.theme-charles-keith #menuCategoriesDropdown {
-            border-radius: 2px !important;
-            border-color: #d4d4d8 !important;
+            display: none !important;
         }
-        body.theme-charles-keith #menuCategoriesList button {
-            border-radius: 2px !important;
+        body.theme-charles-keith #ckHeroMenuInner {
+            display: flex !important;
         }
-        body.theme-charles-keith #menuCategoriesList button.bg-amber-600 {
-            background-color: #111111 !important;
-            color: #ffffff !important;
+        @media (min-width: 1024px) {
+            body.theme-charles-keith #ckHeaderNav {
+                display: block !important;
+            }
+        }
+        body.theme-charles-keith #ckHeroMenuInner .ck-cat-tab {
+            position: relative;
+            padding: 0.7rem 0.25rem;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.11em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+            color: #52525b;
+            transition: color 0.18s ease, border-color 0.18s ease;
+        }
+        body.theme-charles-keith #ckHeroMenuInner .ck-cat-tab:hover {
+            color: #111111;
+            border-bottom-color: #a1a1aa;
+        }
+        body.theme-charles-keith #ckHeroMenuInner .ck-cat-tab.is-active {
+            color: #111111;
+            font-weight: 700;
+            border-bottom-color: #111111;
         }
         body.theme-charles-keith .xmas-section-bar,
         body.theme-charles-keith #bestSellersSection > div:first-child,
@@ -781,6 +776,48 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <input type="text" id="mobileSearchInput" data-i18n-placeholder="search.mobilePlaceholder" placeholder="အိတ်အမည် ရှာရန်..." oninput="handleSearch(this.value)" class="w-full pl-9 pr-4 py-2 rounded-xl bg-stone-100 border-none text-xs focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none transition">
             </div>
         </div>
+
+        <!-- Charles & Keith Editorial Desktop Header Navigation & Mega-Menu (Visible Only in charles-keith Theme) -->
+        <nav id="ckHeaderNav" aria-label="Editorial Navigation" class="hidden border-t border-neutral-200 bg-white relative" onmouseleave="closeCkMegaMenu()">
+            <div class="max-w-7xl mx-auto px-6 lg:px-8 h-11 flex items-center justify-center gap-8 text-[11px] font-semibold tracking-[0.14em] uppercase text-neutral-700">
+                <button type="button" onclick="navigateHeroMenu('announcements')" class="ck-header-link py-3 border-b-2 border-transparent hover:text-black hover:border-black transition cursor-pointer" data-i18n="ck.navNewIn">New In</button>
+                <button type="button" id="ckBagsMegaTrigger" onmouseenter="openCkMegaMenu()" onclick="toggleCkMegaMenu(event)" aria-expanded="false" aria-controls="ckMegaMenu" class="ck-header-link py-3 border-b-2 border-black text-black font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <span data-i18n="ck.navBags">Bags</span>
+                    <i data-lucide="chevron-down" id="ckMegaChevron" class="w-3 h-3 transition-transform duration-200"></i>
+                </button>
+                <button type="button" onclick="navigateHeroMenu('bestSellers')" class="ck-header-link py-3 border-b-2 border-transparent hover:text-black hover:border-black transition cursor-pointer" data-i18n="ck.navBestSellers">Best Sellers</button>
+                <a href="promotions.php" class="ck-header-link py-3 border-b-2 <?php echo $isPromoPage ? 'border-black text-black font-bold' : 'border-transparent hover:text-black hover:border-black'; ?> transition" data-i18n="ck.navPromotions">Promotions</a>
+                <button type="button" id="ckHeaderTiktokBtn" onclick="navigateHeroMenu('tiktok')" class="hidden ck-header-link py-3 border-b-2 border-transparent hover:text-black hover:border-black transition cursor-pointer" data-i18n="ck.navTiktok">TikTok</button>
+                <button type="button" onclick="navigateHeroMenu('branches')" class="ck-header-link py-3 border-b-2 border-transparent hover:text-black hover:border-black transition cursor-pointer" data-i18n="ck.navStores">Stores</button>
+            </div>
+
+            <!-- Full-Width Charles & Keith Mega-Menu Panel -->
+            <div id="ckMegaMenu" class="hidden absolute left-0 right-0 top-full bg-white border-y border-neutral-200 shadow-xl z-50">
+                <div class="max-w-7xl mx-auto px-6 lg:px-8 py-7 grid grid-cols-12 gap-8">
+                    <div class="col-span-8">
+                        <p data-i18n="ck.shopByCategory" class="text-[10px] font-bold tracking-[0.16em] uppercase text-neutral-400 mb-4">Shop By Category</p>
+                        <div id="ckMegaCategoriesGrid" class="grid grid-cols-3 gap-x-6 gap-y-2.5 text-xs">
+                            <!-- Populated dynamically by renderCkMenus() -->
+                        </div>
+                    </div>
+                    <div class="col-span-4 border-l border-neutral-200 pl-8 flex flex-col justify-between">
+                        <div>
+                            <p data-i18n="ck.featuredEdits" class="text-[10px] font-bold tracking-[0.16em] uppercase text-neutral-400 mb-4">Featured Edits</p>
+                            <ul class="space-y-2.5 text-xs font-medium text-neutral-700">
+                                <li><button type="button" onclick="selectMenuCategory('All'); closeCkMegaMenu();" class="hover:text-black hover:underline underline-offset-4 cursor-pointer" data-i18n="ck.viewAllBags">View All Bags</button></li>
+                                <li><button type="button" onclick="navigateHeroMenu('bestSellers'); closeCkMegaMenu();" class="hover:text-black hover:underline underline-offset-4 cursor-pointer" data-i18n="ck.navBestSellers">Best Sellers</button></li>
+                                <li><a href="promotions.php" class="hover:text-black hover:underline underline-offset-4" data-i18n="ck.navPromotions">Promotions</a></li>
+                                <li><button type="button" onclick="navigateHeroMenu('branches'); closeCkMegaMenu();" class="hover:text-black hover:underline underline-offset-4 cursor-pointer" data-i18n="ck.wholesaleHighlight">Wholesale (5+ Pieces)</button></li>
+                            </ul>
+                        </div>
+                        <div class="mt-6 pt-4 border-t border-neutral-100 text-[11px] text-neutral-500 flex items-center justify-between">
+                            <span data-i18n="top.branchesBadge">3 Branches in Mandalay</span>
+                            <span data-i18n="menu.openHoursShort">Daily 8:00 AM - 7:00 PM</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
     </header>
 
     <!-- Main Content Area -->
@@ -872,7 +909,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         <!-- Storefront Menu Bar (Below Hero Banner) -->
         <nav id="heroMenuBar" aria-label="Storefront Menu Bar" class="relative z-30 rounded-2xl bg-white/95 backdrop-blur-md border border-stone-200/80 shadow-xs px-2.5 py-2 sm:px-4 sm:py-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div id="defaultHeroMenuInner" class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
                     <!-- Categories Dropdown Button -->
                     <div class="relative shrink-0">
@@ -919,6 +956,18 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <div class="hidden xl:flex items-center gap-1.5 text-[11px] font-semibold text-stone-500 pl-3 border-l border-stone-200 shrink-0">
                     <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i>
                     <span data-i18n="menu.openHoursShort">နေ့စဉ် 8:00 AM - 7:00 PM</span>
+                </div>
+            </div>
+
+            <!-- Charles & Keith Editorial Horizontal Category Strip (Visible Only in charles-keith Theme) -->
+            <div id="ckHeroMenuInner" class="hidden items-center justify-between gap-4">
+                <div id="ckHeroMenuLinks" class="flex items-center gap-5 sm:gap-7 overflow-x-auto hide-scrollbar flex-1 min-w-0">
+                    <!-- Populated dynamically by renderCkMenus() -->
+                </div>
+                <div class="hidden lg:flex items-center gap-5 shrink-0 text-[11px] font-semibold tracking-[0.11em] uppercase text-neutral-600">
+                    <button type="button" onclick="navigateHeroMenu('bestSellers')" class="hover:text-black transition cursor-pointer" data-i18n="ck.navBestSellers">Best Sellers</button>
+                    <a href="promotions.php" class="<?php echo $isPromoPage ? 'text-black font-bold underline underline-offset-4' : 'hover:text-black'; ?> transition" data-i18n="ck.navPromotions">Promotions</a>
+                    <button type="button" onclick="navigateHeroMenu('branches')" class="hover:text-black transition cursor-pointer" data-i18n="ck.navStores">Stores</button>
                 </div>
             </div>
 
@@ -2067,10 +2116,15 @@ $seo = buildStorefrontSeoContext($pdo, [
                 if (menuBar && !menuBar.contains(e.target)) {
                     closeMenuCategoriesDropdown();
                 }
+                const ckNav = document.getElementById('ckHeaderNav');
+                if (ckNav && !ckNav.contains(e.target)) {
+                    closeCkMegaMenu();
+                }
             });
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     closeMenuCategoriesDropdown();
+                    closeCkMegaMenu();
                 }
             });
         });
@@ -2124,6 +2178,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             applyDynamicChatbotTexts();
             renderCategories();
             renderMenuCategories();
+            renderCkMenus();
             updateHeroMenuActiveState();
             if (IS_PROMO_PAGE) {
                 renderPromoCouponsBar();
@@ -2212,13 +2267,17 @@ $seo = buildStorefrontSeoContext($pdo, [
 
                 renderCategories();
                 renderMenuCategories();
+                renderCkMenus();
                 updateHeroMenuActiveState();
                 if (IS_PROMO_PAGE) {
                     renderPromoCouponsBar();
                     const s = data.settings || {};
                     const vids = safeParseJsonArray(s.tiktok_videos, []).filter(v => v && v.url);
+                    const hideTiktok = (s.tiktok_enabled === '0' || vids.length === 0);
                     const ttMenuBtn = document.getElementById('heroMenuTiktokBtn');
-                    if (ttMenuBtn) ttMenuBtn.classList.toggle('hidden', s.tiktok_enabled === '0' || vids.length === 0);
+                    if (ttMenuBtn) ttMenuBtn.classList.toggle('hidden', hideTiktok);
+                    const ckTtBtn = document.getElementById('ckHeaderTiktokBtn');
+                    if (ckTtBtn) ckTtBtn.classList.toggle('hidden', hideTiktok);
                 } else {
                     renderAnnouncements();
                     renderBestSellers();
@@ -2732,6 +2791,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     activeCategory = c.id;
                     renderCategories();
                     renderMenuCategories();
+                    renderCkMenus();
                     renderProducts();
                 };
                 container.appendChild(btn);
@@ -2820,12 +2880,85 @@ $seo = buildStorefrontSeoContext($pdo, [
             }).join('');
         }
 
+        // ==================== CHARLES & KEITH EDITORIAL MENUS ====================
+        function openCkMegaMenu() {
+            const panel = document.getElementById('ckMegaMenu');
+            const trigger = document.getElementById('ckBagsMegaTrigger');
+            const chev = document.getElementById('ckMegaChevron');
+            if (!panel) return;
+            panel.classList.remove('hidden');
+            if (trigger) trigger.setAttribute('aria-expanded', 'true');
+            if (chev) chev.classList.add('rotate-180');
+        }
+
+        function closeCkMegaMenu() {
+            const panel = document.getElementById('ckMegaMenu');
+            const trigger = document.getElementById('ckBagsMegaTrigger');
+            const chev = document.getElementById('ckMegaChevron');
+            if (panel && !panel.classList.contains('hidden')) {
+                panel.classList.add('hidden');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                if (chev) chev.classList.remove('rotate-180');
+            }
+        }
+
+        function toggleCkMegaMenu(ev) {
+            if (ev) ev.stopPropagation();
+            const panel = document.getElementById('ckMegaMenu');
+            if (!panel) return;
+            if (panel.classList.contains('hidden')) openCkMegaMenu();
+            else closeCkMegaMenu();
+        }
+
+        function renderCkMenus() {
+            const heroLinksEl = document.getElementById('ckHeroMenuLinks');
+            const megaGridEl = document.getElementById('ckMegaCategoriesGrid');
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            const baseProducts = IS_PROMO_PAGE
+                ? (shopData.products || []).filter(p => Boolean(p.isOnPromotion))
+                : (shopData.products || []);
+            const cats = [
+                { id: 'All', labelEn: 'View All Bags', labelMm: 'အိတ်အားလုံး' },
+                ...(shopData.categories || []).filter(c => c.id !== 'All')
+            ];
+
+            if (heroLinksEl) {
+                heroLinksEl.innerHTML = cats.map(c => {
+                    const isActive = (activeCategory.toLowerCase() === c.id.toLowerCase());
+                    const label = lang === 'en' ? c.labelEn : (c.labelMm || c.labelEn);
+                    return `
+                        <button type="button" onclick="selectMenuCategory('${escapeHtml(c.id)}')" class="ck-cat-tab shrink-0 cursor-pointer ${isActive ? 'is-active' : ''}">
+                            ${escapeHtml(label)}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            if (megaGridEl) {
+                megaGridEl.innerHTML = cats.map(c => {
+                    const count = c.id === 'All'
+                        ? baseProducts.length
+                        : baseProducts.filter(p => p.category.toLowerCase() === c.id.toLowerCase()).length;
+                    const isActive = (activeCategory.toLowerCase() === c.id.toLowerCase());
+                    const label = lang === 'en' ? c.labelEn : (c.labelMm || c.labelEn);
+                    return `
+                        <button type="button" onclick="selectMenuCategory('${escapeHtml(c.id)}'); closeCkMegaMenu();" class="flex items-center justify-between py-1.5 text-left border-b border-transparent hover:border-neutral-300 transition cursor-pointer ${isActive ? 'text-black font-bold underline underline-offset-4' : 'text-neutral-600 hover:text-black font-medium'}">
+                            <span class="truncate pr-2">${escapeHtml(label)}</span>
+                            <span class="text-[10px] text-neutral-400 font-semibold">${count}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+        }
+
         function selectMenuCategory(catId) {
             closeMenuCategoriesDropdown();
+            closeCkMegaMenu();
             if (IS_PROMO_PAGE) {
                 activeCategory = catId;
                 renderCategories();
                 renderMenuCategories();
+                renderCkMenus();
                 renderProducts();
                 scrollToSectionSmooth('catalogSection');
                 return;
@@ -2835,12 +2968,14 @@ $seo = buildStorefrontSeoContext($pdo, [
             updateHeroMenuActiveState();
             renderCategories();
             renderMenuCategories();
+            renderCkMenus();
             renderProducts();
             scrollToSectionSmooth('catalogSection');
         }
 
         function navigateHeroMenu(target) {
             closeMenuCategoriesDropdown();
+            closeCkMegaMenu();
             if (target === 'branches') {
                 activeMenuKey = 'branches';
                 updateHeroMenuActiveState();
@@ -2860,6 +2995,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 activeCategory = 'All';
                 renderCategories();
                 renderMenuCategories();
+                renderCkMenus();
                 renderProducts();
                 scrollToSectionSmooth('catalogSection');
             } else if (target === 'bestSellers') {
@@ -2978,23 +3114,27 @@ $seo = buildStorefrontSeoContext($pdo, [
             const section = document.getElementById('tiktokSection');
             const grid = document.getElementById('tiktokVideosGrid');
             const ttMenuBtn = document.getElementById('heroMenuTiktokBtn');
+            const ckTtBtn = document.getElementById('ckHeaderTiktokBtn');
             if (!section || !grid) return;
 
             const s = shopData.settings || {};
             if (s.tiktok_enabled === '0') {
                 section.classList.add('hidden');
                 if (ttMenuBtn) ttMenuBtn.classList.add('hidden');
+                if (ckTtBtn) ckTtBtn.classList.add('hidden');
                 return;
             }
             const videos = safeParseJsonArray(s.tiktok_videos, []).filter(v => v && v.url);
             if (videos.length === 0) {
                 section.classList.add('hidden');
                 if (ttMenuBtn) ttMenuBtn.classList.add('hidden');
+                if (ckTtBtn) ckTtBtn.classList.add('hidden');
                 return;
             }
 
             section.classList.remove('hidden');
             if (ttMenuBtn) ttMenuBtn.classList.remove('hidden');
+            if (ckTtBtn) ckTtBtn.classList.remove('hidden');
             grid.innerHTML = videos.map(v => {
                 const videoId = extractTiktokVideoId(v.url);
                 if (videoId) {

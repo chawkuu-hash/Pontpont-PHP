@@ -48,6 +48,16 @@
             'menu.branches': 'ဆိုင်ခွဲများနှင့် ဆက်သွယ်ရန်',
             'menu.openHoursShort': 'နေ့စဉ် 8:00 AM - 7:00 PM',
             'menu.itemsCount': '{count} မျိုး',
+            'ck.navNewIn': 'အသစ်ရောက်',
+            'ck.navBags': 'အိတ်အမျိုးအစားများ',
+            'ck.navBestSellers': 'အရောင်းရဆုံး',
+            'ck.navPromotions': 'Promotion များ',
+            'ck.navTiktok': 'TikTok',
+            'ck.navStores': 'ဆိုင်ခွဲများ',
+            'ck.shopByCategory': 'အမျိုးအစားအလိုက် ရွေးချယ်ရန်',
+            'ck.featuredEdits': 'အထူးရွေးချယ်မှုများ',
+            'ck.viewAllBags': 'အိတ်အားလုံး ကြည့်ရန်',
+            'ck.wholesaleHighlight': 'လက်ကား (၅) လုံးနှင့်အထက်',
 
             // Sections
             'tiktok.title': '🎵 TikTok ဗီဒီယိုများ',
@@ -318,6 +328,16 @@
             'menu.branches': 'Branches & Contact',
             'menu.openHoursShort': 'Daily 8:00 AM - 7:00 PM',
             'menu.itemsCount': '{count}',
+            'ck.navNewIn': 'New In',
+            'ck.navBags': 'Bags',
+            'ck.navBestSellers': 'Best Sellers',
+            'ck.navPromotions': 'Promotions',
+            'ck.navTiktok': 'TikTok',
+            'ck.navStores': 'Stores',
+            'ck.shopByCategory': 'Shop By Category',
+            'ck.featuredEdits': 'Featured Edits',
+            'ck.viewAllBags': 'View All Bags',
+            'ck.wholesaleHighlight': 'Wholesale (5+ Pieces)',
 
             // Sections
             'tiktok.title': '🎵 TikTok Videos',
