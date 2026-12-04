@@ -248,10 +248,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['api'])) {
             editphotoJsonResponse(['ok' => false, 'error' => 'Image payload is too large (max ~7MB).'], 400);
         }
 
-        // Provider 0: Google Gemini 2.5 Flash (Conversational Image Segmentation Mask -> Transparent PNG)
+        // Provider 0: Google Gemini (3.5 Flash-Lite / active Flash -> Open-Vocabulary Bag Bounding Box Detection -> Browser RMBG-1.4 Transparent PNG)
         if ($provider === 'gemini_seg') {
             $mime = 'image/' . ($imgMatch[1] === 'jpg' ? 'jpeg' : strtolower($imgMatch[1]));
-            $segPrompt = "Give the segmentation masks for ONLY the {$prompt} (exclude human hands, arms, person, clothing, and background). Output a JSON list of segmentation masks where each entry has \"box_2d\" ([ymin, xmin, ymax, xmax] normalized 0-1000), \"mask\" (base64 PNG of the object inside box_2d), and \"label\".";
+            $detPrompt = "Detect ONLY the {$prompt} in this image (exclude human hands, arms, body, person, clothing, shoes, and background furniture). Output a JSON list where each item has \"box_2d\" as [ymin, xmin, ymax, xmax] integers normalized to 0-1000 tightly wrapping the bag itself, and \"label\".";
             $payload = [
                 'contents' => [
                     [
@@ -263,29 +263,96 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['api'])) {
                                     'data' => $imgMatch[2],
                                 ],
                             ],
-                            ['text' => $segPrompt],
+                            ['text' => $detPrompt],
                         ],
                     ],
                 ],
                 'generationConfig' => [
                     'temperature' => 0.1,
                     'responseMimeType' => 'application/json',
-                    'thinkingConfig' => ['thinkingBudget' => 0],
+                    'responseSchema' => [
+                        'type' => 'ARRAY',
+                        'items' => [
+                            'type' => 'OBJECT',
+                            'properties' => [
+                                'box_2d' => [
+                                    'type' => 'ARRAY',
+                                    'items' => ['type' => 'INTEGER'],
+                                ],
+                                'label' => ['type' => 'STRING'],
+                            ],
+                            'required' => ['box_2d', 'label'],
+                        ],
+                    ],
                 ],
             ];
 
-            $geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' . urlencode($apiKey);
-            $res = makeHttpRequest($geminiUrl, 'POST', [
-                'Content-Type' => 'application/json',
-                'x-goog-api-key' => $apiKey,
-            ], json_encode($payload), 55);
+            $modelsToTry = [
+                'gemini-3.5-flash-lite',
+                'gemini-flash-lite-latest',
+                'gemini-3-flash-preview',
+                'gemini-3.1-flash-lite',
+                'gemini-3.5-flash',
+            ];
 
-            $gData = json_decode((string)$res['body'], true);
-            if ($res['status'] < 200 || $res['status'] >= 300 || !is_array($gData)) {
-                $errMsg = is_array($gData) ? ($gData['error']['message'] ?? '') : '';
+            $res = null;
+            $gData = null;
+            $usedModel = null;
+            $lastErrMsg = '';
+            $lastHttpStatus = 502;
+
+            $callGeminiModel = function ($modelId) use ($apiKey, $payload) {
+                $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($modelId) . ':generateContent?key=' . urlencode($apiKey);
+                return makeHttpRequest($url, 'POST', [
+                    'Content-Type' => 'application/json',
+                    'x-goog-api-key' => $apiKey,
+                ], json_encode($payload), 45);
+            };
+
+            foreach ($modelsToTry as $tryModel) {
+                $tryRes = $callGeminiModel($tryModel);
+                $tryJson = json_decode((string)$tryRes['body'], true);
+                if ($tryRes['status'] >= 200 && $tryRes['status'] < 300 && is_array($tryJson)) {
+                    $res = $tryRes;
+                    $gData = $tryJson;
+                    $usedModel = $tryModel;
+                    break;
+                }
+                $lastHttpStatus = (int)$tryRes['status'];
+                $lastErrMsg = is_array($tryJson) ? ($tryJson['error']['message'] ?? '') : substr((string)$tryRes['body'], 0, 220);
+                // If invalid API key / quota / permission error, don't retry further models
+                if (in_array($lastHttpStatus, [400, 401, 403], true) && stripos($lastErrMsg, 'schema') === false && stripos($lastErrMsg, 'thinking') === false) {
+                    break;
+                }
+            }
+
+            // Dynamic model discovery fallback if hardcoded names returned 404/unavailable
+            if (!$gData && $lastHttpStatus === 404) {
+                $listUrl = 'https://generativelanguage.googleapis.com/v1beta/models?key=' . urlencode($apiKey);
+                $listRes = makeHttpRequest($listUrl, 'GET', ['x-goog-api-key' => $apiKey], null, 15);
+                $listJson = json_decode((string)$listRes['body'], true);
+                if (!empty($listJson['models']) && is_array($listJson['models'])) {
+                    foreach ($listJson['models'] as $mInfo) {
+                        $mName = str_replace('models/', '', (string)($mInfo['name'] ?? ''));
+                        $methods = $mInfo['supportedGenerationMethods'] ?? [];
+                        if ($mName && in_array('generateContent', $methods, true) && stripos($mName, 'flash') !== false && !in_array($mName, $modelsToTry, true)) {
+                            $tryRes = $callGeminiModel($mName);
+                            $tryJson = json_decode((string)$tryRes['body'], true);
+                            if ($tryRes['status'] >= 200 && $tryRes['status'] < 300 && is_array($tryJson)) {
+                                $res = $tryRes;
+                                $gData = $tryJson;
+                                $usedModel = $mName;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!$gData) {
                 editphotoJsonResponse([
                     'ok' => false,
-                    'error' => 'Gemini API Error (HTTP ' . $res['status'] . '): ' . ($errMsg ?: substr((string)$res['body'], 0, 220)),
+                    'error' => 'Gemini API Error (HTTP ' . ($lastHttpStatus ?: 502) . '): ' . ($lastErrMsg ?: 'No compatible Gemini vision model responded.'),
                 ], 502);
             }
 
@@ -306,42 +373,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['api'])) {
             if (!is_array($items) || empty($items)) {
                 editphotoJsonResponse([
                     'ok' => false,
-                    'error' => 'Gemini မှ Segmentation mask မတွေ့ပါ ("' . $prompt . '" ကို ထပ်မံတိကျအောင် ရိုက်စမ်းပါ)။',
+                    'error' => 'Gemini (' . $usedModel . ') မှ "' . $prompt . '" နေရာကို ရှာမတွေ့ပါ — Prompt ကို ပြောင်းပြီး ထပ်စမ်းကြည့်ပါ။',
                 ], 502);
             }
 
-            $geminiItems = [];
+            $detections = [];
             foreach ($items as $it) {
-                if (!is_array($it) || empty($it['box_2d']) || !is_array($it['box_2d']) || count($it['box_2d']) !== 4 || empty($it['mask'])) {
+                if (!is_array($it) || empty($it['box_2d']) || !is_array($it['box_2d']) || count($it['box_2d']) !== 4) {
                     continue;
                 }
-                $mStr = trim((string)$it['mask']);
-                if (strpos($mStr, 'base64,') !== false) {
-                    $mParts = explode('base64,', $mStr, 2);
-                    $mB64 = $mParts[1];
-                } else {
-                    $mB64 = $mStr;
+                $vals = array_map(function ($v) {
+                    return max(0, min(1000, (float)$v));
+                }, $it['box_2d']);
+                if ($vals[2] <= $vals[0] || $vals[3] <= $vals[1]) {
+                    continue;
                 }
-                $mDataUrl = 'data:image/png;base64,' . $mB64;
-                $geminiItems[] = [
-                    'box_2d' => array_map('floatval', $it['box_2d']),
-                    'maskDataUrl' => $mDataUrl,
-                    'label' => (string)($it['label'] ?? $prompt),
+                $detections[] = [
+                    'box_2d' => $vals,
+                    'label' => trim((string)($it['label'] ?? $prompt)) ?: 'handbag',
                 ];
             }
-            if (empty($geminiItems)) {
+            if (empty($detections)) {
                 editphotoJsonResponse([
                     'ok' => false,
-                    'error' => 'Gemini response ထဲတွင် မှန်ကန်သော Mask data မပါဝင်ပါ။',
+                    'error' => 'Gemini (' . $usedModel . ') မှ မှန်ကန်သော Bag Box coordinate မရရှိပါ။',
                 ], 502);
             }
 
             editphotoJsonResponse([
                 'ok' => true,
                 'provider' => 'gemini_seg',
-                'mode' => 'gemini_mask',
-                'geminiItems' => $geminiItems,
-                'gdUsed' => false,
+                'model' => $usedModel,
+                'mode' => 'gemini_bbox',
+                'detections' => $detections,
             ]);
         }
 
@@ -727,14 +791,14 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                                 PHP Backend + Cloud Segmentation API
                             </p>
                             <p class="text-[11px] leading-relaxed text-blue-900">
-                                PHP Server (<code>editphoto.php</code>) မှတစ်ဆင့် <strong>Google Gemini 2.5 Flash</strong> (သို့) <strong>fal.ai / Replicate / remove.bg</strong> ဆီ ပို့ပြီး လူ/လက်ကို ဖယ်၍ <strong>အိတ်တစ်ခုတည်း Transparent PNG</strong> ထုတ်ပေးပါသည်။
+                                PHP Server (<code>editphoto.php</code>) မှတစ်ဆင့် <strong>Google Gemini 3.5 Flash-Lite</strong> (အိတ်နေရာ ရှာ + Browser AI ဖြင့် Transparent ဖြတ်) သို့မဟုတ် <strong>fal.ai / Replicate / remove.bg</strong> ဖြင့် <strong>အိတ်တစ်ခုတည်း Transparent PNG</strong> ထုတ်ပေးပါသည်။
                             </p>
                         </div>
 
                         <div>
                             <label class="block font-bold text-stone-700 mb-1">Cloud Provider ရွေးချယ်ရန်</label>
                             <select id="cloudProvider" onchange="handleCloudProviderChange()" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-semibold">
-                                <option value="gemini_seg" <?php echo $savedSettings['editphoto_provider'] === 'gemini_seg' ? 'selected' : ''; ?>>Google Gemini 2.5 Flash (Segmentation Mask • Free Tier ရှိ)</option>
+                                <option value="gemini_seg" <?php echo $savedSettings['editphoto_provider'] === 'gemini_seg' ? 'selected' : ''; ?>>Google Gemini 3.5 Flash-Lite + Transparent AI (Free Tier ရှိ)</option>
                                 <option value="fal_evf_sam" <?php echo $savedSettings['editphoto_provider'] === 'fal_evf_sam' ? 'selected' : ''; ?>>fal.ai EVF-SAM (Prompt-based)</option>
                                 <option value="replicate_grounded_sam" <?php echo $savedSettings['editphoto_provider'] === 'replicate_grounded_sam' ? 'selected' : ''; ?>>Replicate Grounded-SAM (Prompt-based)</option>
                                 <option value="removebg_product" <?php echo $savedSettings['editphoto_provider'] === 'removebg_product' ? 'selected' : ''; ?>>remove.bg (type=product)</option>
@@ -1549,7 +1613,31 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                     return;
                 }
 
-                if (data.cutoutDataUrl) {
+                if (data.mode === 'gemini_bbox' && Array.isArray(data.detections) && data.detections.length > 0) {
+                    detectedBoxes = data.detections.map((d) => {
+                        const [ymin, xmin, ymax, xmax] = d.box_2d;
+                        return {
+                            label: d.label || 'handbag',
+                            score: 0.99,
+                            box: {
+                                xmin: Math.max(0, Math.round(sx + (xmin / 1000) * sw)),
+                                ymin: Math.max(0, Math.round(sy + (ymin / 1000) * sh)),
+                                xmax: Math.min(sourceImg.naturalWidth, Math.round(sx + (xmax / 1000) * sw)),
+                                ymax: Math.min(sourceImg.naturalHeight, Math.round(sy + (ymax / 1000) * sh))
+                            }
+                        };
+                    });
+                    activeCropBox = { ...detectedBoxes[0].box };
+                    drawSourceCanvas();
+                    if (typeof window.renderDetectionChips === 'function') {
+                        window.renderDetectionChips(detectedBoxes);
+                    }
+                    setStatus(`✓ Gemini (${data.model || '3.5-flash-lite'}) ဖြင့် "${detectedBoxes[0].label}" နေရာတွေ့ပါပြီ — Transparent Background ဖြတ်ထုတ်နေပါသည်...`, 'info', 65);
+                    if (typeof window.runMethod2Segment !== 'function') {
+                        throw new Error('Transparent cutout module is still loading. Please try again in a moment.');
+                    }
+                    await window.runMethod2Segment();
+                } else if (data.cutoutDataUrl) {
                     const cImg = new Image();
                     cImg.onload = () => {
                         setDirectCutoutToWorkCanvas(cImg, baseCanvas);
@@ -1714,6 +1802,7 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
             }).join('');
         }
 
+        window.renderDetectionChips = renderDetectionChips;
         window.__selectDetectedBox = (idx) => {
             if (!detectedBoxes[idx]) return;
             activeCropBox = { ...detectedBoxes[idx].box };
