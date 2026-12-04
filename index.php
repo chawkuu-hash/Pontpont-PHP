@@ -673,8 +673,8 @@ $seo = buildStorefrontSeoContext($pdo, [
     <div id="christmasSnowLayer" class="hidden fixed inset-0 pointer-events-none overflow-hidden" style="z-index: 35;" aria-hidden="true"></div>
 
     <!-- Top Announcement Bar -->
-    <div id="topAnnouncementBar" class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
+    <div id="topAnnouncementBar" class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-6 lg:px-10 xl:px-12 border-b border-stone-800">
+        <div class="w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
                 <span data-i18n="top.promoBadge" class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
                 <span id="topAnnouncementText" class="truncate text-[11px] sm:text-xs">✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery • နေ့ချင်း ကားဂိတ်ပို့</span>
@@ -692,7 +692,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
     <!-- Navigation Bar -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
+        <div class="w-full mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             <!-- Brand Logo & Shop Name Area -->
             <a href="index.php" id="brandHeaderLink" class="flex items-center group flex-shrink-0 min-w-0" title="Pont Pont Handbag Shop">
                 <!-- Wide Banner Logo (Replaces separate logo icon and text) -->
@@ -715,7 +715,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             </a>
 
             <!-- Search Bar (Desktop) -->
-            <div class="hidden md:flex flex-1 max-w-md mx-4">
+            <div class="hidden md:flex flex-1 max-w-xl mx-4">
                 <div class="relative w-full">
                     <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"></i>
                     <input type="text" id="searchInput" data-i18n-placeholder="search.desktopPlaceholder" placeholder="အိတ်အမည်၊ အမျိုးအစား ရှာဖွေရန်..." oninput="handleSearch(this.value)" class="w-full pl-10 pr-4 py-2.5 rounded-full bg-stone-100 border-none text-sm focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none transition">
@@ -779,7 +779,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         <!-- Charles & Keith Editorial Desktop Header Navigation & Mega-Menu (Visible Only in charles-keith Theme) -->
         <nav id="ckHeaderNav" aria-label="Editorial Navigation" class="hidden border-t border-neutral-200 bg-white relative" onmouseleave="closeCkMegaMenu()">
-            <div class="max-w-7xl mx-auto px-6 lg:px-8 h-11 flex items-center justify-center gap-8 text-[11px] font-semibold tracking-[0.14em] uppercase text-neutral-700">
+            <div class="w-full mx-auto px-6 lg:px-10 xl:px-12 h-11 flex items-center justify-center gap-8 text-[11px] font-semibold tracking-[0.14em] uppercase text-neutral-700">
                 <button type="button" onclick="navigateHeroMenu('announcements')" class="ck-header-link py-3 border-b-2 border-transparent hover:text-black hover:border-black transition cursor-pointer" data-i18n="ck.navNewIn">New In</button>
                 <button type="button" id="ckBagsMegaTrigger" onmouseenter="openCkMegaMenu()" onclick="toggleCkMegaMenu(event)" aria-expanded="false" aria-controls="ckMegaMenu" class="ck-header-link py-3 border-b-2 border-black text-black font-bold inline-flex items-center gap-1 cursor-pointer">
                     <span data-i18n="ck.navBags">Bags</span>
@@ -793,7 +793,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
             <!-- Full-Width Charles & Keith Mega-Menu Panel -->
             <div id="ckMegaMenu" class="hidden absolute left-0 right-0 top-full bg-white border-y border-neutral-200 shadow-xl z-50">
-                <div class="max-w-7xl mx-auto px-6 lg:px-8 py-7 grid grid-cols-12 gap-8">
+                <div class="w-full mx-auto px-6 lg:px-10 xl:px-12 py-7 grid grid-cols-12 gap-8">
                     <div class="col-span-8">
                         <p data-i18n="ck.shopByCategory" class="text-[10px] font-bold tracking-[0.16em] uppercase text-neutral-400 mb-4">Shop By Category</p>
                         <div id="ckMegaCategoriesGrid" class="grid grid-cols-3 gap-x-6 gap-y-2.5 text-xs">
@@ -820,8 +820,8 @@ $seo = buildStorefrontSeoContext($pdo, [
         </nav>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+    <!-- Main Content Area (Full-Screen Width) -->
+    <main class="relative z-10 flex-1 w-full mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 py-6 space-y-8">
 
         <?php if ($isPromoPage): ?>
         <!-- Promotion Hero Banner -->
@@ -1081,7 +1081,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
             </div>
-            <div id="homePromotionsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div id="homePromotionsGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <!-- 4 promotion products injected dynamically -->
             </div>
         </section>
@@ -1113,7 +1113,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         <!-- Products Grid -->
         <div>
-            <div id="productsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+            <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-7">
                 <!-- Dynamically filled products -->
             </div>
             <noscript>
@@ -1157,7 +1157,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
     <!-- Footer & Shop Info -->
     <footer id="shopFooter" class="relative z-10 bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-12 py-12">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <!-- Col 1: Brand Info -->
                 <div class="space-y-3">
@@ -3180,7 +3180,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
             const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
             const colorsDots = (p.colors || []).map((c, idx) => `
-                <button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${idx === 0 ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}"></button>
+                <button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${idx === 0 ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}"></button>
             `).join('');
 
             const isOutOfStock = Boolean(p.outOfStock);
@@ -3199,36 +3199,36 @@ $seo = buildStorefrontSeoContext($pdo, [
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
-                    <div class="relative h-56 sm:h-72 w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
-                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-1 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                    <div class="relative h-80 sm:h-[340px] lg:h-[380px] xl:h-[400px] w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
+                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-2 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${rankTag}
-                        ${isOutOfStock ? `<span class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-red-600 text-white font-black text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>` : ''}
-                        <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/90 backdrop-blur-xs px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
-                            <i data-lucide="star" class="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
+                        ${isOutOfStock ? `<span class="absolute top-3 right-3 bg-red-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>` : ''}
+                        <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold text-stone-800 flex items-center gap-1 shadow-xs">
+                            <i data-lucide="star" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
                         </div>
                     </div>
 
                     <!-- Content -->
-                    <div class="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2">
-                        <div class="flex items-center justify-between gap-1.5">
-                            <div class="flex items-center gap-1 sm:gap-1.5">${colorsDots}</div>
-                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[9px] sm:text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 sm:px-2 py-0.5 rounded-full">🔥 ${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''}
+                    <div class="p-4 sm:p-5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5">${colorsDots}</div>
+                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[10px] sm:text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">🔥 ${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''}
                         </div>
                         <div>
-                            <div class="flex items-center gap-1 sm:gap-1.5">
-                                ${(Array.isArray(p.colors) && p.colors[0] && p.colors[0].code ? p.colors[0].code : p.productCode) ? `<span class="card-product-code text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml((Array.isArray(p.colors) && p.colors[0] && p.colors[0].code) ? p.colors[0].code : p.productCode)}</span>` : ''}
-                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
+                            <div class="flex items-center gap-1.5">
+                                ${(Array.isArray(p.colors) && p.colors[0] && p.colors[0].code ? p.colors[0].code : p.productCode) ? `<span class="card-product-code text-[10px] sm:text-[11px] font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml((Array.isArray(p.colors) && p.colors[0] && p.colors[0].code) ? p.colors[0].code : p.productCode)}</span>` : ''}
+                                <h3 class="font-extrabold text-stone-900 text-base sm:text-lg line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
                             </div>
-                            <p class="text-[11px] sm:text-xs text-stone-500 line-clamp-1 font-medium">${escapeHtml(subTitle)}</p>
+                            <p class="text-xs sm:text-sm text-stone-500 line-clamp-1 font-medium mt-0.5">${escapeHtml(subTitle)}</p>
                         </div>
 
-                        <div class="pt-0.5 sm:pt-1">
-                            <div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
-                                <span class="text-sm sm:text-lg font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
-                                ${p.originalPrice ? `<span class="text-[10px] sm:text-xs text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
+                        <div class="pt-1">
+                            <div class="flex items-baseline gap-2 flex-wrap">
+                                <span class="text-lg sm:text-xl font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
+                                ${p.originalPrice ? `<span class="text-xs sm:text-sm text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
                             </div>
                             ${p.wholesalePrice ? `
-                                <div class="text-[9px] sm:text-[11px] font-extrabold text-purple-700 bg-purple-50 px-1.5 sm:px-2 py-0.5 rounded-md inline-block mt-1">
+                                <div class="text-[11px] sm:text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md inline-block mt-1.5">
                                     ${escapeHtml(t('product.wholesaleBadge', { price: p.wholesalePrice.toLocaleString() }))}
                                 </div>
                             ` : ''}
@@ -3237,15 +3237,15 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </div>
 
                 <!-- Footer Action -->
-                <div class="p-2.5 sm:p-4 pt-0">
+                <div class="p-4 sm:p-5 pt-0">
                     ${isOutOfStock ? `
-                        <button disabled class="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl bg-stone-200 text-stone-500 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 cursor-not-allowed">
-                            <i data-lucide="ban" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                        <button disabled class="w-full py-3 px-4 rounded-xl bg-stone-200 text-stone-500 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-not-allowed">
+                            <i data-lucide="ban" class="w-4 h-4"></i>
                             <span class="truncate">${escapeHtml(t('product.outOfStock'))}</span>
                         </button>
                     ` : `
-                        <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl bg-stone-900 hover:bg-black text-white text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 shadow-xs">
-                            <i data-lucide="shopping-bag" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0"></i>
+                        <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
+                            <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400 shrink-0"></i>
                             <span class="truncate">${escapeHtml(t('product.addToCart'))}</span>
                         </button>
                     `}
@@ -3256,31 +3256,31 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         function buildCompactShowcaseCard(p, options = {}) {
             const card = document.createElement('div');
-            card.className = 'group bg-white rounded-2xl border border-stone-200/80 p-2.5 shadow-xs hover:shadow-md hover:border-amber-300 transition flex items-center gap-3';
+            card.className = 'group bg-white rounded-2xl border border-stone-200/80 p-3.5 shadow-xs hover:shadow-md hover:border-amber-300 transition flex items-center gap-3.5';
             const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
             const subTitle = lang === 'en' ? getLocalizedCategoryLabel(p.category) : p.nameMm;
             const tagHtml = options.tagText
-                ? `<span class="absolute top-1 left-1 ${options.tagClass || 'bg-amber-500 text-stone-950'} font-black text-[9px] px-1.5 py-0.5 rounded-full leading-none shadow-xs">${escapeHtml(options.tagText)}</span>`
+                ? `<span class="absolute top-1.5 left-1.5 ${options.tagClass || 'bg-amber-500 text-stone-950'} font-black text-[9px] px-1.5 py-0.5 rounded-full leading-none shadow-xs">${escapeHtml(options.tagText)}</span>`
                 : '';
             const isOutOfStock = Boolean(p.outOfStock);
             card.innerHTML = `
-                <div class="relative w-16 h-16 rounded-xl bg-stone-100 overflow-hidden flex-shrink-0 cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
-                    <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-stone-50 overflow-hidden flex-shrink-0 cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}')">
+                    <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="w-full h-full object-contain p-1 group-hover:scale-105 transition duration-300 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                     ${tagHtml}
                 </div>
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
-                    <h3 class="font-extrabold text-stone-900 text-xs truncate group-hover:text-amber-700 transition">${escapeHtml(p.nameEn)}</h3>
-                    <p class="text-[11px] text-stone-500 truncate">${escapeHtml(subTitle)}</p>
-                    <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-                        <span class="text-xs font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
-                        ${options.showOriginal && p.originalPrice ? `<span class="text-[10px] text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
+                    <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm truncate group-hover:text-amber-700 transition">${escapeHtml(p.nameEn)}</h3>
+                    <p class="text-[11px] sm:text-xs text-stone-500 truncate mt-0.5">${escapeHtml(subTitle)}</p>
+                    <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                        <span class="text-sm sm:text-base font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
+                        ${options.showOriginal && p.originalPrice ? `<span class="text-[11px] text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
                         ${options.extraPill || ''}
                     </div>
                 </div>
                 ${isOutOfStock
-                    ? `<span class="text-[9px] font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg flex-shrink-0">Out</span>`
-                    : `<button type="button" onclick="quickAddToCart('${escapeHtml(p.id)}')" title="${escapeHtml(t('product.addToCart'))}" class="w-8 h-8 rounded-xl bg-stone-900 hover:bg-black text-amber-400 flex items-center justify-center flex-shrink-0 transition shadow-xs">
-                        <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+                    ? `<span class="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg flex-shrink-0">Out</span>`
+                    : `<button type="button" onclick="quickAddToCart('${escapeHtml(p.id)}')" title="${escapeHtml(t('product.addToCart'))}" class="w-9 h-9 rounded-xl bg-stone-900 hover:bg-black text-amber-400 flex items-center justify-center flex-shrink-0 transition shadow-xs">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
                     </button>`
                 }
             `;
@@ -3292,7 +3292,8 @@ $seo = buildStorefrontSeoContext($pdo, [
         let bestSellerAutoTimer = null;
 
         function getBestSellerVisibleCount() {
-            if (window.innerWidth >= 1024) return 4;
+            if (window.innerWidth >= 1280) return 4;
+            if (window.innerWidth >= 1024) return 3;
             if (window.innerWidth >= 640) return 2;
             return 1;
         }
@@ -3400,7 +3401,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             track.innerHTML = '';
             ranked.forEach((p, idx) => {
                 const slide = document.createElement('div');
-                slide.className = 'w-full sm:w-1/2 lg:w-1/4 flex-shrink-0 px-1.5';
+                slide.className = 'w-full sm:w-1/2 lg:w-1/3 xl:w-1/4 flex-shrink-0 px-2';
                 slide.appendChild(buildCompactShowcaseCard(p, {
                     tagText: `#${idx + 1}`,
                     tagClass: 'bg-amber-500 text-stone-950',
@@ -3538,7 +3539,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             }
             const siblings = btnEl.parentElement ? Array.from(btnEl.parentElement.querySelectorAll('button')) : [];
             siblings.forEach((b, i) => {
-                b.className = `w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${i === colorIdx ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110`;
+                b.className = `w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${i === colorIdx ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110`;
             });
         }
 
