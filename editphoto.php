@@ -1470,56 +1470,93 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
 
         let detectorPipe = null;
         let segmenterPipe = null;
+        let forceWasm = false;
+        let detectorDevice = 'wasm';
+        let segmenterDevice = 'wasm';
         const BAG_LABELS = ['handbag', 'backpack', 'suitcase'];
+
+        async function resolveInferenceDevice() {
+            if (forceWasm) return 'wasm';
+            if (typeof navigator !== 'undefined' && navigator.gpu && typeof navigator.gpu.requestAdapter === 'function') {
+                try {
+                    const adapter = await navigator.gpu.requestAdapter();
+                    if (adapter) return 'webgpu';
+                } catch (_) {
+                    // Fallback to WASM when WebGPU adapter check fails
+                }
+            }
+            return 'wasm';
+        }
+
+        async function loadPipelineWithFallback(task, modelId, labelPrefix) {
+            const preferredDevice = await resolveInferenceDevice();
+            const attempts = preferredDevice === 'webgpu'
+                ? [
+                    { device: 'webgpu', dtype: 'q8' },
+                    { device: 'wasm', dtype: 'q8' },
+                    { device: 'wasm' }
+                ]
+                : [
+                    { device: 'wasm', dtype: 'q8' },
+                    { device: 'wasm' }
+                ];
+
+            let lastErr = null;
+            for (const cfg of attempts) {
+                try {
+                    const opts = {
+                        device: cfg.device,
+                        progress_callback: (p) => {
+                            if (p && typeof p.progress === 'number') {
+                                setStatus(`${labelPrefix} (${cfg.device.toUpperCase()}${cfg.dtype ? ' ' + cfg.dtype : ''}: ${p.file || 'model'})...`, 'info', p.progress);
+                            }
+                        }
+                    };
+                    if (cfg.dtype) opts.dtype = cfg.dtype;
+                    const pipe = await pipeline(task, modelId, opts);
+                    return { pipe, device: cfg.device };
+                } catch (err) {
+                    lastErr = err;
+                    if (cfg.device === 'webgpu') forceWasm = true;
+                }
+            }
+            throw lastErr || new Error(`Failed to load ${modelId}`);
+        }
 
         async function getDetector() {
             if (detectorPipe) return detectorPipe;
-            setStatus('AI Bag Detector (Xenova/detr-resnet-50) ကို Browser ထဲ Download လုပ်နေပါသည် (ပထမအကြိမ်သာ ကြာပါမည်)...', 'info', 10);
-            try {
-                detectorPipe = await pipeline('object-detection', 'Xenova/detr-resnet-50', {
-                    device: 'webgpu',
-                    progress_callback: (p) => {
-                        if (p && typeof p.progress === 'number') {
-                            setStatus(`Bag Detector Loading (${p.file || 'model'})...`, 'info', p.progress);
-                        }
-                    }
-                });
-            } catch (e) {
-                detectorPipe = await pipeline('object-detection', 'Xenova/detr-resnet-50', {
-                    device: 'wasm',
-                    progress_callback: (p) => {
-                        if (p && typeof p.progress === 'number') {
-                            setStatus(`Bag Detector Loading (WASM)...`, 'info', p.progress);
-                        }
-                    }
-                });
-            }
+            setStatus('AI Bag Detector (Xenova/detr-resnet-50 q8 ~43MB) ကို Browser ထဲ Download လုပ်နေပါသည် (ပထမအကြိမ်သာ ကြာပါမည်)...', 'info', 10);
+            const loaded = await loadPipelineWithFallback('object-detection', 'Xenova/detr-resnet-50', 'Bag Detector Loading');
+            detectorPipe = loaded.pipe;
+            detectorDevice = loaded.device;
             return detectorPipe;
         }
 
         async function getSegmenter() {
             if (segmenterPipe) return segmenterPipe;
-            setStatus('AI Background Cutout (briaai/RMBG-1.4) ကို Browser ထဲ Download လုပ်နေပါသည် (ပထမအကြိမ်သာ ကြာပါမည်)...', 'info', 10);
-            try {
-                segmenterPipe = await pipeline('image-segmentation', 'briaai/RMBG-1.4', {
-                    device: 'webgpu',
-                    progress_callback: (p) => {
-                        if (p && typeof p.progress === 'number') {
-                            setStatus(`RMBG-1.4 Loading (${p.file || 'model'})...`, 'info', p.progress);
-                        }
-                    }
-                });
-            } catch (e) {
-                segmenterPipe = await pipeline('image-segmentation', 'briaai/RMBG-1.4', {
-                    device: 'wasm',
-                    progress_callback: (p) => {
-                        if (p && typeof p.progress === 'number') {
-                            setStatus(`RMBG-1.4 Loading (WASM)...`, 'info', p.progress);
-                        }
-                    }
-                });
-            }
+            setStatus('AI Background Cutout (briaai/RMBG-1.4 q8 ~44MB) ကို Browser ထဲ Download လုပ်နေပါသည် (ပထမအကြိမ်သာ ကြာပါမည်)...', 'info', 10);
+            const loaded = await loadPipelineWithFallback('image-segmentation', 'briaai/RMBG-1.4', 'RMBG-1.4 Loading');
+            segmenterPipe = loaded.pipe;
+            segmenterDevice = loaded.device;
             return segmenterPipe;
+        }
+
+        async function runWithWasmFallback(kind, getPipeFn, invokeFn) {
+            let pipe = await getPipeFn();
+            try {
+                return await invokeFn(pipe);
+            } catch (err) {
+                const activeDevice = kind === 'detector' ? detectorDevice : segmenterDevice;
+                if (activeDevice === 'webgpu' || /webgpu|gpu adapter|no available backend/i.test(err?.message || '')) {
+                    forceWasm = true;
+                    if (kind === 'detector') detectorPipe = null;
+                    else segmenterPipe = null;
+                    setStatus('WebGPU မရသောကြောင့် CPU (WASM) Mode သို့ အလိုအလျောက် ပြောင်းပြီး ထပ်မံစစ်ဆေးနေပါသည်...', 'info', 45);
+                    pipe = await getPipeFn();
+                    return await invokeFn(pipe);
+                }
+                throw err;
+            }
         }
 
         function renderDetectionChips(items) {
@@ -1556,10 +1593,10 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
             const btn = document.getElementById('btnM2Detect');
             btn.disabled = true;
             try {
-                const det = await getDetector();
+                await getDetector();
                 setStatus('ပုံထဲမှ အိတ်နေရာကို AI ဖြင့် ရှာဖွေနေပါသည်...', 'info', 70);
                 const rawImg = await RawImage.fromURL(sourceResizedDataUrl);
-                const results = await det(rawImg, { threshold: 0.35, percentage: false });
+                const results = await runWithWasmFallback('detector', getDetector, (det) => det(rawImg, { threshold: 0.35, percentage: false }));
 
                 const showAll = document.getElementById('detectAllObjectsChk').checked;
                 const bagOnly = (results || []).filter(r => BAG_LABELS.includes((r.label || '').toLowerCase()));
@@ -1596,7 +1633,7 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
             const btn = document.getElementById('btnM2Segment');
             btn.disabled = true;
             try {
-                const seg = await getSegmenter();
+                await getSegmenter();
                 setStatus('ရွေးထားသော အိတ်ပုံမှ Background ကို ဖြတ်ထုတ်နေပါသည်...', 'info', 75);
 
                 const baseCanvas = document.createElement('canvas');
@@ -1614,7 +1651,7 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
 
                 const cropDataUrl = baseCanvas.toDataURL('image/png');
                 const rawCrop = await RawImage.fromURL(cropDataUrl);
-                const segOut = await seg(rawCrop);
+                const segOut = await runWithWasmFallback('segmenter', getSegmenter, (seg) => seg(rawCrop));
                 const maskObj = Array.isArray(segOut) ? segOut[0]?.mask : segOut?.mask;
                 if (!maskObj) {
                     throw new Error('Segmentation mask could not be generated.');
