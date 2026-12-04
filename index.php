@@ -65,6 +65,9 @@ $seo = buildStorefrontSeoContext($pdo, [
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- Bilingual i18n (Myanmar / English) -->
+    <script src="assets/js/i18n.js?v=1"></script>
+
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Padauk', sans-serif;
@@ -109,6 +112,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             box-shadow: 0 8px 26px -6px rgba(15, 23, 42, 0.14);
         }
         body.theme-christmas-snow .xmas-section-bar,
+        body.theme-christmas-snow #heroMenuBar,
         body.theme-christmas-snow #bestSellersSection > div:first-child,
         body.theme-christmas-snow #homePromotionsSection > div:first-child {
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(224, 242, 254, 0.22)) !important;
@@ -134,6 +138,8 @@ $seo = buildStorefrontSeoContext($pdo, [
         }
         body.theme-christmas-snow .xmas-section-bar select,
         body.theme-christmas-snow .xmas-section-bar button,
+        body.theme-christmas-snow #heroMenuBar .hero-menu-item:not(.hero-menu-active),
+        body.theme-christmas-snow #heroMenuBar #menuCategoriesBtn,
         body.theme-christmas-snow #bestSellersNavControls button,
         body.theme-christmas-snow #categoryTabs button.bg-white {
             background-color: rgba(255, 255, 255, 0.45) !important;
@@ -334,7 +340,7 @@ $seo = buildStorefrontSeoContext($pdo, [
     <div class="relative z-10 bg-stone-900 text-stone-200 text-xs py-2 px-3 sm:px-4 border-b border-stone-800">
         <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
-                <span class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
+                <span data-i18n="top.promoBadge" class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
                 <span id="topAnnouncementText" class="truncate text-[11px] sm:text-xs">✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery • နေ့ချင်း ကားဂိတ်ပို့</span>
             </div>
             <div class="flex items-center gap-4 text-[11px] text-stone-400">
@@ -343,7 +349,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <span id="topPhoneText">09-963000502</span>
                 </a>
                 <span class="hidden md:inline">|</span>
-                <span class="hidden md:inline">မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်</span>
+                <span data-i18n="top.branchesBadge" class="hidden md:inline">မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်</span>
             </div>
         </div>
     </div>
@@ -355,7 +361,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             <a href="index.php" id="brandHeaderLink" class="flex items-center group flex-shrink-0 min-w-0" title="Pont Pont Handbag Shop">
                 <!-- Wide Banner Logo (Replaces separate logo icon and text) -->
                 <div id="brandBannerWrapper" class="h-10 sm:h-16 flex items-center">
-                    <img id="brandBannerImg" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-9 sm:h-14 w-auto max-w-[130px] sm:max-w-[260px] object-contain transition duration-200 group-hover:scale-[1.02]">
+                    <img id="brandBannerImg" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Bag Shop" class="h-9 sm:h-14 w-auto max-w-[105px] sm:max-w-[260px] object-contain transition duration-200 group-hover:scale-[1.02]">
                 </div>
                 <!-- Default Fallback Icon + Text (Only shown if logo image is removed) -->
                 <div id="brandDefaultWrapper" class="hidden items-center gap-3">
@@ -367,7 +373,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                             <span id="brandShopName" class="text-xl font-extrabold tracking-tight text-stone-900">Pont Pont</span>
                             <span class="text-xs bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded-md">Mandalay</span>
                         </div>
-                        <p id="brandShopSubtitle" class="text-xs text-stone-500 font-medium">ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး</p>
+                        <p id="brandShopSubtitle" data-i18n="brand.subtitle" class="text-xs text-stone-500 font-medium">ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး</p>
                     </div>
                 </div>
             </a>
@@ -376,33 +382,39 @@ $seo = buildStorefrontSeoContext($pdo, [
             <div class="hidden md:flex flex-1 max-w-md mx-4">
                 <div class="relative w-full">
                     <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"></i>
-                    <input type="text" id="searchInput" placeholder="အိတ်အမည်၊ အမျိုးအစား ရှာဖွေရန်..." oninput="handleSearch(this.value)" class="w-full pl-10 pr-4 py-2.5 rounded-full bg-stone-100 border-none text-sm focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none transition">
+                    <input type="text" id="searchInput" data-i18n-placeholder="search.desktopPlaceholder" placeholder="အိတ်အမည်၊ အမျိုးအစား ရှာဖွေရန်..." oninput="handleSearch(this.value)" class="w-full pl-10 pr-4 py-2.5 rounded-full bg-stone-100 border-none text-sm focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none transition">
                 </div>
             </div>
 
             <!-- Action Buttons -->
-            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <!-- Language Switcher (Myanmar / English) -->
+                <div id="langSwitcher" class="inline-flex items-center rounded-xl bg-stone-100 border border-stone-200 p-0.5 text-[10px] sm:text-[11px] font-extrabold" role="group" aria-label="Language Switcher">
+                    <button type="button" id="langBtnMy" onclick="setSiteLang('my')" class="px-2 py-1 rounded-lg transition cursor-pointer" title="မြန်မာဘာသာ">MM</button>
+                    <button type="button" id="langBtnEn" onclick="setSiteLang('en')" class="px-2 py-1 rounded-lg transition cursor-pointer" title="English">EN</button>
+                </div>
+
                 <?php if ($isPromoPage): ?>
                 <a href="index.php" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5 border border-stone-200">
                     <i data-lucide="home" class="w-4 h-4 text-amber-600"></i>
-                    <span>Home</span>
+                    <span data-i18n="nav.home">ပင်မစာမျက်နှာ</span>
                 </a>
                 <span class="hidden sm:inline-flex px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 text-white text-xs font-extrabold items-center gap-1.5 shadow-md shadow-rose-600/20">
                     <i data-lucide="flame" class="w-4 h-4"></i>
-                    <span>Promotions</span>
+                    <span data-i18n="nav.promotions">Promotions</span>
                 </span>
                 <?php else: ?>
                 <!-- Promotion Items Page Link -->
-                <a href="promotions.php" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white text-[11px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-rose-600/20">
+                <a href="promotions.php" class="px-2 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white text-[10px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-rose-600/20">
                     <i data-lucide="flame" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                    <span>Promotions</span>
+                    <span data-i18n="nav.promotions">Promotions</span>
                 </a>
                 <?php endif; ?>
 
                 <!-- Admin Dashboard Button (shown when admin logged in) -->
                 <a id="adminBtn" href="admin.php" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs" title="Admin Dashboard">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Admin Dashboard</span>
+                    <span data-i18n="nav.adminDashboard" class="hidden sm:inline">Admin Dashboard</span>
                 </a>
 
                 <!-- User Account Button -->
@@ -415,7 +427,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <!-- Cart Button -->
                 <button onclick="toggleCartDrawer(true)" class="relative p-2 sm:px-4 sm:py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center gap-1.5 sm:gap-2 shadow-md shadow-amber-600/20">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">ခြင်းတောင်း</span>
+                    <span data-i18n="nav.cart" class="hidden sm:inline">ခြင်းတောင်း</span>
                     <span id="cartCountBadge" class="bg-stone-900 text-amber-300 text-[10px] sm:text-[11px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full">0</span>
                 </button>
             </div>
@@ -425,7 +437,7 @@ $seo = buildStorefrontSeoContext($pdo, [
         <div class="md:hidden px-4 pb-3">
             <div class="relative w-full">
                 <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
-                <input type="text" placeholder="အိတ်အမည် ရှာရန်..." oninput="handleSearch(this.value)" class="w-full pl-9 pr-4 py-2 rounded-xl bg-stone-100 border-none text-xs focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none transition">
+                <input type="text" id="mobileSearchInput" data-i18n-placeholder="search.mobilePlaceholder" placeholder="အိတ်အမည် ရှာရန်..." oninput="handleSearch(this.value)" class="w-full pl-9 pr-4 py-2 rounded-xl bg-stone-100 border-none text-xs focus:bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none transition">
             </div>
         </div>
     </header>
@@ -448,18 +460,18 @@ $seo = buildStorefrontSeoContext($pdo, [
             <div class="relative z-10 max-w-3xl space-y-4">
                 <div class="inline-flex items-center gap-2 bg-rose-500/25 text-rose-200 border border-rose-400/40 px-3 py-1 rounded-full text-xs font-bold">
                     <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-300"></i>
-                    <span>အထူး Promotion နှင့် Discount ပစ္စည်းများ</span>
+                    <span data-i18n="promoHero.badge">အထူး Promotion နှင့် Discount ပစ္စည်းများ</span>
                 </div>
-                <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                <h1 data-i18n="promoHero.title" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
                     🔥 Promotion Items &amp; Special Deals
                 </h1>
-                <p class="text-stone-300 text-sm sm:text-base leading-relaxed">
+                <p data-i18n="promoHero.desc" class="text-stone-300 text-sm sm:text-base leading-relaxed">
                     လျှော့ဈေးပေးထားသော အိတ်များနှင့် Promotion ပစ္စည်းများအားလုံးကို တစ်နေရာတည်းတွင် ရွေးချယ်မှာယူနိုင်ပါပြီ။ Checkout တွင် Active Coupon ကုဒ်များကိုလည်း ထပ်မံအသုံးပြုနိုင်ပါသည်။
                 </p>
                 <div id="promoActiveCouponsBar" class="flex flex-wrap gap-2 pt-1"></div>
                 <div class="pt-1">
                     <a href="index.php" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold border border-white/20 transition">
-                        <i data-lucide="arrow-left" class="w-4 h-4"></i> ပင်မစာမျက်နှာ (ပစ္စည်းအားလုံး) သို့ ပြန်သွားမည်
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> <span data-i18n="promoHero.backHome">ပင်မစာမျက်နှာ (ပစ္စည်းအားလုံး) သို့ ပြန်သွားမည်</span>
                     </a>
                 </div>
             </div>
@@ -480,12 +492,12 @@ $seo = buildStorefrontSeoContext($pdo, [
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-2 max-w-2xl">
                     <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
-                        <span>✨ မန္တလေး လက်လီ/လက်ကား ဆိုင်ကြီး</span>
+                        <span data-i18n="hero.badge">✨ မန္တလေး လက်လီ/လက်ကား ဆိုင်ကြီး</span>
                     </div>
-                    <h1 class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
+                    <h1 data-i18n="hero.title" class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
                         ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး
                     </h1>
-                    <p class="text-stone-300 text-xs sm:text-sm leading-relaxed line-clamp-2">
+                    <p data-i18n="hero.desc" class="text-stone-300 text-xs sm:text-sm leading-relaxed line-clamp-2">
                         ရုံးတက်၊ ကျောင်းတက်၊ ပွဲတက်နှင့် နေ့စဉ်သုံး လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်များကို မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်မှ လက်လီ/လက်ကား စိတ်ကြိုက်ရွေးချယ် မှာယူနိုင်ပါပြီ။
                     </p>
                 </div>
@@ -493,21 +505,21 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <div class="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end gap-2.5 flex-shrink-0">
                     <div class="flex flex-wrap gap-1.5">
                         <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
-                            <i data-lucide="truck" class="w-3 h-3 text-amber-400"></i> ကားဂိတ်ပို့
+                            <i data-lucide="truck" class="w-3 h-3 text-amber-400"></i> <span data-i18n="hero.pillShipping">ကားဂိတ်ပို့</span>
                         </span>
                         <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
-                            <i data-lucide="check-circle-2" class="w-3 h-3 text-amber-400"></i> လက်ကား (၅) လုံး+
+                            <i data-lucide="check-circle-2" class="w-3 h-3 text-amber-400"></i> <span data-i18n="hero.pillWholesale">လက်ကား (၅) လုံး+</span>
                         </span>
                         <span class="inline-flex items-center gap-1 bg-stone-800/80 px-2.5 py-1 rounded-lg text-[11px] text-amber-200">
-                            <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i> KPay / Wave / COD
+                            <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i> <span data-i18n="hero.pillPayment">KPay / Wave / COD</span>
                         </span>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <a href="promotions.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-xs font-extrabold shadow-md transition">
-                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> Promotion ပစ္စည်းများ
+                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> <span data-i18n="hero.ctaPromos">Promotion ပစ္စည်းများ</span>
                         </a>
                         <a href="#bestSellersSection" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold backdrop-blur-xs transition">
-                            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> အရောင်းရဆုံးများ
+                            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> <span data-i18n="hero.ctaBestSellers">အရောင်းရဆုံးများ</span>
                         </a>
                     </div>
                 </div>
@@ -515,6 +527,69 @@ $seo = buildStorefrontSeoContext($pdo, [
             <!-- Decorative circle -->
             <div class="absolute -right-10 -bottom-10 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
         </div>
+        <?php endif; ?>
+
+        <!-- Storefront Menu Bar (Below Hero Banner) -->
+        <nav id="heroMenuBar" aria-label="Storefront Menu Bar" class="relative z-30 rounded-2xl bg-white/95 backdrop-blur-md border border-stone-200/80 shadow-xs px-2.5 py-2 sm:px-4 sm:py-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+                    <!-- Categories Dropdown Button -->
+                    <div class="relative shrink-0">
+                        <button type="button" id="menuCategoriesBtn" onclick="toggleMenuCategoriesDropdown(event)" aria-expanded="false" aria-controls="menuCategoriesDropdown" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-300 text-xs font-bold transition shadow-xs cursor-pointer">
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="menu.categories">အမျိုးအစားများ</span>
+                            <i data-lucide="chevron-down" id="menuCategoriesChevron" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+                        </button>
+                    </div>
+
+                    <!-- Scrollable Menu Links -->
+                    <div class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto hide-scrollbar flex-1 min-w-0">
+                        <a href="index.php" data-menu-key="home" class="hero-menu-item <?php echo !$isPromoPage ? 'hero-menu-active bg-amber-600 text-white shadow-xs' : 'bg-stone-100/80 hover:bg-stone-200/80 text-stone-700'; ?> px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="menu.home">ပင်မ</span>
+                        </a>
+                        <button type="button" onclick="navigateHeroMenu('catalog')" data-menu-key="catalog" class="hero-menu-item bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span data-i18n="menu.allBags">အိတ်အားလုံး</span>
+                        </button>
+                        <button type="button" onclick="navigateHeroMenu('bestSellers')" data-menu-key="bestSellers" class="hero-menu-item bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span data-i18n="menu.bestSellers">အရောင်းရဆုံး</span>
+                        </button>
+                        <a href="promotions.php" data-menu-key="promotions" class="hero-menu-item <?php echo $isPromoPage ? 'hero-menu-active bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-xs' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70'; ?> px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+                            <span data-i18n="menu.promotions">Promotions</span>
+                        </a>
+                        <button type="button" onclick="navigateHeroMenu('announcements')" data-menu-key="announcements" class="hero-menu-item bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span data-i18n="menu.announcements">သတင်းနှင့် အစီအစဉ်</span>
+                        </button>
+                        <button type="button" id="heroMenuTiktokBtn" onclick="navigateHeroMenu('tiktok')" data-menu-key="tiktok" class="hero-menu-item hidden bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i data-lucide="video" class="w-3.5 h-3.5 text-pink-600"></i>
+                            <span data-i18n="menu.tiktok">TikTok ဗီဒီယို</span>
+                        </button>
+                        <button type="button" onclick="navigateHeroMenu('branches')" data-menu-key="branches" class="hero-menu-item bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span data-i18n="menu.branches">ဆိုင်ခွဲများနှင့် ဆက်သွယ်ရန်</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="hidden xl:flex items-center gap-1.5 text-[11px] font-semibold text-stone-500 pl-3 border-l border-stone-200 shrink-0">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i>
+                    <span data-i18n="menu.openHoursShort">နေ့စဉ် 8:00 AM - 7:00 PM</span>
+                </div>
+            </div>
+
+            <!-- Categories Dropdown Panel (Not clipped by horizontal scroll container) -->
+            <div id="menuCategoriesDropdown" class="hidden absolute left-0 right-0 sm:right-auto sm:w-[460px] top-full mt-2 z-40 bg-white rounded-2xl border border-stone-200 shadow-2xl p-3">
+                <div id="menuCategoriesList" class="grid grid-cols-2 gap-1.5 max-h-72 overflow-y-auto">
+                    <!-- Dynamic categories injected by renderMenuCategories() -->
+                </div>
+            </div>
+        </nav>
+
+        <?php if (!$isPromoPage): ?>
 
         <!-- TikTok Video Section (Below Hero Banner) -->
         <section id="tiktokSection" class="space-y-3 hidden">
@@ -524,12 +599,12 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <i data-lucide="video" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900">🎵 TikTok ဗီဒီယိုများ</h2>
-                        <p class="text-[11px] text-stone-500 font-medium">အိတ်ဒီဇိုင်းအသစ်များနှင့် အပြင်ပုံစံ ဗီဒီယိုများကို တိုက်ရိုက်ကြည့်ရှုပါ</p>
+                        <h2 data-i18n="tiktok.title" class="text-base sm:text-lg font-extrabold text-stone-900">🎵 TikTok ဗီဒီယိုများ</h2>
+                        <p data-i18n="tiktok.subtitle" class="text-[11px] text-stone-500 font-medium">အိတ်ဒီဇိုင်းအသစ်များနှင့် အပြင်ပုံစံ ဗီဒီယိုများကို တိုက်ရိုက်ကြည့်ရှုပါ</p>
                     </div>
                 </div>
                 <a id="tiktokProfileFollowBtn" href="#" target="_blank" rel="noopener" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold transition shadow-xs">
-                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> TikTok Follow လုပ်မည်
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i> <span data-i18n="tiktok.followBtn">TikTok Follow လုပ်မည်</span>
                 </a>
             </div>
             <div id="tiktokVideosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -542,14 +617,14 @@ $seo = buildStorefrontSeoContext($pdo, [
             <div class="xmas-section-bar flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i data-lucide="sparkles" class="w-5 h-5 text-amber-600"></i>
-                    <h2 class="text-lg font-bold text-stone-900">ဆိုင်သတင်းနှင့် အထူးအစီအစဉ်များ</h2>
+                    <h2 data-i18n="ann.title" class="text-lg font-bold text-stone-900">ဆိုင်သတင်းနှင့် အထူးအစီအစဉ်များ</h2>
                 </div>
                 <!-- Slider Nav Controls -->
                 <div id="announcementNavControls" class="flex items-center gap-2">
-                    <button id="annPrevBtn" onclick="prevAnnouncementSlide()" title="ရှေ့သို့" class="w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 flex items-center justify-center shadow-xs transition active:scale-95">
+                    <button id="annPrevBtn" onclick="prevAnnouncementSlide()" data-i18n-title="ann.prevTitle" title="ရှေ့သို့" class="w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 flex items-center justify-center shadow-xs transition active:scale-95">
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
-                    <button id="annNextBtn" onclick="nextAnnouncementSlide()" title="နောက်သို့" class="w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 flex items-center justify-center shadow-xs transition active:scale-95">
+                    <button id="annNextBtn" onclick="nextAnnouncementSlide()" data-i18n-title="ann.nextTitle" title="နောက်သို့" class="w-8 h-8 rounded-full bg-white border border-stone-200 text-stone-700 hover:bg-stone-100 flex items-center justify-center shadow-xs transition active:scale-95">
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -576,15 +651,15 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <i data-lucide="award" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h2 class="text-sm sm:text-base font-extrabold text-stone-900">🔥 အရောင်းရဆုံး အိတ်များ (Best Sellers)</h2>
-                        <p class="text-[11px] text-stone-500 font-medium">အော်ဒါအတက်ဆုံး Top 10 ဒီဇိုင်းများ (Slideshow)</p>
+                        <h2 data-i18n="best.title" class="text-sm sm:text-base font-extrabold text-stone-900">🔥 အရောင်းရဆုံး အိတ်များ (Best Sellers)</h2>
+                        <p data-i18n="best.subtitle" class="text-[11px] text-stone-500 font-medium">အော်ဒါအတက်ဆုံး Top 10 ဒီဇိုင်းများ (Slideshow)</p>
                     </div>
                 </div>
                 <div id="bestSellersNavControls" class="flex items-center gap-1.5">
-                    <button type="button" id="bestSellerPrevBtn" onclick="prevBestSellerSlide()" title="ရှေ့သို့" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95">
+                    <button type="button" id="bestSellerPrevBtn" onclick="prevBestSellerSlide()" data-i18n-title="ann.prevTitle" title="ရှေ့သို့" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95">
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </button>
-                    <button type="button" id="bestSellerNextBtn" onclick="nextBestSellerSlide()" title="နောက်သို့" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95">
+                    <button type="button" id="bestSellerNextBtn" onclick="nextBestSellerSlide()" data-i18n-title="ann.nextTitle" title="နောက်သို့" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95">
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </button>
                 </div>
@@ -607,12 +682,12 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <i data-lucide="flame" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h2 class="text-sm sm:text-base font-extrabold text-stone-900">🎁 Promotion ပေးထားသော အိတ်များ</h2>
-                        <p class="text-[11px] text-stone-500 font-medium">အထူးလျှော့ဈေးနှင့် Promotion ပေးထားသော ဒီဇိုင်းများ</p>
+                        <h2 data-i18n="homePromo.title" class="text-sm sm:text-base font-extrabold text-stone-900">🎁 Promotion ပေးထားသော အိတ်များ</h2>
+                        <p data-i18n="homePromo.subtitle" class="text-[11px] text-stone-500 font-medium">အထူးလျှော့ဈေးနှင့် Promotion ပေးထားသော ဒီဇိုင်းများ</p>
                     </div>
                 </div>
                 <a href="promotions.php" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white text-[11px] font-extrabold transition shadow-xs">
-                    <span>ဆက်လက်ကြည့်ရှုရန်</span>
+                    <span data-i18n="homePromo.viewAll">ဆက်လက်ကြည့်ရှုရန်</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </a>
             </div>
@@ -623,19 +698,19 @@ $seo = buildStorefrontSeoContext($pdo, [
         <?php endif; ?>
 
         <!-- Categories Filter Tabs -->
-        <div class="space-y-4">
+        <div id="catalogSection" class="space-y-4">
             <div class="xmas-section-bar flex items-center justify-between flex-wrap gap-3">
                 <div class="flex items-center gap-2">
                     <i data-lucide="<?php echo $isPromoPage ? 'flame' : 'layout-grid'; ?>" class="w-5 h-5 <?php echo $isPromoPage ? 'text-rose-600' : 'text-amber-600'; ?>"></i>
-                    <h2 class="text-xl font-extrabold text-stone-900"><?php echo $isPromoPage ? 'Promotion ပေးထားသော ကုန်ပစ္စည်းများ' : 'ပစ္စည်းအမျိုးအစားများ'; ?></h2>
+                    <h2 data-i18n="<?php echo $isPromoPage ? 'catalog.promoTitle' : 'catalog.title'; ?>" class="text-xl font-extrabold text-stone-900"><?php echo $isPromoPage ? 'Promotion ပေးထားသော ကုန်ပစ္စည်းများ' : 'ပစ္စည်းအမျိုးအစားများ'; ?></h2>
                 </div>
                 <div class="flex items-center gap-2">
-                    <label class="text-xs text-stone-500 font-medium">အစီအစဉ် -</label>
+                    <label data-i18n="catalog.sortLabel" class="text-xs text-stone-500 font-medium">အစီအစဉ် -</label>
                     <select id="sortBy" onchange="renderProducts()" class="bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="featured">အထူးအကြံပြု (Featured)</option>
-                        <option value="price-asc">ဈေးနှုန်း: အနိမ့်မှ အမြင့်</option>
-                        <option value="price-desc">ဈေးနှုန်း: အမြင့်မှ အနိမ့်</option>
-                        <option value="rating">သုံးသပ်ချက် အများဆုံး</option>
+                        <option value="featured" data-i18n="catalog.sortFeatured">အထူးအကြံပြု (Featured)</option>
+                        <option value="price-asc" data-i18n="catalog.sortPriceAsc">ဈေးနှုန်း: အနိမ့်မှ အမြင့်</option>
+                        <option value="price-desc" data-i18n="catalog.sortPriceDesc">ဈေးနှုန်း: အမြင့်မှ အနိမ့်</option>
+                        <option value="rating" data-i18n="catalog.sortRating">သုံးသပ်ချက် အများဆုံး</option>
                     </select>
                 </div>
             </div>
@@ -683,15 +758,15 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <div class="w-16 h-16 bg-stone-100 text-stone-400 rounded-full flex items-center justify-center mx-auto mb-3">
                     <i data-lucide="search-x" class="w-8 h-8"></i>
                 </div>
-                <h3 class="text-base font-bold text-stone-800">ရှာဖွေထားသော အိတ် မတွေ့ရှိပါ</h3>
-                <p class="text-xs text-stone-500 mt-1">အခြား အမည် သို့မဟုတ် အမျိုးအစားတစ်ခုခုကို ရွေးချယ်ကြည့်ပါ။</p>
+                <h3 data-i18n="catalog.emptyTitle" class="text-base font-bold text-stone-800">ရှာဖွေထားသော အိတ် မတွေ့ရှိပါ</h3>
+                <p data-i18n="catalog.emptyDesc" class="text-xs text-stone-500 mt-1">အခြား အမည် သို့မဟုတ် အမျိုးအစားတစ်ခုခုကို ရွေးချယ်ကြည့်ပါ။</p>
             </div>
         </div>
 
     </main>
 
     <!-- Footer & Shop Info -->
-    <footer class="relative z-10 bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
+    <footer id="shopFooter" class="relative z-10 bg-stone-900 text-stone-300 mt-16 border-t border-stone-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <!-- Col 1: Brand Info -->
@@ -701,72 +776,72 @@ $seo = buildStorefrontSeoContext($pdo, [
                             <img id="footerBrandLogoImg" src="assets/images/pontpont_logo.jpg" alt="Pont Pont Handbag" class="h-10 sm:h-12 w-auto max-w-[200px] object-contain">
                         </div>
                     </div>
-                    <p class="text-xs text-stone-400 leading-relaxed">
+                    <p data-i18n="footer.about" class="text-xs text-stone-400 leading-relaxed">
                         မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ် လက်လီ/လက်ကား အရောင်းဆိုင်ကြီး။
                     </p>
-                    <p class="text-xs text-amber-400 font-semibold">
+                    <p data-i18n="footer.hours" class="text-xs text-amber-400 font-semibold">
                         ဆိုင်ဖွင့်ချိန်: နေ့စဉ် မနက် 8:00 AM မှ ည 7:00 PM အထိ
                     </p>
                 </div>
 
                 <!-- Col 2: Branches -->
                 <div class="space-y-3">
-                    <h4 class="text-sm font-bold text-white uppercase tracking-wider">မန္တလေး ဆိုင်ခွဲ (၃) ဆိုင်</h4>
+                    <h4 data-i18n="footer.branchesTitle" class="text-sm font-bold text-white uppercase tracking-wider">မန္တလေး ဆိုင်ခွဲ (၃) ဆိုင်</h4>
                     <ul class="text-xs space-y-2.5 text-stone-400">
                         <li>
-                            <strong class="text-stone-200 block">ပင်မဆိုင် - ၆၅ လမ်း</strong>
-                            ၆၅ လမ်း၊ ၁၀၇ လမ်းနှင့် ၁၀၈ လမ်းကြား၊ မန္တလေးမြို့။
+                            <strong data-i18n="footer.b1Name" class="text-stone-200 block">ပင်မဆိုင် - ၆၅ လမ်း</strong>
+                            <span data-i18n="footer.b1Addr">၆၅ လမ်း၊ ၁၀၇ လမ်းနှင့် ၁၀၈ လမ်းကြား၊ မန္တလေးမြို့။</span>
                         </li>
                         <li>
-                            <strong class="text-stone-200 block">ဆိုင်ခွဲ (၂) - ၇၃ လမ်း</strong>
-                            ၇၃ လမ်း၊ ၃၆ လမ်းနှင့် ၃၇ လမ်းကြား၊ မန္တလေးမြို့။
+                            <strong data-i18n="footer.b2Name" class="text-stone-200 block">ဆိုင်ခွဲ (၂) - ၇၃ လမ်း</strong>
+                            <span data-i18n="footer.b2Addr">၇၃ လမ်း၊ ၃၆ လမ်းနှင့် ၃၇ လမ်းကြား၊ မန္တလေးမြို့။</span>
                         </li>
                         <li>
-                            <strong class="text-stone-200 block">ဆိုင်ခွဲ (၃) - တံခွန်တိုင်</strong>
-                            ၇၈ လမ်း (ရန်ကုန်-မန္တလေး လမ်းမကြီး)၊ တံခွန်တိုင်ဈေးအနီး၊ မန္တလေးမြို့။
+                            <strong data-i18n="footer.b3Name" class="text-stone-200 block">ဆိုင်ခွဲ (၃) - တံခွန်တိုင်</strong>
+                            <span data-i18n="footer.b3Addr">၇၈ လမ်း (ရန်ကုန်-မန္တလေး လမ်းမကြီး)၊ တံခွန်တိုင်ဈေးအနီး၊ မန္တလေးမြို့။</span>
                         </li>
                     </ul>
                 </div>
 
                 <!-- Col 3: Contact, Social & Payments -->
                 <div class="space-y-3">
-                    <h4 class="text-sm font-bold text-white uppercase tracking-wider">ဆက်သွယ်ရန် ဖုန်းနံပါတ်များ</h4>
+                    <h4 data-i18n="footer.phonesTitle" class="text-sm font-bold text-white uppercase tracking-wider">ဆက်သွယ်ရန် ဖုန်းနံပါတ်များ</h4>
                     <div id="footerPhonesList" class="space-y-1.5 text-xs">
                         <a href="tel:09963000502" class="block text-amber-400 font-bold hover:underline">📞 09-963000502</a>
                         <a href="tel:09750072752" class="block text-stone-300 hover:text-white">📞 09-750072752</a>
                         <a href="tel:09404448881" class="block text-stone-300 hover:text-white">📞 09-404448881</a>
                     </div>
                     <div id="footerSocialLinksSection" class="pt-2 hidden">
-                        <h5 class="text-xs font-semibold text-stone-300 mb-2">Social Media Accounts</h5>
+                        <h5 data-i18n="footer.socialsTitle" class="text-xs font-semibold text-stone-300 mb-2">Social Media Accounts</h5>
                         <div id="footerSocialLinks" class="flex flex-wrap gap-2"></div>
                     </div>
                     <div class="pt-2">
-                        <h5 class="text-xs font-semibold text-stone-300 mb-1.5">ငွေပေးချေမှု နည်းလမ်းများ</h5>
+                        <h5 data-i18n="footer.paymentsTitle" class="text-xs font-semibold text-stone-300 mb-1.5">ငွေပေးချေမှု နည်းလမ်းများ</h5>
                         <div class="flex gap-2">
                             <span class="bg-blue-900/60 text-blue-300 border border-blue-700/50 text-[10px] font-bold px-2 py-1 rounded">KBZPay</span>
                             <span class="bg-amber-900/60 text-amber-300 border border-amber-700/50 text-[10px] font-bold px-2 py-1 rounded">WavePay</span>
-                            <span class="bg-stone-800 text-stone-300 border border-stone-700 text-[10px] font-bold px-2 py-1 rounded">COD အိမ်ရောက်ငွေချေ</span>
+                            <span data-i18n="footer.codBadge" class="bg-stone-800 text-stone-300 border border-stone-700 text-[10px] font-bold px-2 py-1 rounded">COD အိမ်ရောက်ငွေချေ</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Col 4: Wholesale Info -->
                 <div class="space-y-3">
-                    <h4 class="text-sm font-bold text-white uppercase tracking-wider">လက်ကား မှာယူလိုသူများအတွက်</h4>
-                    <p class="text-xs text-stone-400 leading-relaxed">
+                    <h4 data-i18n="footer.wholesaleTitle" class="text-sm font-bold text-white uppercase tracking-wider">လက်ကား မှာယူလိုသူများအတွက်</h4>
+                    <p data-i18n="footer.wholesaleDesc" class="text-xs text-stone-400 leading-relaxed">
                         နယ်ဝေးမှ ပြန်လည်ရောင်းချလိုသော လက်ကားမိတ်ဆွေများအတွက် အိတ် (၅) လုံးနှင့်အထက် လက်ကားဈေးနှုန်း သီးသန့်ဖြင့် မန္တလေးမှ နေ့ချင်း ကားဂိတ်တင်ပေးပါသည်။
                     </p>
-                    <div class="p-3 rounded-xl bg-stone-800/80 border border-stone-700/60 text-xs text-amber-300">
+                    <div data-i18n="footer.wholesaleNote" class="p-3 rounded-xl bg-stone-800/80 border border-stone-700/60 text-xs text-amber-300">
                         ✨ လက်ကားဈေးနှုန်းများကို အိတ်တစ်ခုချင်းစီတွင် ကြည့်ရှုနိုင်ပါသည်။
                     </div>
                 </div>
             </div>
 
             <div class="mt-12 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
-                <p>© 2026 Pont Pont Handbag Shop (မန္တလေး). All rights reserved.</p>
+                <p data-i18n="footer.copyright">© 2026 Pont Pont Handbag Shop (မန္တလေး). All rights reserved.</p>
                 <div class="flex flex-wrap items-center gap-4">
-                    <a href="privacy.php" class="text-stone-400 hover:text-amber-300 transition">Privacy Policy</a>
-                    <a href="data-deletion.php" class="text-stone-400 hover:text-amber-300 transition">User Data Deletion</a>
+                    <a href="privacy.php" data-i18n="footer.privacy" class="text-stone-400 hover:text-amber-300 transition">Privacy Policy</a>
+                    <a href="data-deletion.php" data-i18n="footer.dataDeletion" class="text-stone-400 hover:text-amber-300 transition">User Data Deletion</a>
                     <span>Designed for Bluehost Web Hosting &amp; Mobile Flutter App</span>
                 </div>
             </div>
@@ -816,15 +891,15 @@ $seo = buildStorefrontSeoContext($pdo, [
 
                         <!-- Colors Selection -->
                         <div>
-                            <label class="block text-xs font-bold text-stone-700 mb-2">အရောင် ရွေးချယ်ရန် (Colors) - <span id="selectedColorName" class="text-amber-600"></span></label>
+                            <label class="block text-xs font-bold text-stone-700 mb-2"><span data-i18n="product.selectColor">အရောင် ရွေးချယ်ရန် (Colors) - </span><span id="selectedColorName" class="text-amber-600"></span></label>
                             <div id="modalColorsList" class="flex flex-wrap gap-2"></div>
                         </div>
 
                         <!-- Specs -->
                         <div class="text-xs space-y-1 text-stone-600 bg-stone-50 p-3 rounded-xl border border-stone-200/60">
-                            <p><strong>သားရေအမျိုးအစား:</strong> <span id="modalProductMaterial"></span></p>
-                            <p><strong>ဆိုဒ်အတိုင်းအတာ:</strong> <span id="modalProductDimensions"></span></p>
-                            <p><strong>ပစ္စည်းအခြေအနေ:</strong> <span id="modalProductStock" class="font-bold text-emerald-600"></span></p>
+                            <p><strong data-i18n="product.materialLabel">သားရေအမျိုးအစား:</strong> <span id="modalProductMaterial"></span></p>
+                            <p><strong data-i18n="product.dimensionsLabel">ဆိုဒ်အတိုင်းအတာ:</strong> <span id="modalProductDimensions"></span></p>
+                            <p><strong data-i18n="product.stockLabel">ပစ္စည်းအခြေအနေ:</strong> <span id="modalProductStock" class="font-bold text-emerald-600"></span></p>
                         </div>
 
                         <!-- Description -->
@@ -834,9 +909,9 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <div class="flex flex-col sm:flex-row gap-2 pt-2">
                             <button id="modalAddToCartBtn" onclick="addModalProductToCart()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition shadow-md shadow-amber-600/20 flex items-center justify-center gap-2">
                                 <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                                <span>ခြင်းတောင်းထဲ ထည့်မည်</span>
+                                <span data-i18n="product.addToCart">ခြင်းတောင်းထဲ ထည့်မည်</span>
                             </button>
-                            <button id="modalBuyNowBtn" onclick="buyNowModalProduct()" class="w-full sm:w-auto px-5 bg-stone-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">
+                            <button id="modalBuyNowBtn" onclick="buyNowModalProduct()" data-i18n="product.buyNow" class="w-full sm:w-auto px-5 bg-stone-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">
                                 တန်းဝယ်မည်
                             </button>
                         </div>
@@ -868,10 +943,10 @@ $seo = buildStorefrontSeoContext($pdo, [
 
                     <!-- Promo Code Box -->
                     <div class="p-3 rounded-2xl bg-stone-50 border border-stone-200 space-y-2">
-                        <label class="block text-xs font-bold text-stone-700">လျှော့ဈေးကူပွန် ကုဒ် (Promo Code)</label>
+                        <label data-i18n="cart.promoLabel" class="block text-xs font-bold text-stone-700">လျှော့ဈေးကူပွန် ကုဒ် (Promo Code)</label>
                         <div class="flex gap-2">
-                            <input type="text" id="promoInput" placeholder="ဥပမာ: PONTPONT10" class="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none uppercase font-mono">
-                            <button onclick="applyPromoCode()" class="px-3 py-1.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-bold transition">Apply</button>
+                            <input type="text" id="promoInput" data-i18n-placeholder="cart.promoPlaceholder" placeholder="ဥပမာ: PONTPONT10" class="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none uppercase font-mono">
+                            <button onclick="applyPromoCode()" data-i18n="cart.promoApply" class="px-3 py-1.5 bg-stone-800 hover:bg-stone-900 text-white rounded-xl text-xs font-bold transition">Apply</button>
                         </div>
                         <p id="promoMessage" class="text-[11px] font-semibold text-emerald-600 hidden"></p>
                     </div>
@@ -879,15 +954,15 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <!-- Pricing Summary -->
                     <div class="bg-stone-50 p-4 rounded-2xl border border-stone-200 space-y-2 text-xs">
                         <div class="flex justify-between text-stone-600">
-                            <span>ပစ္စည်းစုစုပေါင်း:</span>
+                            <span data-i18n="cart.subtotalLabel">ပစ္စည်းစုစုပေါင်း:</span>
                             <span id="cartSubtotalText" class="font-bold">0 Ks</span>
                         </div>
                         <div id="cartDiscountRow" class="flex justify-between text-emerald-600 hidden">
-                            <span>ကူပွန်လျှော့ဈေး (10%):</span>
+                            <span data-i18n="cart.discountLabel">ကူပွန်လျှော့ဈေး:</span>
                             <span id="cartDiscountText" class="font-bold">-0 Ks</span>
                         </div>
                         <div class="border-t border-stone-200 pt-2 flex justify-between text-sm font-extrabold text-stone-900">
-                            <span>ကျသင့်ငွေ စုစုပေါင်း:</span>
+                            <span data-i18n="cart.totalLabel">ကျသင့်ငွေ စုစုပေါင်း:</span>
                             <span id="cartTotalText" class="text-amber-700">0 Ks</span>
                         </div>
                     </div>
@@ -896,22 +971,22 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <!-- Checkout Form (Step 2) -->
                 <div id="cartStepCheckout" class="space-y-4 hidden">
                     <button onclick="switchCartStep('items')" class="text-xs text-amber-600 font-bold hover:underline flex items-center gap-1 mb-2">
-                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> ခြင်းတောင်းသို့ ပြန်သွားမည်
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> <span data-i18n="cart.backToCart">ခြင်းတောင်းသို့ ပြန်သွားမည်</span>
                     </button>
 
-                    <h4 class="text-sm font-extrabold text-stone-900 border-b pb-2">ပို့ဆောင်ရမည့် လိပ်စာ ဖြည့်စွက်ပါ</h4>
+                    <h4 data-i18n="cart.shippingHeading" class="text-sm font-extrabold text-stone-900 border-b pb-2">ပို့ဆောင်ရမည့် လိပ်စာ ဖြည့်စွက်ပါ</h4>
 
                     <div class="space-y-3 text-xs">
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1">အမည် (Customer Name) *</label>
-                            <input type="text" id="orderCustomerName" placeholder="မပုံ့ပုံ့" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            <label data-i18n="cart.nameLabel" class="block font-bold text-stone-700 mb-1">အမည် (Customer Name) *</label>
+                            <input type="text" id="orderCustomerName" data-i18n-placeholder="cart.namePlaceholder" placeholder="မပုံ့ပုံ့" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1">ဖုန်းနံပါတ် (Phone Number) *</label>
+                            <label data-i18n="cart.phoneLabel" class="block font-bold text-stone-700 mb-1">ဖုန်းနံပါတ် (Phone Number) *</label>
                             <input type="tel" id="orderPhone" placeholder="09xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1">မြို့နယ် (City) *</label>
+                            <label data-i18n="cart.cityLabel" class="block font-bold text-stone-700 mb-1">မြို့နယ် (City) *</label>
                             <select id="orderCity" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none bg-white">
                                 <option value="Mandalay (မန္တလေး - မြို့တွင်း)">Mandalay (မန္တလေး - မြို့တွင်း)</option>
                                 <option value="Pyin Oo Lwin (ပြင်ဦးလွင်)">Pyin Oo Lwin (ပြင်ဦးလွင်)</option>
@@ -924,17 +999,17 @@ $seo = buildStorefrontSeoContext($pdo, [
                             </select>
                         </div>
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1">အသေးစိတ် လိပ်စာ / အိမ်နံပါတ် / လမ်း *</label>
-                            <textarea id="orderAddress" rows="2" placeholder="အမှတ် (၁၂)၊ ၇၃ လမ်း၊ ..." class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
+                            <label data-i18n="cart.addressLabel" class="block font-bold text-stone-700 mb-1">အသေးစိတ် လိပ်စာ / အိမ်နံပါတ် / လမ်း *</label>
+                            <textarea id="orderAddress" rows="2" data-i18n-placeholder="cart.addressPlaceholder" placeholder="အမှတ် (၁၂)၊ ၇၃ လမ်း၊ ..." class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
                         </div>
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1">မှတ်ချက် (Optional Note)</label>
-                            <input type="text" id="orderNote" placeholder="ကားဂိတ်တင်ပေးရန် သို့မဟုတ် ဆက်သွယ်ရန်အချိန်" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            <label data-i18n="cart.noteLabel" class="block font-bold text-stone-700 mb-1">မှတ်ချက် (Optional Note)</label>
+                            <input type="text" id="orderNote" data-i18n-placeholder="cart.notePlaceholder" placeholder="ကားဂိတ်တင်ပေးရန် သို့မဟုတ် ဆက်သွယ်ရန်အချိန်" class="w-full px-3 py-2 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
 
                         <!-- Payment Method Selection -->
                         <div class="pt-2">
-                            <label class="block font-bold text-stone-700 mb-1.5">ငွေပေးချေမှု နည်းလမ်း ရွေးချယ်ပါ *</label>
+                            <label data-i18n="cart.paymentMethodLabel" class="block font-bold text-stone-700 mb-1.5">ငွေပေးချေမှု နည်းလမ်း ရွေးချယ်ပါ *</label>
                             <div id="checkoutPaymentMethodsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                 <label class="payment-card border border-amber-500 bg-amber-50/30 rounded-xl p-2.5 text-center cursor-pointer hover:border-amber-500 transition">
                                     <input type="radio" name="paymentMethod" value="KPay" checked onchange="togglePaymentDetails()" class="hidden">
@@ -958,30 +1033,30 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <div id="transferInfoBox" class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-xs space-y-2">
                             <div class="flex items-center justify-between">
                                 <span class="font-bold text-blue-900" id="transferTitle">KPay အကောင့်နံပါတ်</span>
-                                <button type="button" id="btnCopyAccount" onclick="copyAccountNo()" class="bg-white border border-blue-200 px-2.5 py-1 rounded-lg text-[11px] font-bold text-blue-800 hover:bg-blue-100 transition">
+                                <button type="button" id="btnCopyAccount" onclick="copyAccountNo()" data-i18n="cart.copyAccBtn" class="bg-white border border-blue-200 px-2.5 py-1 rounded-lg text-[11px] font-bold text-blue-800 hover:bg-blue-100 transition">
                                     📋 Copy နံပါတ်
                                 </button>
                             </div>
                             <p class="font-extrabold text-stone-900 text-sm" id="transferPhoneDisplay">09-963000502</p>
-                            <p class="text-[11px] text-stone-600" id="transferNameRow">Account Name: <strong id="transferNameDisplay">Ma Pont Pont (မပုံ့)</strong></p>
+                            <p class="text-[11px] text-stone-600" id="transferNameRow"><span data-i18n="cart.accountNamePrefix">Account Name:</span> <strong id="transferNameDisplay">Ma Pont Pont (မပုံ့)</strong></p>
                             <p id="transferInstructions" class="text-[11px] text-stone-600 bg-white/70 p-2 rounded-xl border border-blue-100 leading-relaxed hidden"></p>
                             
                             <!-- QR Code Preview if configured -->
                             <div id="transferQrBox" class="p-2 bg-white rounded-xl border border-blue-200 flex items-center gap-3 hidden">
                                 <img id="transferQrImg" src="" alt="QR" class="w-16 h-16 object-contain rounded-lg border border-stone-200">
                                 <div class="text-[11px] text-stone-600 space-y-0.5">
-                                    <span class="font-bold text-stone-900 block">QR Code Scan ၍ ပေးချေနိုင်ပါသည်</span>
-                                    <a id="transferQrLink" href="" target="_blank" class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-bold underline">ပုံကြီးကြည့်ရန် ↗</a>
+                                    <span data-i18n="cart.qrHeading" class="font-bold text-stone-900 block">QR Code Scan ၍ ပေးချေနိုင်ပါသည်</span>
+                                    <a id="transferQrLink" href="" target="_blank" data-i18n="cart.qrViewFull" class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 font-bold underline">ပုံကြီးကြည့်ရန် ↗</a>
                                 </div>
                             </div>
 
                             <div id="transferTxRefRow">
                                 <label class="block font-bold text-blue-950 mt-2 mb-1" id="labelTxRef">ငွေလွှဲပြေစာ နောက်ဆုံး (၆) လုံး (Transaction Ref) *</label>
-                                <input type="text" id="orderTxRef" placeholder="ဥပမာ: 849201" class="w-full px-3 py-1.5 rounded-xl border border-blue-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                <input type="text" id="orderTxRef" data-i18n-placeholder="cart.txRefPlaceholder" placeholder="ဥပမာ: 849201" class="w-full px-3 py-1.5 rounded-xl border border-blue-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
                             </div>
                             <!-- Payment Slip Upload -->
                             <div class="pt-2 border-t border-blue-200/60" id="transferSlipRow">
-                                <label class="block font-bold text-blue-950 mb-1" id="labelSlipUpload">ငွေလွှဲပြေစာ Screenshot ပုံတင်ရန် (Payment Slip)</label>
+                                <label class="block font-bold text-blue-950 mb-1" id="labelSlipUpload" data-i18n="cart.slipLabel">ငွေလွှဲပြေစာ Screenshot ပုံတင်ရန် (Payment Slip)</label>
                                 <input type="file" id="orderSlipInput" accept="image/*" onchange="handleSlipFileSelect(event)" class="w-full text-xs text-stone-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
                                 <div id="slipPreviewContainer" class="mt-2 relative inline-block hidden">
                                     <img id="slipPreviewImg" class="w-20 h-24 object-cover rounded-lg border border-blue-300 shadow-sm" src="" alt="Slip Preview">
@@ -997,25 +1072,25 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                         <i data-lucide="check-circle" class="w-10 h-10"></i>
                     </div>
-                    <h3 class="text-xl font-extrabold text-stone-900">အော်ဒါမှာယူမှု အောင်မြင်ပါသည်! 🎉</h3>
-                    <p class="text-xs text-stone-600 leading-relaxed">
+                    <h3 data-i18n="cart.successTitle" class="text-xl font-extrabold text-stone-900">အော်ဒါမှာယူမှု အောင်မြင်ပါသည်! 🎉</h3>
+                    <p data-i18n="cart.successDesc" class="text-xs text-stone-600 leading-relaxed">
                         ပုံ့ပုံ့ အိတ်ဆိုင်အား အားပေးမှုကို ကျေးဇူးတင်ရှိပါသည်။ ဆိုင်ဝန်ထမ်းမှ မကြာမီ ဖုန်းဆက်သွယ်ပြီး အော်ဒါအတည်ပြုပေးပါမည်။
                     </p>
                     <div class="bg-stone-50 p-4 rounded-2xl border border-stone-200 text-left text-xs space-y-1.5">
                         <div class="flex justify-between">
-                            <span class="text-stone-500">Order ID:</span>
+                            <span data-i18n="cart.successOrderId" class="text-stone-500">Order ID:</span>
                             <span id="successOrderId" class="font-mono font-bold text-amber-700"></span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-stone-500">စုစုပေါင်း ကျသင့်ငွေ:</span>
+                            <span data-i18n="cart.successTotal" class="text-stone-500">စုစုပေါင်း ကျသင့်ငွေ:</span>
                             <span id="successOrderTotal" class="font-bold text-stone-900"></span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-stone-500">ငွေပေးချေမှု:</span>
+                            <span data-i18n="cart.successPayment" class="text-stone-500">ငွေပေးချေမှု:</span>
                             <span id="successOrderPayment" class="font-bold text-stone-900"></span>
                         </div>
                     </div>
-                    <button onclick="toggleCartDrawer(false); location.reload();" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-amber-600/20">
+                    <button onclick="toggleCartDrawer(false); location.reload();" data-i18n="cart.continueShopping" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-amber-600/20">
                         ဈေးဝယ်ခြင်း ဆက်လုပ်မည်
                     </button>
                 </div>
@@ -1024,12 +1099,12 @@ $seo = buildStorefrontSeoContext($pdo, [
             <!-- Drawer Footer Buttons -->
             <div id="cartDrawerFooter" class="p-4 border-t border-stone-200 bg-stone-50">
                 <button id="cartNextBtn" onclick="proceedToCheckout()" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3.5 rounded-xl text-xs transition shadow-md shadow-amber-600/20 flex items-center justify-center gap-2">
-                    <span>ငွေရှင်းမည် (Proceed to Checkout)</span>
+                    <span data-i18n="cart.proceedBtn">ငွေရှင်းမည် (Proceed to Checkout)</span>
                     <i data-lucide="arrow-right" class="w-4 h-4"></i>
                 </button>
                 <button id="cartSubmitBtn" onclick="submitOrder()" class="hidden w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-xs transition shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2">
                     <i data-lucide="check" class="w-4 h-4"></i>
-                    <span>အော်ဒါ အတည်ပြုမည် (Confirm Order)</span>
+                    <span data-i18n="cart.confirmBtn">အော်ဒါ အတည်ပြုမည် (Confirm Order)</span>
                 </button>
             </div>
         </div>
@@ -1044,10 +1119,10 @@ $seo = buildStorefrontSeoContext($pdo, [
 
             <!-- Tabs -->
             <div class="flex border-b border-stone-200 mb-6">
-                <button id="authTabLogin" onclick="switchAuthTab('login')" class="flex-1 pb-3 text-sm font-bold text-amber-600 border-b-2 border-amber-600 text-center">
+                <button id="authTabLogin" onclick="switchAuthTab('login')" data-i18n="auth.tabLogin" class="flex-1 pb-3 text-sm font-bold text-amber-600 border-b-2 border-amber-600 text-center">
                     အကောင့်ဝင်ရန် (Login)
                 </button>
-                <button id="authTabRegister" onclick="switchAuthTab('register')" class="flex-1 pb-3 text-sm font-bold text-stone-500 border-b-2 border-transparent text-center hover:text-stone-800">
+                <button id="authTabRegister" onclick="switchAuthTab('register')" data-i18n="auth.tabRegister" class="flex-1 pb-3 text-sm font-bold text-stone-500 border-b-2 border-transparent text-center hover:text-stone-800">
                     အကောင့်သစ်ဖွင့်ရန် (Sign Up)
                 </button>
             </div>
@@ -1055,21 +1130,21 @@ $seo = buildStorefrontSeoContext($pdo, [
             <!-- Login Form -->
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Email)</label>
+                    <label data-i18n="auth.email" class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Email)</label>
                     <input type="email" id="loginEmail" required placeholder="admin@pontpont.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>
+                    <label data-i18n="auth.password" class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>
                     <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-[11px] text-amber-900">
-                    <p class="font-bold">🔑 စမ်းသပ်ရန် Demo Accounts:</p>
+                    <p data-i18n="auth.demoTitle" class="font-bold">🔑 စမ်းသပ်ရန် Demo Accounts:</p>
                     <div class="flex justify-between mt-1">
                         <span>Admin: <code>admin@pontpont.com</code></span>
-                        <button type="button" onclick="fillDemo('admin@pontpont.com', 'admin123')" class="text-amber-700 font-bold underline">Fill</button>
+                        <button type="button" onclick="fillDemo('admin@pontpont.com', 'admin123')" data-i18n="auth.fill" class="text-amber-700 font-bold underline">Fill</button>
                     </div>
                 </div>
-                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md shadow-amber-600/20">
+                <button type="submit" data-i18n="auth.loginBtn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md shadow-amber-600/20">
                     အကောင့်ဝင်မည်
                 </button>
             </form>
@@ -1077,30 +1152,30 @@ $seo = buildStorefrontSeoContext($pdo, [
             <!-- Register Form -->
             <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-3 hidden">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">အမည် (Full Name) *</label>
+                    <label data-i18n="auth.regName" class="block text-xs font-bold text-stone-700 mb-1">အမည် (Full Name) *</label>
                     <input type="text" id="regName" required placeholder="မပုံ့ပုံ့" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Email) *</label>
+                    <label data-i18n="auth.regEmail" class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Email) *</label>
                     <input type="email" id="regEmail" required placeholder="name@gmail.com" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password - အနည်းဆုံး ၆ လုံး) *</label>
+                    <label data-i18n="auth.regPassword" class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password - အနည်းဆုံး ၆ လုံး) *</label>
                     <input type="password" id="regPassword" required minlength="6" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">ဖုန်းနံပါတ် (Phone Number) *</label>
+                    <label data-i18n="auth.regPhone" class="block text-xs font-bold text-stone-700 mb-1">ဖုန်းနံပါတ် (Phone Number) *</label>
                     <input type="tel" id="regPhone" required placeholder="09xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">မြို့ (City)</label>
+                    <label data-i18n="auth.regCity" class="block text-xs font-bold text-stone-700 mb-1">မြို့ (City)</label>
                     <input type="text" id="regCity" placeholder="Mandalay" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">လိပ်စာ (Address)</label>
+                    <label data-i18n="auth.regAddress" class="block text-xs font-bold text-stone-700 mb-1">လိပ်စာ (Address)</label>
                     <input type="text" id="regAddress" placeholder="၇၃ လမ်း၊ မန္တလေး" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
-                <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-amber-600/20">
+                <button type="submit" data-i18n="auth.regBtn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-xs transition shadow-md shadow-amber-600/20">
                     အကောင့်သစ် ဖွင့်မည်
                 </button>
             </form>
@@ -1625,14 +1700,99 @@ $seo = buildStorefrontSeoContext($pdo, [
                 window.location.href = 'admin.php';
                 return;
             }
+            if (window.pontPontI18n) {
+                window.pontPontI18n.applyTranslations(document);
+            }
             if (initialSearchParam) {
                 searchQuery = initialSearchParam.trim().toLowerCase();
                 const desktopSearch = document.getElementById('searchInput');
                 if (desktopSearch) desktopSearch.value = initialSearchParam;
+                const mobileSearch = document.getElementById('mobileSearchInput');
+                if (mobileSearch) mobileSearch.value = initialSearchParam;
             }
             loadShopData();
             loadCartFromStorage();
+
+            document.addEventListener('click', (e) => {
+                const menuBar = document.getElementById('heroMenuBar');
+                if (menuBar && !menuBar.contains(e.target)) {
+                    closeMenuCategoriesDropdown();
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeMenuCategoriesDropdown();
+                }
+            });
         });
+
+        function applyDynamicAnnouncementText() {
+            const s = (shopData && shopData.settings) ? shopData.settings : {};
+            const annEl = document.getElementById('topAnnouncementText');
+            if (!annEl) return;
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            if (lang === 'en') {
+                if (s.announcement_en && s.announcement_en.trim()) {
+                    annEl.innerText = s.announcement_en.trim();
+                } else if (!s.announcement || s.announcement.includes('PONTPONT10')) {
+                    annEl.innerText = t('top.defaultAnnouncement');
+                } else {
+                    annEl.innerText = s.announcement;
+                }
+            } else {
+                annEl.innerText = (s.announcement && s.announcement.trim()) ? s.announcement.trim() : t('top.defaultAnnouncement');
+            }
+        }
+
+        function applyDynamicChatbotTexts() {
+            const cfg = (shopData && shopData.chatbotConfig) ? shopData.chatbotConfig : {};
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            const botTitleEl = document.getElementById('chatbotTitle');
+            if (botTitleEl) {
+                const customName = (cfg.botName || '').replace(/AI|Bot|bot/gi, '').trim();
+                if (lang === 'en') {
+                    botTitleEl.innerText = 'Live Chat • Pont Pont Shop';
+                } else {
+                    botTitleEl.innerText = customName ? `Live Chat • ${customName}` : 'Live Chat • ပုံ့ပုံ့ အိတ်ဆိုင်';
+                }
+            }
+            const botWelcomeEl = document.getElementById('chatbotWelcomeMsg');
+            if (botWelcomeEl) {
+                if (lang === 'en') {
+                    botWelcomeEl.innerText = (cfg.welcomeMessageEn && cfg.welcomeMessageEn.trim() && !cfg.welcomeMessageEn.startsWith('Hello! Welcome to Pont Pont Handbag Shop Mandalay.'))
+                        ? cfg.welcomeMessageEn
+                        : t('chat.welcomeDefault');
+                } else {
+                    botWelcomeEl.innerText = (cfg.welcomeMessageMm && cfg.welcomeMessageMm.trim())
+                        ? cfg.welcomeMessageMm
+                        : t('chat.welcomeDefault');
+                }
+            }
+        }
+
+        window.onPontPontLangChange = function () {
+            applyDynamicAnnouncementText();
+            applyDynamicChatbotTexts();
+            renderCategories();
+            renderMenuCategories();
+            updateHeroMenuActiveState();
+            if (IS_PROMO_PAGE) {
+                renderPromoCouponsBar();
+            } else {
+                renderAnnouncements();
+                renderBestSellers();
+                renderHomePromotions();
+                renderTiktokVideos();
+            }
+            renderProducts();
+            if (selectedProductForModal) {
+                openProductModal(selectedProductForModal.id, selectedColorForModal);
+            }
+            updateCartUI();
+            renderCheckoutPaymentMethods();
+            updateUserUI();
+            lucide.createIcons();
+        };
 
         // Fetch Shop Data from REST API
         async function loadShopData() {
@@ -1654,10 +1814,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                             document.title = defaultDocumentTitle;
                         }
                     }
-                    if (s.announcement) {
-                        const annEl = document.getElementById('topAnnouncementText');
-                        if (annEl) annEl.innerText = s.announcement;
-                    }
+                    applyDynamicAnnouncementText();
                     applyDynamicContactsAndSocials(s);
                     if (s.shop_name) {
                         const nameEl = document.getElementById('brandShopName');
@@ -1705,8 +1862,14 @@ $seo = buildStorefrontSeoContext($pdo, [
                 }
 
                 renderCategories();
+                renderMenuCategories();
+                updateHeroMenuActiveState();
                 if (IS_PROMO_PAGE) {
                     renderPromoCouponsBar();
+                    const s = data.settings || {};
+                    const vids = safeParseJsonArray(s.tiktok_videos, []).filter(v => v && v.url);
+                    const ttMenuBtn = document.getElementById('heroMenuTiktokBtn');
+                    if (ttMenuBtn) ttMenuBtn.classList.toggle('hidden', s.tiktok_enabled === '0' || vids.length === 0);
                 } else {
                     renderAnnouncements();
                     renderBestSellers();
@@ -1723,15 +1886,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 updateUserUI();
 
                 if (data.chatbotConfig) {
-                    const botTitleEl = document.getElementById('chatbotTitle');
-                    if (botTitleEl) {
-                        const customName = (data.chatbotConfig.botName || '').replace(/AI|Bot|bot/gi, '').trim();
-                        botTitleEl.innerText = customName ? `Live Chat • ${customName}` : 'Live Chat • ပုံ့ပုံ့ အိတ်ဆိုင်';
-                    }
-                    if (data.chatbotConfig.welcomeMessageMm) {
-                        const botWelcomeEl = document.getElementById('chatbotWelcomeMsg');
-                        if (botWelcomeEl) botWelcomeEl.innerText = data.chatbotConfig.welcomeMessageMm;
-                    }
+                    applyDynamicChatbotTexts();
                     const botBtn = document.getElementById('chatbotToggleBtn');
                     if (botBtn && data.chatbotConfig.enabled === false) {
                         botBtn.classList.add('hidden');
@@ -1901,6 +2056,11 @@ $seo = buildStorefrontSeoContext($pdo, [
                         markAppleRevealText(el, Math.min(idx * 150, 650));
                     }
                 });
+            }
+
+            const heroMenuBar = document.getElementById('heroMenuBar');
+            if (heroMenuBar) {
+                markAppleRevealItem(heroMenuBar, 70);
             }
 
             // Section header bars
@@ -2091,10 +2251,10 @@ $seo = buildStorefrontSeoContext($pdo, [
                         </p>
                         <div class="pt-2 flex items-center gap-3 flex-wrap">
                             <a href="tel:${escapeHtml(getPrimaryShopPhone().replace(/[^0-9+]/g, ''))}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-md transition active:scale-95">
-                                <i data-lucide="phone-call" class="w-3.5 h-3.5"></i> ${escapeHtml(getPrimaryShopPhone())} သို့ ဖုန်းခေါ်မည်
+                                <i data-lucide="phone-call" class="w-3.5 h-3.5"></i> ${escapeHtml(t('ann.callBtn', { phone: getPrimaryShopPhone() }))}
                             </a>
                             <button onclick="toggleChatbot()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold backdrop-blur-xs transition">
-                                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Live Chat မေးမြန်းမည်
+                                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> ${escapeHtml(t('ann.chatBtn'))}
                             </button>
                         </div>
                     </div>
@@ -2199,22 +2359,162 @@ $seo = buildStorefrontSeoContext($pdo, [
         // Render Categories Tabs
         function renderCategories() {
             const container = document.getElementById('categoryTabs');
+            if (!container) return;
             container.innerHTML = '';
 
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
             const cats = [{ id: 'All', labelEn: 'All Bags', labelMm: 'အားလုံး' }, ...(shopData.categories || []).filter(c => c.id !== 'All')];
 
             cats.forEach(c => {
                 const isActive = (c.id === activeCategory);
                 const btn = document.createElement('button');
                 btn.className = `px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${isActive ? 'bg-amber-600 text-white shadow-md shadow-amber-600/20' : 'bg-white border border-stone-200 text-stone-700 hover:border-amber-400'}`;
-                btn.innerHTML = `<span>${escapeHtml(c.labelEn)}</span>${c.labelMm ? ` <span class="opacity-75 font-medium text-[11px]">(${escapeHtml(c.labelMm)})</span>` : ''}`;
+                if (lang === 'en') {
+                    btn.innerHTML = `<span>${escapeHtml(c.labelEn)}</span>`;
+                } else {
+                    btn.innerHTML = `<span>${escapeHtml(c.labelEn)}</span>${c.labelMm ? ` <span class="opacity-75 font-medium text-[11px]">(${escapeHtml(c.labelMm)})</span>` : ''}`;
+                }
                 btn.onclick = () => {
                     activeCategory = c.id;
                     renderCategories();
+                    renderMenuCategories();
                     renderProducts();
                 };
                 container.appendChild(btn);
             });
+        }
+
+        // ==================== HERO MENU BAR & CATEGORIES DROPDOWN ====================
+        let activeMenuKey = IS_PROMO_PAGE ? 'promotions' : 'home';
+
+        function scrollToSectionSmooth(targetId) {
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            const y = el.getBoundingClientRect().top + window.scrollY - 92;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+
+        function updateHeroMenuActiveState() {
+            const bar = document.getElementById('heroMenuBar');
+            if (!bar) return;
+            bar.querySelectorAll('.hero-menu-item').forEach(item => {
+                const key = item.getAttribute('data-menu-key');
+                const isActive = (key === activeMenuKey);
+                item.classList.toggle('hero-menu-active', isActive);
+                if (key === 'promotions') {
+                    item.className = isActive
+                        ? 'hero-menu-item hero-menu-active bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-xs px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0'
+                        : 'hero-menu-item bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0';
+                } else {
+                    item.className = isActive
+                        ? 'hero-menu-item hero-menu-active bg-amber-600 text-white shadow-xs px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer'
+                        : 'hero-menu-item bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer';
+                }
+            });
+        }
+
+        function toggleMenuCategoriesDropdown(ev) {
+            if (ev) ev.stopPropagation();
+            const dd = document.getElementById('menuCategoriesDropdown');
+            const btn = document.getElementById('menuCategoriesBtn');
+            const chev = document.getElementById('menuCategoriesChevron');
+            if (!dd) return;
+            const willOpen = dd.classList.contains('hidden');
+            dd.classList.toggle('hidden', !willOpen);
+            if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            if (chev) chev.classList.toggle('rotate-180', willOpen);
+        }
+
+        function closeMenuCategoriesDropdown() {
+            const dd = document.getElementById('menuCategoriesDropdown');
+            const btn = document.getElementById('menuCategoriesBtn');
+            const chev = document.getElementById('menuCategoriesChevron');
+            if (dd && !dd.classList.contains('hidden')) {
+                dd.classList.add('hidden');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+                if (chev) chev.classList.remove('rotate-180');
+            }
+        }
+
+        function renderMenuCategories() {
+            const listEl = document.getElementById('menuCategoriesList');
+            if (!listEl) return;
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            const baseProducts = IS_PROMO_PAGE
+                ? (shopData.products || []).filter(p => Boolean(p.isOnPromotion))
+                : (shopData.products || []);
+            const cats = [{ id: 'All', labelEn: 'All Bags', labelMm: 'အားလုံး' }, ...(shopData.categories || []).filter(c => c.id !== 'All')];
+
+            listEl.innerHTML = cats.map(c => {
+                const count = c.id === 'All'
+                    ? baseProducts.length
+                    : baseProducts.filter(p => p.category.toLowerCase() === c.id.toLowerCase()).length;
+                const isActive = activeCategory === c.id;
+                const labelText = lang === 'en' ? c.labelEn : (c.labelMm || c.labelEn);
+                const subText = (lang === 'my' && c.labelMm && c.labelEn && c.labelMm !== c.labelEn)
+                    ? `<span class="text-[10px] opacity-70 truncate block">${escapeHtml(c.labelEn)}</span>`
+                    : '';
+                return `
+                    <button type="button" onclick="selectMenuCategory('${escapeHtml(c.id)}')" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left text-xs font-bold transition cursor-pointer ${isActive ? 'bg-amber-600 text-white shadow-xs' : 'bg-stone-50 hover:bg-amber-50 text-stone-800 border border-stone-200/70'}">
+                        <div class="min-w-0">
+                            <span class="block truncate">${escapeHtml(labelText)}</span>
+                            ${subText}
+                        </div>
+                        <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-white/20 text-white' : 'bg-stone-200/80 text-stone-700'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectMenuCategory(catId) {
+            closeMenuCategoriesDropdown();
+            if (IS_PROMO_PAGE) {
+                activeCategory = catId;
+                renderCategories();
+                renderMenuCategories();
+                renderProducts();
+                scrollToSectionSmooth('catalogSection');
+                return;
+            }
+            activeCategory = catId;
+            activeMenuKey = 'catalog';
+            updateHeroMenuActiveState();
+            renderCategories();
+            renderMenuCategories();
+            renderProducts();
+            scrollToSectionSmooth('catalogSection');
+        }
+
+        function navigateHeroMenu(target) {
+            closeMenuCategoriesDropdown();
+            if (target === 'branches') {
+                activeMenuKey = 'branches';
+                updateHeroMenuActiveState();
+                scrollToSectionSmooth('shopFooter');
+                return;
+            }
+            if (IS_PROMO_PAGE) {
+                if (target === 'catalog') window.location.href = 'index.php#catalogSection';
+                else if (target === 'bestSellers') window.location.href = 'index.php#bestSellersSection';
+                else if (target === 'announcements') window.location.href = 'index.php#announcementsSection';
+                else if (target === 'tiktok') window.location.href = 'index.php#tiktokSection';
+                return;
+            }
+            activeMenuKey = target;
+            updateHeroMenuActiveState();
+            if (target === 'catalog') {
+                activeCategory = 'All';
+                renderCategories();
+                renderMenuCategories();
+                renderProducts();
+                scrollToSectionSmooth('catalogSection');
+            } else if (target === 'bestSellers') {
+                scrollToSectionSmooth('bestSellersSection');
+            } else if (target === 'announcements') {
+                scrollToSectionSmooth('announcementsSection');
+            } else if (target === 'tiktok') {
+                scrollToSectionSmooth('tiktokSection');
+            }
         }
 
         // Handle Search Input
@@ -2323,20 +2623,24 @@ $seo = buildStorefrontSeoContext($pdo, [
         function renderTiktokVideos() {
             const section = document.getElementById('tiktokSection');
             const grid = document.getElementById('tiktokVideosGrid');
+            const ttMenuBtn = document.getElementById('heroMenuTiktokBtn');
             if (!section || !grid) return;
 
             const s = shopData.settings || {};
             if (s.tiktok_enabled === '0') {
                 section.classList.add('hidden');
+                if (ttMenuBtn) ttMenuBtn.classList.add('hidden');
                 return;
             }
             const videos = safeParseJsonArray(s.tiktok_videos, []).filter(v => v && v.url);
             if (videos.length === 0) {
                 section.classList.add('hidden');
+                if (ttMenuBtn) ttMenuBtn.classList.add('hidden');
                 return;
             }
 
             section.classList.remove('hidden');
+            if (ttMenuBtn) ttMenuBtn.classList.remove('hidden');
             grid.innerHTML = videos.map(v => {
                 const videoId = extractTiktokVideoId(v.url);
                 if (videoId) {
@@ -2358,8 +2662,8 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <div class="w-14 h-14 rounded-2xl bg-pink-600/25 border border-pink-400/40 flex items-center justify-center group-hover:scale-110 transition">
                             <i data-lucide="play" class="w-7 h-7 text-pink-300"></i>
                         </div>
-                        <p class="font-extrabold text-sm line-clamp-2">${escapeHtml(v.title || 'TikTok ဗီဒီယို ကြည့်ရှုရန်')}</p>
-                        <span class="text-xs text-pink-300 font-semibold">TikTok တွင် ဖွင့်ကြည့်မည် ↗</span>
+                        <p class="font-extrabold text-sm line-clamp-2">${escapeHtml(v.title || t('tiktok.watchDefault'))}</p>
+                        <span class="text-xs text-pink-300 font-semibold">${escapeHtml(t('tiktok.openBtn'))}</span>
                     </a>
                 `;
             }).join('');
@@ -2367,10 +2671,20 @@ $seo = buildStorefrontSeoContext($pdo, [
             syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
         }
 
+        function getLocalizedCategoryLabel(catId) {
+            const cat = (shopData.categories || []).find(c => String(c.id).toLowerCase() === String(catId || '').toLowerCase());
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            if (cat) {
+                return lang === 'en' ? (cat.labelEn || cat.id) : (cat.labelMm || cat.labelEn || cat.id);
+            }
+            return catId || '';
+        }
+
         function buildProductCard(p, options = {}) {
             const card = document.createElement('div');
             card.className = 'group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between';
 
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
             const colorsDots = (p.colors || []).map((c, idx) => `
                 <button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${idx === 0 ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}"></button>
             `).join('');
@@ -2384,13 +2698,17 @@ $seo = buildStorefrontSeoContext($pdo, [
                     ? `<span class="absolute top-3 left-3 bg-rose-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">-${discountPct}% OFF</span>`
                     : (p.badge ? `<span class="absolute top-3 left-3 bg-amber-500 text-stone-950 font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(p.badge)}</span>` : ''));
 
+            const subTitle = lang === 'en'
+                ? (p.descriptionEn && p.descriptionEn.trim() ? p.descriptionEn.trim() : getLocalizedCategoryLabel(p.category))
+                : p.nameMm;
+
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
                     <div class="relative h-56 sm:h-72 w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
                         <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-1 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${rankTag}
-                        ${isOutOfStock ? `<span class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-red-600 text-white font-black text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">Out of Stock</span>` : ''}
+                        ${isOutOfStock ? `<span class="absolute top-2 right-2 sm:top-3 sm:right-3 bg-red-600 text-white font-black text-[9px] sm:text-[10px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>` : ''}
                         <div class="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 bg-white/90 backdrop-blur-xs px-1.5 sm:px-2 py-0.5 rounded-lg text-[9px] sm:text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
                             <i data-lucide="star" class="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
                         </div>
@@ -2400,14 +2718,14 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <div class="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2">
                         <div class="flex items-center justify-between gap-1.5">
                             <div class="flex items-center gap-1 sm:gap-1.5">${colorsDots}</div>
-                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[9px] sm:text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 sm:px-2 py-0.5 rounded-full">🔥 ${p.salesCount} ခု</span>` : ''}
+                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[9px] sm:text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 sm:px-2 py-0.5 rounded-full">🔥 ${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''}
                         </div>
                         <div>
                             <div class="flex items-center gap-1 sm:gap-1.5">
                                 ${(Array.isArray(p.colors) && p.colors[0] && p.colors[0].code ? p.colors[0].code : p.productCode) ? `<span class="card-product-code text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 sm:px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml((Array.isArray(p.colors) && p.colors[0] && p.colors[0].code) ? p.colors[0].code : p.productCode)}</span>` : ''}
                                 <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
                             </div>
-                            <p class="text-[11px] sm:text-xs text-stone-500 line-clamp-1 font-medium">${escapeHtml(p.nameMm)}</p>
+                            <p class="text-[11px] sm:text-xs text-stone-500 line-clamp-1 font-medium">${escapeHtml(subTitle)}</p>
                         </div>
 
                         <div class="pt-0.5 sm:pt-1">
@@ -2417,7 +2735,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                             </div>
                             ${p.wholesalePrice ? `
                                 <div class="text-[9px] sm:text-[11px] font-extrabold text-purple-700 bg-purple-50 px-1.5 sm:px-2 py-0.5 rounded-md inline-block mt-1">
-                                    လက်ကား: ${p.wholesalePrice.toLocaleString()} Ks (၅+)
+                                    ${escapeHtml(t('product.wholesaleBadge', { price: p.wholesalePrice.toLocaleString() }))}
                                 </div>
                             ` : ''}
                         </div>
@@ -2429,12 +2747,12 @@ $seo = buildStorefrontSeoContext($pdo, [
                     ${isOutOfStock ? `
                         <button disabled class="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl bg-stone-200 text-stone-500 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 cursor-not-allowed">
                             <i data-lucide="ban" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                            <span class="truncate">Out of Stock</span>
+                            <span class="truncate">${escapeHtml(t('product.outOfStock'))}</span>
                         </button>
                     ` : `
                         <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-2 sm:py-2.5 px-2 sm:px-3 rounded-xl bg-stone-900 hover:bg-black text-white text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 sm:gap-1.5 shadow-xs">
                             <i data-lucide="shopping-bag" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0"></i>
-                            <span class="truncate">ခြင်းတောင်းထဲ ထည့်မည်</span>
+                            <span class="truncate">${escapeHtml(t('product.addToCart'))}</span>
                         </button>
                     `}
                 </div>
@@ -2445,6 +2763,8 @@ $seo = buildStorefrontSeoContext($pdo, [
         function buildCompactShowcaseCard(p, options = {}) {
             const card = document.createElement('div');
             card.className = 'group bg-white rounded-2xl border border-stone-200/80 p-2.5 shadow-xs hover:shadow-md hover:border-amber-300 transition flex items-center gap-3';
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            const subTitle = lang === 'en' ? getLocalizedCategoryLabel(p.category) : p.nameMm;
             const tagHtml = options.tagText
                 ? `<span class="absolute top-1 left-1 ${options.tagClass || 'bg-amber-500 text-stone-950'} font-black text-[9px] px-1.5 py-0.5 rounded-full leading-none shadow-xs">${escapeHtml(options.tagText)}</span>`
                 : '';
@@ -2456,7 +2776,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </div>
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
                     <h3 class="font-extrabold text-stone-900 text-xs truncate group-hover:text-amber-700 transition">${escapeHtml(p.nameEn)}</h3>
-                    <p class="text-[11px] text-stone-500 truncate">${escapeHtml(p.nameMm)}</p>
+                    <p class="text-[11px] text-stone-500 truncate">${escapeHtml(subTitle)}</p>
                     <div class="flex items-center gap-1.5 mt-1 flex-wrap">
                         <span class="text-xs font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
                         ${options.showOriginal && p.originalPrice ? `<span class="text-[10px] text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
@@ -2465,7 +2785,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </div>
                 ${isOutOfStock
                     ? `<span class="text-[9px] font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg flex-shrink-0">Out</span>`
-                    : `<button type="button" onclick="quickAddToCart('${escapeHtml(p.id)}')" title="ခြင်းတောင်းထဲ ထည့်မည်" class="w-8 h-8 rounded-xl bg-stone-900 hover:bg-black text-amber-400 flex items-center justify-center flex-shrink-0 transition shadow-xs">
+                    : `<button type="button" onclick="quickAddToCart('${escapeHtml(p.id)}')" title="${escapeHtml(t('product.addToCart'))}" class="w-8 h-8 rounded-xl bg-stone-900 hover:bg-black text-amber-400 flex items-center justify-center flex-shrink-0 transition shadow-xs">
                         <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
                     </button>`
                 }
@@ -2591,7 +2911,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     tagText: `#${idx + 1}`,
                     tagClass: 'bg-amber-500 text-stone-950',
                     showOriginal: true,
-                    extraPill: p.salesCount > 0 ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">${p.salesCount} ခု</span>` : ''
+                    extraPill: p.salesCount > 0 ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''
                 }));
                 track.appendChild(slide);
             });
@@ -2644,7 +2964,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             bar.innerHTML = activeCoupons.map(c => {
                 const disc = c.discountType === 'percent' ? `${c.discountValue}% OFF` : `${Number(c.discountValue).toLocaleString()} Ks OFF`;
                 return `
-                    <button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('${escapeHtml(c.code)}'); alert('ကူပွန်ကုဒ် ${escapeHtml(c.code)} ကို Copy ကူးပြီးပါပြီ! Checkout တွင် ထည့်သုံးနိုင်ပါသည်။');" class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-amber-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-200 transition" title="Copy coupon code">
+                    <button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('${escapeHtml(c.code)}'); alert(t('cart.couponCopyAlert', { code: '${escapeHtml(c.code)}' }));" class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-amber-300/40 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-200 transition" title="Copy coupon code">
                         <span class="bg-amber-400 text-stone-950 px-2 py-0.5 rounded font-mono font-black">${escapeHtml(c.code)}</span>
                         <span>${escapeHtml(disc)}</span>
                     </button>
@@ -2755,8 +3075,13 @@ $seo = buildStorefrontSeoContext($pdo, [
                     modalCodeEl.classList.add('hidden');
                 }
             }
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
             document.getElementById('modalProductNameEn').innerText = p.nameEn;
-            document.getElementById('modalProductNameMm').innerText = p.nameMm;
+            const modalNameMmEl = document.getElementById('modalProductNameMm');
+            if (modalNameMmEl) {
+                modalNameMmEl.innerText = p.nameMm || '';
+                modalNameMmEl.classList.toggle('hidden', lang === 'en' && !p.nameMm);
+            }
             document.getElementById('modalProductPrice').innerText = p.price.toLocaleString() + ' Ks';
             document.getElementById('modalProductOriginalPrice').innerText = p.originalPrice ? (p.originalPrice.toLocaleString() + ' Ks') : '';
             document.getElementById('modalProductMaterial').innerText = p.material;
@@ -2765,36 +3090,40 @@ $seo = buildStorefrontSeoContext($pdo, [
             const addBtn = document.getElementById('modalAddToCartBtn');
             const buyBtn = document.getElementById('modalBuyNowBtn');
             if (p.outOfStock) {
-                modalStockEl.innerText = 'Out of Stock (ပစ္စည်းပြတ်နေပါသည်)';
+                modalStockEl.innerText = t('product.outOfStockModal');
                 modalStockEl.className = 'font-bold text-red-600';
                 if (addBtn) {
                     addBtn.disabled = true;
                     addBtn.className = 'flex-1 bg-stone-200 text-stone-500 font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-not-allowed';
-                    addBtn.innerHTML = '<i data-lucide="ban" class="w-4 h-4"></i><span>Out of Stock (ပစ္စည်းပြတ်)</span>';
+                    addBtn.innerHTML = `<i data-lucide="ban" class="w-4 h-4"></i><span>${escapeHtml(t('product.outOfStockBtn'))}</span>`;
                 }
                 if (buyBtn) {
                     buyBtn.disabled = true;
                     buyBtn.className = 'px-5 bg-stone-200 text-stone-400 font-bold py-3 rounded-xl text-xs cursor-not-allowed';
+                    buyBtn.innerText = t('product.buyNow');
                 }
             } else {
-                modalStockEl.innerText = 'ပစ္စည်းအသင့်ရှိပါသည် (In Stock)';
+                modalStockEl.innerText = t('product.inStockModal');
                 modalStockEl.className = 'font-bold text-emerald-600';
                 if (addBtn) {
                     addBtn.disabled = false;
                     addBtn.className = 'flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition shadow-md shadow-amber-600/20 flex items-center justify-center gap-2';
-                    addBtn.innerHTML = '<i data-lucide="shopping-cart" class="w-4 h-4"></i><span>ခြင်းတောင်းထဲ ထည့်မည်</span>';
+                    addBtn.innerHTML = `<i data-lucide="shopping-cart" class="w-4 h-4"></i><span>${escapeHtml(t('product.addToCart'))}</span>`;
                 }
                 if (buyBtn) {
                     buyBtn.disabled = false;
                     buyBtn.className = 'px-5 bg-stone-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition';
+                    buyBtn.innerText = t('product.buyNow');
                 }
             }
-            document.getElementById('modalProductDescMm').innerText = p.descriptionMm;
+            document.getElementById('modalProductDescMm').innerText = (lang === 'en' && p.descriptionEn && p.descriptionEn.trim())
+                ? p.descriptionEn
+                : (p.descriptionMm || p.descriptionEn || '');
             document.getElementById('selectedColorName').innerText = selectedColorForModal;
 
             if (p.wholesalePrice) {
                 document.getElementById('modalWholesalePriceBox').style.display = 'flex';
-                document.getElementById('modalWholesalePriceText').innerText = `လက်ကားဈေး - ${p.wholesalePrice.toLocaleString()} Ks (၅ လုံးနှင့်အထက် မှာယူပါက)`;
+                document.getElementById('modalWholesalePriceText').innerText = t('product.wholesaleModal', { price: p.wholesalePrice.toLocaleString() });
             } else {
                 document.getElementById('modalWholesalePriceBox').style.display = 'none';
             }
@@ -2922,7 +3251,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 list.innerHTML = `
                     <div class="text-center py-10 text-stone-400">
                         <i data-lucide="shopping-bag" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
-                        <p class="text-xs font-semibold">ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ</p>
+                        <p class="text-xs font-semibold">${escapeHtml(t('cart.empty'))}</p>
                     </div>
                 `;
                 document.getElementById('cartNextBtn').disabled = true;
@@ -2945,7 +3274,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <img src="${escapeHtml(cartThumb)}" class="w-14 h-14 object-cover rounded-xl border border-stone-200">
                         <div class="flex-1 min-w-0">
                             <h4 class="font-bold text-xs text-stone-900 truncate">${escapeHtml(prod.nameEn)}</h4>
-                            <p class="text-[11px] text-stone-500">အရောင်: ${escapeHtml(item.selectedColor)}</p>
+                            <p class="text-[11px] text-stone-500">${escapeHtml(t('cart.colorLabel'))} ${escapeHtml(item.selectedColor)}</p>
                             <p class="text-xs font-extrabold text-amber-700">${prod.price.toLocaleString()} Ks</p>
                         </div>
                         <div class="flex items-center gap-1.5 bg-white border border-stone-200 rounded-xl px-2 py-1">
@@ -2988,7 +3317,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 return;
             }
             if (file.size > 5 * 1024 * 1024) {
-                alert('ပုံအရွယ်အစားသည် 5MB ထက် မကျော်ရပါ');
+                alert(t('cart.slipTooLarge'));
                 event.target.value = '';
                 return;
             }
@@ -3045,20 +3374,20 @@ $seo = buildStorefrontSeoContext($pdo, [
                     const discountText = appliedCoupon.discountType === 'percent'
                         ? `${appliedCoupon.discountValue}%`
                         : `${appliedCoupon.discountAmount.toLocaleString()} Ks`;
-                    msg.innerText = `✅ ${discountText} လျှော့ဈေး အောင်မြင်စွာ ရရှိပါသည်!`;
+                    msg.innerText = t('cart.promoSuccess', { discount: discountText });
                     msg.classList.remove('hidden', 'text-red-600');
                     msg.classList.add('text-emerald-600');
                 } else {
                     appliedCoupon = null;
                     appliedPromo = false;
-                    msg.innerText = `❌ ${data.error || 'ကူပွန်ကုဒ် မှားယွင်းနေပါသည်။'}`;
+                    msg.innerText = `❌ ${data.error || t('cart.promoInvalid')}`;
                     msg.classList.remove('hidden', 'text-emerald-600');
                     msg.classList.add('text-red-600');
                 }
             } catch (err) {
                 appliedCoupon = null;
                 appliedPromo = false;
-                msg.innerText = '❌ ကူပွန် စစ်ဆေး၍ မရပါ';
+                msg.innerText = t('cart.promoError');
                 msg.classList.remove('hidden', 'text-emerald-600');
                 msg.classList.add('text-red-600');
             }
@@ -3086,7 +3415,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             document.getElementById('cartDrawerFooter').classList.toggle('hidden', step === 'success');
 
             if (step === 'checkout') {
-                document.getElementById('cartDrawerTitle').innerText = 'အော်ဒါ အချက်အလက် ဖြည့်ရန်';
+                document.getElementById('cartDrawerTitle').innerText = t('cart.checkoutTitle');
                 if (shopData.currentUser) {
                     document.getElementById('orderCustomerName').value = shopData.currentUser.name || '';
                     document.getElementById('orderPhone').value = shopData.currentUser.phone || '';
@@ -3094,7 +3423,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 }
                 renderCheckoutPaymentMethods();
             } else if (step === 'items') {
-                document.getElementById('cartDrawerTitle').innerText = 'ဝယ်ယူမည့် ခြင်းတောင်း';
+                document.getElementById('cartDrawerTitle').innerText = t('cart.title');
             }
         }
 
@@ -3130,9 +3459,9 @@ $seo = buildStorefrontSeoContext($pdo, [
                 else if (codeUpper.includes('AYA')) textColor = 'text-red-700';
                 else if (codeUpper.includes('CB')) textColor = 'text-sky-700';
 
-                let subText = 'ငွေလွှဲ';
-                if (pm.type === 'cod') subText = 'အိမ်ရောက်ချေ';
-                else if (pm.type === 'banking') subText = 'ဘဏ်ချေ';
+                let subText = t('cart.paySubTransfer');
+                if (pm.type === 'cod') subText = t('cart.paySubCod');
+                else if (pm.type === 'banking') subText = t('cart.paySubBank');
 
                 label.innerHTML = `
                     <input type="radio" name="paymentMethod" value="${escapeHtml(pm.code)}" data-pm-id="${escapeHtml(pm.id)}" ${isFirst ? 'checked' : ''} onchange="togglePaymentDetails()" class="hidden">
@@ -3150,6 +3479,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             if (!checkedRadio) return;
             const selectedCode = checkedRadio.value;
             const pmId = checkedRadio.getAttribute('data-pm-id');
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
 
             // Update card styling
             document.querySelectorAll('#checkoutPaymentMethodsContainer .payment-card').forEach(card => {
@@ -3181,8 +3511,8 @@ $seo = buildStorefrontSeoContext($pdo, [
             if (pm.type === 'cod') {
                 box.classList.remove('bg-blue-50', 'border-blue-200');
                 box.classList.add('bg-stone-50', 'border-stone-200');
-                document.getElementById('transferTitle').innerText = 'COD အိမ်ရောက်ငွေချေ စနစ်';
-                document.getElementById('transferPhoneDisplay').innerText = 'ပစ္စည်းရောက်မှ ငွေချေပေးပါရှင်';
+                document.getElementById('transferTitle').innerText = t('cart.codTitle');
+                document.getElementById('transferPhoneDisplay').innerText = t('cart.codDesc');
                 document.getElementById('btnCopyAccount').classList.add('hidden');
                 document.getElementById('transferNameRow').classList.add('hidden');
                 document.getElementById('transferTxRefRow').classList.add('hidden');
@@ -3197,7 +3527,8 @@ $seo = buildStorefrontSeoContext($pdo, [
             } else {
                 box.classList.add('bg-blue-50', 'border-blue-200');
                 box.classList.remove('bg-stone-50', 'border-stone-200');
-                document.getElementById('transferTitle').innerText = (pm.nameMm || pm.name || pm.code) + ' အကောင့်နံပါတ်';
+                const pmDisplayName = lang === 'en' ? (pm.name || pm.code) : (pm.nameMm || pm.name || pm.code);
+                document.getElementById('transferTitle').innerText = t('cart.accountTitle', { name: pmDisplayName });
                 activeCheckoutAccountNumber = pm.accountNumber || '';
                 document.getElementById('transferPhoneDisplay').innerText = pm.accountNumber || '09-963000502';
                 
@@ -3236,8 +3567,8 @@ $seo = buildStorefrontSeoContext($pdo, [
                 const labelTx = document.getElementById('labelTxRef');
                 if (labelTx) {
                     labelTx.innerText = pm.requiresSlip
-                        ? 'ငွေလွှဲပြေစာ နောက်ဆုံး (၆) လုံး (Transaction Ref) *'
-                        : 'ငွေလွှဲပြေစာ နောက်ဆုံး (၆) လုံး (Transaction Ref - Optional)';
+                        ? t('cart.txRefRequired')
+                        : t('cart.txRefOptional');
                 }
             }
         }
@@ -3245,7 +3576,7 @@ $seo = buildStorefrontSeoContext($pdo, [
         function copyAccountNo() {
             const acc = activeCheckoutAccountNumber || '09963000502';
             navigator.clipboard.writeText(acc);
-            alert('အကောင့်နံပါတ် ' + acc + ' ကို ကူးယူပြီးပါပြီ။');
+            alert(t('cart.copyAccAlert', { acc }));
         }
 
         // Submit Order to API
@@ -3261,7 +3592,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             const txRef = document.getElementById('orderTxRef').value.trim();
 
             if (!name || !phone || !address) {
-                alert('အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာ အားလုံး ဖြည့်စွက်ပေးပါ။');
+                alert(t('cart.validationMissing'));
                 return;
             }
 
@@ -3274,7 +3605,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
             if (currentPm.type !== 'cod' && currentPm.requiresSlip) {
                 if (txRef.length < 4 && !selectedSlipBase64) {
-                    alert('ငွေလွှဲပြေစာ နောက်ဆုံး ၆ လုံး (Transaction Ref) သို့မဟုတ် ပြေစာ Screenshot တင်ပေးပါရန်။');
+                    alert(t('cart.validationSlip'));
                     return;
                 }
             }
@@ -3352,7 +3683,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     alert('Order Error: ' + (data.error || 'Server error'));
                 }
             } catch (err) {
-                alert('အင်တာနက် သို့မဟုတ် ဆာဗာ ချိတ်ဆက်မှု အဆင်မပြေပါ: ' + err);
+                alert(t('cart.networkError') + err);
             }
         }
 
@@ -3404,12 +3735,12 @@ $seo = buildStorefrontSeoContext($pdo, [
                     shopData.currentUser = data.user;
                     closeAuthModal();
                     loadShopData();
-                    alert(`မင်္ဂလာပါ ${data.user.name}၊ အကောင့်အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ။`);
+                    alert(t('auth.loginSuccess', { name: data.user.name }));
                 } else {
-                    alert(data.error || 'အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။');
+                    alert(data.error || t('auth.loginError'));
                 }
             } catch (err) {
-                alert('ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + err);
+                alert('Error: ' + err);
             }
         }
 
@@ -3433,9 +3764,9 @@ $seo = buildStorefrontSeoContext($pdo, [
                     shopData.currentUser = data.user;
                     closeAuthModal();
                     loadShopData();
-                    alert('အကောင့်အသစ် အောင်မြင်စွာ ဖွင့်ပြီးပါပြီ။');
+                    alert(t('auth.regSuccess'));
                 } else {
-                    alert(data.error || 'အကောင့်ဖွင့်ခြင်း မအောင်မြင်ပါ။');
+                    alert(data.error || t('auth.regError'));
                 }
             } catch (err) {
                 alert('Error: ' + err);
@@ -3480,7 +3811,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                     adminBtn.classList.add('hidden');
                 }
             } else {
-                btnText.innerText = 'အကောင့်ဝင်ရန်';
+                btnText.innerText = t('nav.login');
                 if (avatarImg && avatarIcon) {
                     avatarImg.classList.add('hidden');
                     avatarIcon.classList.remove('hidden');
@@ -4689,9 +5020,11 @@ Store Information:
             } catch (e) {}
             const body = document.getElementById('chatMessages');
             if (body) {
-                const welcomeText = (shopData.chatbotConfig && shopData.chatbotConfig.welcomeMessageMm)
-                    ? shopData.chatbotConfig.welcomeMessageMm
-                    : 'မင်္ဂလာပါရှင် 👋 ပုံ့ပုံ့ အိတ်ဆိုင် Live Chat မှ ကြိုဆိုပါတယ်။ အိတ်ဒီဇိုင်းများ၊ ဈေးနှုန်း၊ ပို့ဆောင်ခ၊ ဆိုင်လိပ်စာနှင့် ဖုန်းနံပါတ်များ စိတ်ကြိုက်မေးမြန်းနိုင်ပါတယ်ရှင်။';
+                const cfg = shopData.chatbotConfig || {};
+                const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+                const welcomeText = lang === 'en'
+                    ? ((cfg.welcomeMessageEn && cfg.welcomeMessageEn.trim() && !cfg.welcomeMessageEn.startsWith('Hello! Welcome to Pont Pont Handbag Shop Mandalay.')) ? cfg.welcomeMessageEn : t('chat.welcomeDefault'))
+                    : ((cfg.welcomeMessageMm && cfg.welcomeMessageMm.trim()) ? cfg.welcomeMessageMm : t('chat.welcomeDefault'));
                 body.innerHTML = `
                     <div class="flex gap-2 justify-start">
                         <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-extrabold shadow-xs">PP</div>
@@ -4814,7 +5147,7 @@ Store Information:
             const typingDiv = document.createElement('div');
             typingId && (typingDiv.id = typingId);
             typingDiv.className = 'flex items-center gap-2 text-stone-500 text-xs bg-white px-3 py-2 rounded-2xl border border-stone-200 w-fit shadow-xs';
-            typingDiv.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping"></span><span>Live Chat စာပြန်နေပါသည်...</span>`;
+            typingDiv.innerHTML = `<span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping"></span><span>${escapeHtml(t('chat.typing'))}</span>`;
             body.appendChild(typingDiv);
             scrollChatToBottom();
 
@@ -4883,7 +5216,7 @@ Store Information:
                 productsHtml = `
                     <div class="mt-3 space-y-2 pt-2.5 border-t border-stone-100">
                         <div class="text-[10px] font-bold text-amber-800 flex items-center gap-1">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i> ဆိုင်ရှိ အိတ်ပုံများနှင့် ဈေးနှုန်းများ
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i> ${escapeHtml(t('chat.productsHeading'))}
                         </div>
                         <div class="grid grid-cols-1 gap-2">
                             ${products.map(p => `
@@ -4893,16 +5226,16 @@ Store Information:
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <h5 class="font-bold text-stone-900 text-xs truncate cursor-pointer hover:text-amber-700 transition" onclick="openProductModal('${escapeHtml(p.id)}')">
-                                            ${escapeHtml(p.nameMm || p.nameEn)}
+                                            ${escapeHtml((window.pontPontI18n && window.pontPontI18n.getLang() === 'en') ? (p.nameEn || p.nameMm) : (p.nameMm || p.nameEn))}
                                         </h5>
                                         <div class="flex items-center gap-1.5 mt-0.5">
                                             <span class="text-amber-700 font-extrabold text-xs">${Number(p.price).toLocaleString()} Ks</span>
                                             ${p.originalPrice ? `<span class="text-stone-400 line-through text-[10px]">${Number(p.originalPrice).toLocaleString()} Ks</span>` : ''}
                                         </div>
-                                        ${p.wholesalePrice ? `<span class="inline-block mt-0.5 text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded-md">လက်ကား ${Number(p.wholesalePrice).toLocaleString()} Ks</span>` : ''}
+                                        ${p.wholesalePrice ? `<span class="inline-block mt-0.5 text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded-md">${escapeHtml(t('chat.wholesaleTag', { price: Number(p.wholesalePrice).toLocaleString() }))}</span>` : ''}
                                     </div>
-                                    <button onclick="openProductModal('${escapeHtml(p.id)}')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold shadow-xs transition active:scale-95 flex items-center gap-1" title="အသေးစိတ်ကြည့်ရန်">
-                                        <i data-lucide="eye" class="w-3 h-3"></i> ကြည့်မည်
+                                    <button onclick="openProductModal('${escapeHtml(p.id)}')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold shadow-xs transition active:scale-95 flex items-center gap-1" title="${escapeHtml(t('chat.viewBtn'))}">
+                                        <i data-lucide="eye" class="w-3 h-3"></i> ${escapeHtml(t('chat.viewBtn'))}
                                     </button>
                                 </div>
                             `).join('')}
@@ -4936,13 +5269,14 @@ Store Information:
 
         function generateChatbotReply(query) {
             const q = query.toLowerCase();
+            const isEn = window.pontPontI18n && window.pontPontI18n.getLang() === 'en';
 
             // Products & Bag photos
             if (q.includes('အိတ်') || q.includes('ပုံ') || q.includes('photo') || q.includes('pic') || q.includes('ဒီဇိုင်း') || q.includes('design') || q.includes('tote') || q.includes('sling') || q.includes('လွယ်အိတ်') || q.includes('ကျောပိုး') || q.includes('wallet') || q.includes('bag') || q.includes('ပစ္စည်း')) {
                 let matched = (shopData.products || []);
                 if (q.includes('tote') || q.includes('တုတ်') || q.includes('လက်ဆွဲ')) {
                     matched = matched.filter(p => (p.categoryEn || p.category || '').toLowerCase().includes('tote') || (p.categoryMm || '').includes('လက်ဆွဲ'));
-                } else if (q.includes('sling') || q.includes('ဘေးလွယ်')) {
+                } else if (q.includes('sling') || q.includes('crossbody') || q.includes('ဘေးလွယ်')) {
                     matched = matched.filter(p => (p.categoryEn || p.category || '').toLowerCase().includes('crossbody') || (p.categoryMm || '').includes('ဘေးလွယ်'));
                 } else if (q.includes('shoulder') || q.includes('ပုခုံး')) {
                     matched = matched.filter(p => (p.categoryEn || p.category || '').toLowerCase().includes('shoulder') || (p.categoryMm || '').includes('ပုခုံး'));
@@ -4954,60 +5288,74 @@ Store Information:
                 const displayProducts = (matched.length > 0 ? matched : (shopData.products || [])).slice(0, 4);
 
                 return {
-                    text: "👜 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) ၏ လူကြိုက်အများဆုံး အိတ်ဒီဇိုင်းများနှင့် ဓာတ်ပုံများ ဖြစ်ပါသည်ရှင်။\nအိတ်တစ်လုံးချင်းစီ၏ အသေးစိတ်နှင့် အရောင်များကို ကြည့်ရှုလိုပါက 'ကြည့်မည်' ကို နှိပ်နိုင်ပါသည်ရှင်။",
+                    text: isEn
+                        ? "👜 Here are popular handbag designs from Pont Pont Handbag Shop (Mandalay).\nClick 'View' on any bag to see colors, sizes, and wholesale pricing."
+                        : "👜 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) ၏ လူကြိုက်အများဆုံး အိတ်ဒီဇိုင်းများနှင့် ဓာတ်ပုံများ ဖြစ်ပါသည်ရှင်။\nအိတ်တစ်လုံးချင်းစီ၏ အသေးစိတ်နှင့် အရောင်များကို ကြည့်ရှုလိုပါက 'ကြည့်မည်' ကို နှိပ်နိုင်ပါသည်ရှင်။",
                     products: displayProducts,
-                    action: { label: "🛍️ ဆိုင်ရှိ အိတ်အားလုံး ကြည့်မည်", onClick: "window.scrollTo({top: 500, behavior: 'smooth'}); toggleChatbot();" }
+                    action: { label: isEn ? "🛍️ Browse All Bags" : "🛍️ ဆိုင်ရှိ အိတ်အားလုံး ကြည့်မည်", onClick: "scrollToSectionSmooth('catalogSection'); toggleChatbot();" }
                 };
             }
 
             // Branches / Address
-            if (q.includes('လိပ်စာ') || q.includes('ဆိုင်') || q.includes('ပင်မ') || q.includes('address') || q.includes('branch')) {
+            if (q.includes('လိပ်စာ') || q.includes('ဆိုင်') || q.includes('ပင်မ') || q.includes('address') || q.includes('branch') || q.includes('store')) {
                 return {
-                    text: "🏪 မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင် လိပ်စာများ:\n\n• ပင်မဆိုင်: ၆၅ လမ်း၊ ၁၀၇×၁၀၈ လမ်းကြား၊ မန္တလေးမြို့\n• ဆိုင်ခွဲ (၂): ၇၃ လမ်း၊ ၃၆×၃၇ လမ်းကြား၊ မန္တလေးမြို့\n• ဆိုင်ခွဲ (၃): ၇၈ လမ်း (ရန်ကုန်-မန္တလေးလမ်း)၊ တံခွန်တိုင်ဈေးအနီး\n\n⏰ ဆိုင်ဖွင့်ချိန်: နေ့စဉ် မနက် 8:00 AM မှ ည 7:00 PM အထိ",
-                    action: { label: "📍 ဆိုင်ခွဲလိပ်စာများ ကြည့်မည်", onClick: "window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'}); toggleChatbot();" }
+                    text: isEn
+                        ? "🏪 Our 3 Branches in Mandalay:\n\n• Main Branch: 65th Street, Between 107th & 108th Streets, Mandalay\n• Branch (2): 73rd Street, Between 36th & 37th Streets, Mandalay\n• Branch (3): 78th Street (Yangon-Mandalay Hwy), Near Takhun Taing Market\n\n⏰ Open Daily: 8:00 AM – 7:00 PM"
+                        : "🏪 မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင် လိပ်စာများ:\n\n• ပင်မဆိုင်: ၆၅ လမ်း၊ ၁၀၇×၁၀၈ လမ်းကြား၊ မန္တလေးမြို့\n• ဆိုင်ခွဲ (၂): ၇၃ လမ်း၊ ၃၆×၃၇ လမ်းကြား၊ မန္တလေးမြို့\n• ဆိုင်ခွဲ (၃): ၇၈ လမ်း (ရန်ကုန်-မန္တလေးလမ်း)၊ တံခွန်တိုင်ဈေးအနီး\n\n⏰ ဆိုင်ဖွင့်ချိန်: နေ့စဉ် မနက် 8:00 AM မှ ည 7:00 PM အထိ",
+                    action: { label: isEn ? "📍 View Branch Addresses" : "📍 ဆိုင်ခွဲလိပ်စာများ ကြည့်မည်", onClick: "scrollToSectionSmooth('shopFooter'); toggleChatbot();" }
                 };
             }
 
             // Phone / Contact
-            if (q.includes('ဖုန်း') || q.includes('ဆက်သွယ်') || q.includes('phone') || q.includes('call') || q.includes('viber')) {
+            if (q.includes('ဖုန်း') || q.includes('ဆက်သွယ်') || q.includes('phone') || q.includes('call') || q.includes('viber') || q.includes('contact')) {
                 return {
-                    text: "📞 ဆက်သွယ်ရန် ဖုန်းနံပါတ်များ:\n• 09-963000502 (ပင်မဖုန်း / Viber)\n• 09-750072752\n• 09-404448881\n\nနေ့စဉ် မနက် 8:00 မှ ည 7:00 ထိ စုံစမ်းမေးမြန်းနိုင်ပါတယ်ရှင်။",
-                    action: { label: "📞 09-963000502 သို့ ဖုန်းခေါ်မည်", onClick: "window.open('tel:09963000502');" }
+                    text: isEn
+                        ? "📞 Contact Numbers:\n• 09-963000502 (Main / Viber)\n• 09-750072752\n• 09-404448881\n\nAvailable daily from 8:00 AM to 7:00 PM."
+                        : "📞 ဆက်သွယ်ရန် ဖုန်းနံပါတ်များ:\n• 09-963000502 (ပင်မဖုန်း / Viber)\n• 09-750072752\n• 09-404448881\n\nနေ့စဉ် မနက် 8:00 မှ ည 7:00 ထိ စုံစမ်းမေးမြန်းနိုင်ပါတယ်ရှင်။",
+                    action: { label: isEn ? "📞 Call 09-963000502" : "📞 09-963000502 သို့ ဖုန်းခေါ်မည်", onClick: "window.open('tel:09963000502');" }
                 };
             }
 
             // Delivery
-            if (q.includes('ပို့') || q.includes('delivery') || q.includes('ကားဂိတ်') || q.includes('deli')) {
+            if (q.includes('ပို့') || q.includes('delivery') || q.includes('ကားဂိတ်') || q.includes('deli') || q.includes('shipping')) {
                 return {
-                    text: "🚚 ပို့ဆောင်ခနှုန်းထားများ:\n• မန္တလေးမြို့တွင်း: ၂,၅၀၀ ကျပ် (အိမ်အရောက်ငွေချေစနစ် ရပါသည်)\n• ရန်ကုန်မြို့တွင်း: ၃,၅၀၀ ကျပ်\n• နေပြည်တော်: ၃,၅၀၀ ကျပ်\n• နယ်ဝေးမြို့များ: ၄,၀၀၀ ကျပ် (ကားဂိတ်တင် စနစ်)\n\n⚡ အမြန်ဆုံး ၁-၃ ရက်အတွင်း ပို့ဆောင်ပေးပါသည်ရှင်။"
+                    text: isEn
+                        ? "🚚 Delivery Rates:\n• Mandalay Downtown: 2,500 Ks (COD available)\n• Yangon: 3,500 Ks\n• Naypyidaw: 3,500 Ks\n• Other Cities: 4,000 Ks (Same-day Bus Gate Shipping)\n\n⚡ Fast delivery within 1–3 days."
+                        : "🚚 ပို့ဆောင်ခနှုန်းထားများ:\n• မန္တလေးမြို့တွင်း: ၂,၅၀၀ ကျပ် (အိမ်အရောက်ငွေချေစနစ် ရပါသည်)\n• ရန်ကုန်မြို့တွင်း: ၃,၅၀၀ ကျပ်\n• နေပြည်တော်: ၃,၅၀၀ ကျပ်\n• နယ်ဝေးမြို့များ: ၄,၀၀၀ ကျပ် (ကားဂိတ်တင် စနစ်)\n\n⚡ အမြန်ဆုံး ၁-၃ ရက်အတွင်း ပို့ဆောင်ပေးပါသည်ရှင်။"
                 };
             }
 
             // Payment
             if (q.includes('ငွေ') || q.includes('kpay') || q.includes('wave') || q.includes('pay') || q.includes('ဘဏ်')) {
                 return {
-                    text: "💰 ငွေပေးချေမှု နည်းလမ်းများ:\n• KBZPay (09-963000502 - Ma Pont Pont)\n• WavePay (09-963000502 - Ma Pont Pont)\n• မန္တလေးမြို့တွင်း အိမ်အရောက်ငွေချေ (COD)\n• Mobile Banking (KBZ, CB, AYA)\n\n% ထပ်ဆောင်းပေးရန် မလိုပါရှင်။"
+                    text: isEn
+                        ? "💰 Payment Methods:\n• KBZPay (09-963000502 - Ma Pont Pont)\n• WavePay (09-963000502 - Ma Pont Pont)\n• Cash on Delivery (Mandalay Downtown)\n• Mobile Banking (KBZ, CB, AYA)\n\nNo extra transfer percentage fee."
+                        : "💰 ငွေပေးချေမှု နည်းလမ်းများ:\n• KBZPay (09-963000502 - Ma Pont Pont)\n• WavePay (09-963000502 - Ma Pont Pont)\n• မန္တလေးမြို့တွင်း အိမ်အရောက်ငွေချေ (COD)\n• Mobile Banking (KBZ, CB, AYA)\n\n% ထပ်ဆောင်းပေးရန် မလိုပါရှင်။"
                 };
             }
 
             // Wholesale
             if (q.includes('ကား') || q.includes('လက်ကား') || q.includes('wholesale')) {
                 return {
-                    text: "📦 လက်ကား မှာယူမှုများ:\nဆိုင်ရှင်များနှင့် ပြန်လည်ရောင်းချသူများအတွက် အထူးလက်ကားဈေးနှုန်း သီးသန့်ရှိပါသည် (အနည်းဆုံး ၅ လုံးမှ ၁၀ လုံးအထက်)။ လက်ကားကတ်တလောက်နှင့် ဈေးနှုန်းညှိနှိုင်းရန် ဖုန်း 09-963000502 သို့ ဆက်သွယ်ပေးပါရှင်။",
-                    action: { label: "📞 လက်ကားဌာန သို့ ခေါ်ဆိုရန်", onClick: "window.open('tel:09963000502');" }
+                    text: isEn
+                        ? "📦 Wholesale Orders:\nSpecial wholesale pricing is available for resellers (minimum 5–10+ pieces). Please call 09-963000502 for our wholesale catalog and pricing."
+                        : "📦 လက်ကား မှာယူမှုများ:\nဆိုင်ရှင်များနှင့် ပြန်လည်ရောင်းချသူများအတွက် အထူးလက်ကားဈေးနှုန်း သီးသန့်ရှိပါသည် (အနည်းဆုံး ၅ လုံးမှ ၁၀ လုံးအထက်)။ လက်ကားကတ်တလောက်နှင့် ဈေးနှုန်းညှိနှိုင်းရန် ဖုန်း 09-963000502 သို့ ဆက်သွယ်ပေးပါရှင်။",
+                    action: { label: isEn ? "📞 Call Wholesale Desk" : "📞 လက်ကားဌာန သို့ ခေါ်ဆိုရန်", onClick: "window.open('tel:09963000502');" }
                 };
             }
 
             // Default
             return {
-                text: "မင်္ဂလာပါရှင် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) ပင်မဆိုင် (၆၅ လမ်း၊ ၁၀၇×၁၀၈ ကြား) မှ ကြိုဆိုပါတယ်။ အိတ်ဒီဇိုင်းများ၊ ဈေးနှုန်း၊ ပို့ဆောင်ခနှင့် ပတ်သက်၍ အသေးစိတ် မေးမြန်းနိုင်ပါသည်ရှင်။",
-                action: { label: "👜 အိတ်အားလုံး ကြည့်ရှုမည်", onClick: "window.scrollTo({top: 500, behavior: 'smooth'}); toggleChatbot();" }
+                text: isEn
+                    ? "Hello! 🙏 Welcome to Pont Pont Handbag Shop (Main Branch: 65th St, Between 107th & 108th St, Mandalay). Ask us anything about bag designs, pricing, delivery, or wholesale orders."
+                    : "မင်္ဂလာပါရှင် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) ပင်မဆိုင် (၆၅ လမ်း၊ ၁၀၇×၁၀၈ ကြား) မှ ကြိုဆိုပါတယ်။ အိတ်ဒီဇိုင်းများ၊ ဈေးနှုန်း၊ ပို့ဆောင်ခနှင့် ပတ်သက်၍ အသေးစိတ် မေးမြန်းနိုင်ပါသည်ရှင်။",
+                action: { label: isEn ? "👜 Browse All Bags" : "👜 အိတ်အားလုံး ကြည့်ရှုမည်", onClick: "scrollToSectionSmooth('catalogSection'); toggleChatbot();" }
             };
         }
     </script>
 
     <!-- Floating Live Chat Toggle Button (Draggable) -->
-    <button id="chatbotToggleBtn" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-5 z-50 group flex items-center gap-2 sm:gap-2.5 bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-amber-300/40 cursor-grab active:cursor-grabbing select-none" title="Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)">
+    <button id="chatbotToggleBtn" data-i18n-title="chat.toggleTitle" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-5 z-50 group flex items-center gap-2 sm:gap-2.5 bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-amber-300/40 cursor-grab active:cursor-grabbing select-none" title="Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)">
         <span class="relative flex h-3 w-3">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
@@ -5029,13 +5377,13 @@ Store Information:
                         Live Chat • ပုံ့ပုံ့ အိတ်ဆိုင်
                     </h3>
                     <p class="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
-                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> အွန်လိုင်းရှိပါသည် • မေးမြန်းနိုင်ပါသည်
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> <span data-i18n="chat.onlineStatus">အွန်လိုင်းရှိပါသည် • မေးမြန်းနိုင်ပါသည်</span>
                     </p>
                 </div>
             </div>
             <div class="flex items-center gap-1">
                 <span class="text-[10px] text-stone-400 mr-1 hidden sm:inline" title="မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်">⠿ Drag</span>
-                <button onclick="clearChatHistory()" title="စကားဝိုင်းအသစ်စမည်" class="p-1.5 rounded-full hover:bg-white/10 text-stone-300 hover:text-white transition text-xs">
+                <button onclick="clearChatHistory()" data-i18n-title="chat.clearTitle" title="စကားဝိုင်းအသစ်စမည်" class="p-1.5 rounded-full hover:bg-white/10 text-stone-300 hover:text-white transition text-xs">
                     🗑️
                 </button>
                 <button onclick="toggleChatbot()" class="p-1.5 rounded-full hover:bg-white/10 text-stone-300 hover:text-white transition">
@@ -5049,23 +5397,23 @@ Store Information:
             <div class="flex gap-2 justify-start">
                 <div class="w-7 h-7 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-extrabold shadow-xs">PP</div>
                 <div class="max-w-[80%] bg-white border border-stone-200 text-stone-800 rounded-2xl rounded-bl-none px-3.5 py-2.5 shadow-sm text-xs">
-                    <p id="chatbotWelcomeMsg">မင်္ဂလာပါရှင် 👋 ပုံ့ပုံ့ အိတ်ဆိုင် Live Chat မှ ကြိုဆိုပါတယ်။ အိတ်ဒီဇိုင်းများ၊ ဈေးနှုန်း၊ ပို့ဆောင်ခ၊ ဆိုင်လိပ်စာနှင့် ဖုန်းနံပါတ်များ စိတ်ကြိုက်မေးမြန်းနိုင်ပါတယ်ရှင်။</p>
+                    <p id="chatbotWelcomeMsg" data-i18n="chat.welcomeDefault">မင်္ဂလာပါရှင် 👋 ပုံ့ပုံ့ အိတ်ဆိုင် Live Chat မှ ကြိုဆိုပါတယ်။ အိတ်ဒီဇိုင်းများ၊ ဈေးနှုန်း၊ ပို့ဆောင်ခ၊ ဆိုင်လိပ်စာနှင့် ဖုန်းနံပါတ်များ စိတ်ကြိုက်မေးမြန်းနိုင်ပါတယ်ရှင်။</p>
                 </div>
             </div>
         </div>
 
         <!-- Quick Prompts -->
         <div class="px-3 py-2 bg-stone-100 border-t border-stone-200 overflow-x-auto flex gap-1.5 no-scrollbar">
-            <button onclick="sendChatPrompt('📍 ပင်မဆိုင်လိပ်စာ')" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">📍 ပင်မဆိုင်လိပ်စာ</button>
-            <button onclick="sendChatPrompt('👜 အိတ်ပုံများနှင့် ဒီဇိုင်းများ ကြည့်မည်')" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">👜 အိတ်ပုံများ ကြည့်မည်</button>
-            <button onclick="sendChatPrompt('🚚 ပို့ဆောင်ခနှင့် ကားဂိတ်')" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">🚚 ပို့ဆောင်ခ</button>
-            <button onclick="sendChatPrompt('📞 ဆက်သွယ်ရန်ဖုန်း')" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">📞 ဖုန်းနံပါတ်</button>
+            <button onclick="sendChatPrompt(t('chat.quickAddrPrompt'))" data-i18n="chat.quickAddrLabel" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">📍 ပင်မဆိုင်လိပ်စာ</button>
+            <button onclick="sendChatPrompt(t('chat.quickBagsPrompt'))" data-i18n="chat.quickBagsLabel" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">👜 အိတ်ပုံများ ကြည့်မည်</button>
+            <button onclick="sendChatPrompt(t('chat.quickDeliPrompt'))" data-i18n="chat.quickDeliLabel" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">🚚 ပို့ဆောင်ခ</button>
+            <button onclick="sendChatPrompt(t('chat.quickPhonePrompt'))" data-i18n="chat.quickPhoneLabel" class="whitespace-nowrap px-2.5 py-1 rounded-full bg-white text-stone-700 hover:bg-amber-50 hover:text-amber-800 text-[11px] font-medium border border-stone-200 transition">📞 ဖုန်းနံပါတ်</button>
         </div>
 
         <!-- Input Box -->
         <form onsubmit="handleChatSubmit(event)" class="p-3 bg-white border-t border-stone-200 flex items-center gap-2">
-            <input type="text" id="chatInput" placeholder="အိတ်များ၊ ဆိုင်လိပ်စာ၊ ပို့ဆောင်ခ မေးပါ..." class="flex-1 bg-stone-100 text-stone-900 text-xs px-3.5 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition" />
-            <button type="submit" class="px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-md transition">
+            <input type="text" id="chatInput" data-i18n-placeholder="chat.inputPlaceholder" placeholder="အိတ်များ၊ ဆိုင်လိပ်စာ၊ ပို့ဆောင်ခ မေးပါ..." class="flex-1 bg-stone-100 text-stone-900 text-xs px-3.5 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition" />
+            <button type="submit" data-i18n="chat.sendBtn" class="px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-md transition">
                 Send
             </button>
         </form>

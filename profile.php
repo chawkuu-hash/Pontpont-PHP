@@ -34,6 +34,9 @@ try {
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- Bilingual i18n (Myanmar / English) -->
+    <script src="assets/js/i18n.js?v=1"></script>
+
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Padauk', sans-serif;
@@ -58,18 +61,23 @@ try {
             </a>
 
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <!-- Language Switcher (Myanmar / English) -->
+                <div id="langSwitcher" class="inline-flex items-center rounded-xl bg-stone-100 border border-stone-200 p-0.5 text-[10px] sm:text-[11px] font-extrabold" role="group" aria-label="Language Switcher">
+                    <button type="button" id="langBtnMy" onclick="setSiteLang('my')" class="px-2 py-1 rounded-lg transition cursor-pointer" title="မြန်မာဘာသာ">MM</button>
+                    <button type="button" id="langBtnEn" onclick="setSiteLang('en')" class="px-2 py-1 rounded-lg transition cursor-pointer" title="English">EN</button>
+                </div>
                 <a href="index.php" class="px-2.5 sm:px-3.5 py-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-800 text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">ဆိုင်သို့ ပြန်သွားမည်</span>
-                    <span class="sm:hidden">ဆိုင်သို့</span>
+                    <span data-i18n="profile.backShop" class="hidden sm:inline">ဆိုင်သို့ ပြန်သွားမည်</span>
+                    <span data-i18n="profile.backShopShort" class="sm:hidden">ဆိုင်သို့</span>
                 </a>
                 <a id="adminBtn" href="admin.php" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">Admin</span>
+                    <span data-i18n="profile.adminShort" class="hidden sm:inline">Admin</span>
                 </a>
                 <button id="logoutBtn" onclick="handleLogout()" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition flex items-center gap-1.5">
                     <i data-lucide="log-out" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">ထွက်မည်</span>
+                    <span data-i18n="profile.logoutShort" class="hidden sm:inline">ထွက်မည်</span>
                 </button>
             </div>
         </div>
@@ -81,7 +89,7 @@ try {
         <!-- Loading State -->
         <div id="loadingState" class="py-24 text-center space-y-3">
             <div class="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p class="text-xs text-stone-500 font-semibold">အချက်အလက်များ ဖတ်ယူနေပါသည်...</p>
+            <p data-i18n="profile.loading" class="text-xs text-stone-500 font-semibold">အချက်အလက်များ ဖတ်ယူနေပါသည်...</p>
         </div>
 
         <!-- Guest / Not Logged In State -->
@@ -89,13 +97,13 @@ try {
             <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
                 <i data-lucide="lock" class="w-8 h-8"></i>
             </div>
-            <h2 class="text-xl font-extrabold text-stone-900">အကောင့်ဝင်ရန် လိုအပ်ပါသည်</h2>
-            <p class="text-xs text-stone-600 leading-relaxed">
+            <h2 data-i18n="profile.guestTitle" class="text-xl font-extrabold text-stone-900">အကောင့်ဝင်ရန် လိုအပ်ပါသည်</h2>
+            <p data-i18n="profile.guestDesc" class="text-xs text-stone-600 leading-relaxed">
                 သင့်ကိုယ်ရေးအချက်အလက်၊ ပို့ဆောင်ရန်လိပ်စာနှင့် မှာယူထားသော အော်ဒါမှတ်တမ်းများကို ကြည့်ရှုရန် ကျေးဇူးပြု၍ အကောင့်ဝင်ပေးပါ။
             </p>
             <a href="index.php" class="inline-flex items-center justify-center gap-2 w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-5 rounded-xl text-xs transition shadow-md shadow-amber-600/20">
                 <i data-lucide="log-in" class="w-4 h-4"></i>
-                <span>ပင်မစာမျက်နှာသို့ သွား၍ အကောင့်ဝင်မည်</span>
+                <span data-i18n="profile.guestLoginBtn">ပင်မစာမျက်နှာသို့ သွား၍ အကောင့်ဝင်မည်</span>
             </a>
         </div>
 
@@ -114,7 +122,7 @@ try {
                                 <img id="avatarPreviewImg" src="" alt="Profile Photo" class="w-full h-full object-cover hidden">
                                 <span id="avatarInitials">P</span>
                             </div>
-                            <button type="button" onclick="document.getElementById('avatarFileInput').click()" title="ပုံတင်ရန် / ပြောင်းရန်" class="absolute -bottom-1 -right-1 w-9 h-9 rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-md flex items-center justify-center border-2 border-white transition cursor-pointer">
+                            <button type="button" onclick="document.getElementById('avatarFileInput').click()" data-i18n-title="profile.avatarChangeTitle" title="ပုံတင်ရန် / ပြောင်းရန်" class="absolute -bottom-1 -right-1 w-9 h-9 rounded-xl bg-amber-600 hover:bg-amber-700 text-white shadow-md flex items-center justify-center border-2 border-white transition cursor-pointer">
                                 <i data-lucide="camera" class="w-4 h-4"></i>
                             </button>
                             <input type="file" id="avatarFileInput" accept="image/jpeg,image/png,image/webp" onchange="handleAvatarUpload(event)" class="hidden">
@@ -147,7 +155,7 @@ try {
                         <div class="flex items-center gap-2 self-start sm:self-end">
                             <button type="button" id="removeAvatarBtn" onclick="handleRemoveAvatar()" class="hidden text-xs text-stone-500 hover:text-red-600 font-semibold px-3 py-1.5 rounded-xl border border-stone-200 hover:border-red-200 hover:bg-red-50 transition flex items-center gap-1">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                <span>ပုံဖျက်မည်</span>
+                                <span data-i18n="profile.removeAvatar">ပုံဖျက်မည်</span>
                             </button>
                         </div>
                     </div>
@@ -155,15 +163,15 @@ try {
                     <!-- Quick Stats -->
                     <div class="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-stone-100">
                         <div class="bg-stone-50 rounded-2xl p-3 sm:p-4 border border-stone-200/60">
-                            <p class="text-[11px] text-stone-500 font-semibold">စုစုပေါင်း အော်ဒါ</p>
+                            <p data-i18n="profile.statOrders" class="text-[11px] text-stone-500 font-semibold">စုစုပေါင်း အော်ဒါ</p>
                             <p id="statTotalOrders" class="text-lg sm:text-xl font-extrabold text-stone-900 mt-0.5">0</p>
                         </div>
                         <div class="bg-emerald-50/70 rounded-2xl p-3 sm:p-4 border border-emerald-200/60">
-                            <p class="text-[11px] text-emerald-700 font-semibold">ပို့ဆောင်ပြီး (Delivered)</p>
+                            <p data-i18n="profile.statDelivered" class="text-[11px] text-emerald-700 font-semibold">ပို့ဆောင်ပြီး (Delivered)</p>
                             <p id="statDeliveredOrders" class="text-lg sm:text-xl font-extrabold text-emerald-800 mt-0.5">0</p>
                         </div>
                         <div class="bg-amber-50/70 rounded-2xl p-3 sm:p-4 border border-amber-200/60">
-                            <p class="text-[11px] text-amber-800 font-semibold">စုစုပေါင်း ဝယ်ယူငွေ</p>
+                            <p data-i18n="profile.statSpent" class="text-[11px] text-amber-800 font-semibold">စုစုပေါင်း ဝယ်ယူငွေ</p>
                             <p id="statTotalSpent" class="text-lg sm:text-xl font-extrabold text-amber-900 mt-0.5">0 Ks</p>
                         </div>
                     </div>
@@ -174,15 +182,15 @@ try {
             <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-stone-200 shadow-xs">
                 <button id="tabBtnOrders" onclick="switchProfileTab('orders')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-stone-900 text-white">
                     <i data-lucide="package" class="w-4 h-4"></i>
-                    <span>တင်ခဲ့သော အော်ဒါများ</span>
+                    <span data-i18n="profile.tabOrders">တင်ခဲ့သော အော်ဒါများ</span>
                 </button>
                 <button id="tabBtnInfo" onclick="switchProfileTab('info')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-stone-600 hover:bg-stone-100">
                     <i data-lucide="user-cog" class="w-4 h-4"></i>
-                    <span>ကိုယ်ရေးအချက်အလက်</span>
+                    <span data-i18n="profile.tabInfo">ကိုယ်ရေးအချက်အလက်</span>
                 </button>
                 <button id="tabBtnAddress" onclick="switchProfileTab('address')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-stone-600 hover:bg-stone-100">
                     <i data-lucide="map-pin" class="w-4 h-4"></i>
-                    <span>ပို့ဆောင်ရန် လိပ်စာ</span>
+                    <span data-i18n="profile.tabAddress">ပို့ဆောင်ရန် လိပ်စာ</span>
                 </button>
             </div>
 
@@ -193,15 +201,15 @@ try {
                         <div>
                             <h2 class="text-base sm:text-lg font-extrabold text-stone-900 flex items-center gap-2">
                                 <i data-lucide="shopping-bag" class="w-5 h-5 text-amber-600"></i>
-                                <span>မှာယူခဲ့သော အော်ဒါမှတ်တမ်းများ (Order History)</span>
+                                <span data-i18n="profile.ordersHeading">မှာယူခဲ့သော အော်ဒါမှတ်တမ်းများ (Order History)</span>
                             </h2>
-                            <p class="text-xs text-stone-500 mt-0.5">သင့်အကောင့်ဖြင့် တင်ခဲ့သော အော်ဒါများ၏ အခြေအနေကို စစ်ဆေးနိုင်ပါသည်။</p>
+                            <p data-i18n="profile.ordersSub" class="text-xs text-stone-500 mt-0.5">သင့်အကောင့်ဖြင့် တင်ခဲ့သော အော်ဒါများ၏ အခြေအနေကို စစ်ဆေးနိုင်ပါသည်။</p>
                         </div>
                     </div>
 
                     <!-- Status Filter Pills -->
                     <div id="orderStatusFilters" class="flex flex-wrap gap-2 pb-2 border-b border-stone-100">
-                        <button onclick="filterOrders('All')" data-status="All" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white transition">အားလုံး (All)</button>
+                        <button onclick="filterOrders('All')" data-status="All" data-i18n="profile.filterAll" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-amber-600 text-white transition">အားလုံး (All)</button>
                         <button onclick="filterOrders('Pending')" data-status="Pending" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">Pending</button>
                         <button onclick="filterOrders('Confirmed')" data-status="Confirmed" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">Confirmed</button>
                         <button onclick="filterOrders('Shipped')" data-status="Shipped" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">Shipped</button>
@@ -218,42 +226,42 @@ try {
             <section id="tabPanelInfo" class="hidden">
                 <form onsubmit="handleSaveInfo(event)" class="bg-white rounded-3xl p-5 sm:p-8 border border-stone-200 shadow-xs space-y-6">
                     <div>
-                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900">ကိုယ်ရေးအချက်အလက်နှင့် လုံခြုံရေး</h2>
-                        <p class="text-xs text-stone-500 mt-0.5">အမည်၊ ဖုန်းနံပါတ်နှင့် စကားဝှက်များကို ပြင်ဆင်နိုင်ပါသည်။</p>
+                        <h2 data-i18n="profile.infoHeading" class="text-base sm:text-lg font-extrabold text-stone-900">ကိုယ်ရေးအချက်အလက်နှင့် လုံခြုံရေး</h2>
+                        <p data-i18n="profile.infoSub" class="text-xs text-stone-500 mt-0.5">အမည်၊ ဖုန်းနံပါတ်နှင့် စကားဝှက်များကို ပြင်ဆင်နိုင်ပါသည်။</p>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1.5">အမည် (Full Name) *</label>
+                            <label data-i18n="profile.labelName" class="block font-bold text-stone-700 mb-1.5">အမည် (Full Name) *</label>
                             <input type="text" id="inputName" required maxlength="80" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1.5">ဖုန်းနံပါတ် (Phone) *</label>
+                            <label data-i18n="profile.labelPhone" class="block font-bold text-stone-700 mb-1.5">ဖုန်းနံပါတ် (Phone) *</label>
                             <input type="tel" id="inputPhone" required maxlength="30" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-stone-700 mb-1.5">အီးမေးလ် (Email)</label>
+                            <label data-i18n="profile.labelEmail" class="block font-bold text-stone-700 mb-1.5">အီးမေးလ် (Email)</label>
                             <input type="email" id="inputEmail" disabled class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-stone-100 text-stone-500 cursor-not-allowed">
                         </div>
                     </div>
 
                     <div class="pt-4 border-t border-stone-100 space-y-4">
                         <div>
-                            <h3 class="text-sm font-extrabold text-stone-900">စကားဝှက် ပြောင်းလဲရန် (Optional)</h3>
-                            <p class="text-[11px] text-stone-500">စကားဝှက် မပြောင်းလိုပါက အောက်ပါအကွက်များကို အလွတ်ထားပါ။</p>
+                            <h3 data-i18n="profile.pwdSectionTitle" class="text-sm font-extrabold text-stone-900">စကားဝှက် ပြောင်းလဲရန် (Optional)</h3>
+                            <p data-i18n="profile.pwdSectionSub" class="text-[11px] text-stone-500">စကားဝှက် မပြောင်းလိုပါက အောက်ပါအကွက်များကို အလွတ်ထားပါ။</p>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                             <div>
-                                <label class="block font-bold text-stone-700 mb-1.5">လက်ရှိစကားဝှက်</label>
+                                <label data-i18n="profile.pwdCurrent" class="block font-bold text-stone-700 mb-1.5">လက်ရှိစကားဝှက်</label>
                                 <input type="password" id="inputCurrentPassword" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                             </div>
                             <div>
-                                <label class="block font-bold text-stone-700 mb-1.5">စကားဝှက်အသစ်</label>
-                                <input type="password" id="inputNewPassword" placeholder="အနည်းဆုံး ၆ လုံး" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                <label data-i18n="profile.pwdNew" class="block font-bold text-stone-700 mb-1.5">စကားဝှက်အသစ်</label>
+                                <input type="password" id="inputNewPassword" data-i18n-placeholder="profile.pwdNewPlaceholder" placeholder="အနည်းဆုံး ၆ လုံး" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                             </div>
                             <div>
-                                <label class="block font-bold text-stone-700 mb-1.5">စကားဝှက်အသစ် အတည်ပြုရန်</label>
-                                <input type="password" id="inputConfirmPassword" placeholder="ထပ်မံရိုက်ထည့်ပါ" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                <label data-i18n="profile.pwdConfirm" class="block font-bold text-stone-700 mb-1.5">စကားဝှက်အသစ် အတည်ပြုရန်</label>
+                                <input type="password" id="inputConfirmPassword" data-i18n-placeholder="profile.pwdConfirmPlaceholder" placeholder="ထပ်မံရိုက်ထည့်ပါ" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                             </div>
                         </div>
                     </div>
@@ -261,7 +269,7 @@ try {
                     <div class="flex justify-end pt-2">
                         <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-6 rounded-xl text-xs transition shadow-md shadow-amber-600/20 flex items-center gap-2">
                             <i data-lucide="save" class="w-4 h-4"></i>
-                            <span>အချက်အလက် သိမ်းဆည်းမည်</span>
+                            <span data-i18n="profile.saveInfoBtn">အချက်အလက် သိမ်းဆည်းမည်</span>
                         </button>
                     </div>
                 </form>
@@ -271,13 +279,13 @@ try {
             <section id="tabPanelAddress" class="hidden">
                 <form onsubmit="handleSaveAddress(event)" class="bg-white rounded-3xl p-5 sm:p-8 border border-stone-200 shadow-xs space-y-5">
                     <div>
-                        <h2 class="text-base sm:text-lg font-extrabold text-stone-900">ပို့ဆောင်ရန် လိပ်စာ (Delivery Address)</h2>
-                        <p class="text-xs text-stone-500 mt-0.5">ဤနေရာတွင် သိမ်းဆည်းထားသော လိပ်စာသည် ဈေးဝယ်ယူသည့်အခါ (Checkout) တွင် အလိုအလျောက် ဖြည့်သွင်းပေးပါမည်။</p>
+                        <h2 data-i18n="profile.addressHeading" class="text-base sm:text-lg font-extrabold text-stone-900">ပို့ဆောင်ရန် လိပ်စာ (Delivery Address)</h2>
+                        <p data-i18n="profile.addressSub" class="text-xs text-stone-500 mt-0.5">ဤနေရာတွင် သိမ်းဆည်းထားသော လိပ်စာသည် ဈေးဝယ်ယူသည့်အခါ (Checkout) တွင် အလိုအလျောက် ဖြည့်သွင်းပေးပါမည်။</p>
                     </div>
 
                     <div class="space-y-4 text-xs">
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1.5">မြို့နယ် / ပို့ဆောင်မည့်ဇုန် (City / Delivery Zone) *</label>
+                            <label data-i18n="profile.cityZoneLabel" class="block font-bold text-stone-700 mb-1.5">မြို့နယ် / ပို့ဆောင်မည့်ဇုန် (City / Delivery Zone) *</label>
                             <select id="inputCitySelect" onchange="toggleCustomCityInput()" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
                                 <option value="Mandalay (မန္တလေး - မြို့တွင်း)">Mandalay (မန္တလေး - မြို့တွင်း)</option>
                                 <option value="Pyin Oo Lwin (ပြင်ဦးလွင်)">Pyin Oo Lwin (ပြင်ဦးလွင်)</option>
@@ -287,17 +295,17 @@ try {
                                 <option value="Taunggyi (တောင်ကြီး)">Taunggyi (တောင်ကြီး)</option>
                                 <option value="Magway / Pakokku (မကွေး / ပခုက္ကူ)">Magway / Pakokku (မကွေး / ပခုက္ကူ)</option>
                                 <option value="Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)">Other Cities / ကားဂိတ်တင် (အခြားမြို့များ)</option>
-                                <option value="__custom__">အခြားမြို့အမည် ကိုယ်တိုင်ရိုက်ထည့်မည် (Custom)</option>
+                                <option value="__custom__" data-i18n="profile.customCityOption">အခြားမြို့အမည် ကိုယ်တိုင်ရိုက်ထည့်မည် (Custom)</option>
                             </select>
                         </div>
 
                         <div id="customCityWrapper" class="hidden">
-                            <label class="block font-bold text-stone-700 mb-1.5">မြို့အမည် ရိုက်ထည့်ပါ *</label>
-                            <input type="text" id="inputCustomCity" placeholder="ဥပမာ - ပဲခူး / မော်လမြိုင်" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            <label data-i18n="profile.customCityLabel" class="block font-bold text-stone-700 mb-1.5">မြို့အမည် ရိုက်ထည့်ပါ *</label>
+                            <input type="text" id="inputCustomCity" data-i18n-placeholder="profile.customCityPlaceholder" placeholder="ဥပမာ - ပဲခူး / မော်လမြိုင်" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-stone-700 mb-1.5">အသေးစိတ် လိပ်စာ (အိမ်နံပါတ်၊ လမ်း၊ ရပ်ကွက်/မြို့နယ်) *</label>
+                            <label data-i18n="profile.detailAddrLabel" class="block font-bold text-stone-700 mb-1.5">အသေးစိတ် လိပ်စာ (အိမ်နံပါတ်၊ လမ်း၊ ရပ်ကွက်/မြို့နယ်) *</label>
                             <textarea id="inputAddress" rows="3" required maxlength="250" placeholder="အမှတ် (၁၂)၊ ၇၃ လမ်း၊ ၃၆×၃၇ လမ်းကြား၊ ချမ်းအေးသာစံမြို့နယ်" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:outline-none"></textarea>
                         </div>
                     </div>
@@ -305,7 +313,7 @@ try {
                     <div class="flex justify-end pt-2">
                         <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-6 rounded-xl text-xs transition shadow-md shadow-amber-600/20 flex items-center gap-2">
                             <i data-lucide="map-pin" class="w-4 h-4"></i>
-                            <span>လိပ်စာ သိမ်းဆည်းမည်</span>
+                            <span data-i18n="profile.saveAddressBtn">လိပ်စာ သိမ်းဆည်းမည်</span>
                         </button>
                     </div>
                 </form>
@@ -386,7 +394,7 @@ try {
                 renderOrders();
                 lucide.createIcons();
             } catch (err) {
-                document.getElementById('loadingState').innerHTML = `<p class="text-xs text-red-600 font-bold">ဒေတာ ဖတ်ယူရာတွင် အမှားဖြစ်ပေါ်နေပါသည်။</p>`;
+                document.getElementById('loadingState').innerHTML = `<p class="text-xs text-red-600 font-bold">${escapeHtml(t('profile.loadError'))}</p>`;
             }
         }
 
@@ -485,7 +493,7 @@ try {
             if (!file) return;
 
             if (file.size > 5 * 1024 * 1024) {
-                showToast('ပုံအရွယ်အစားသည် 5MB ထက် မကျော်ရပါ', true);
+                showToast(t('cart.slipTooLarge'), true);
                 event.target.value = '';
                 return;
             }
@@ -496,7 +504,7 @@ try {
             formData.append('avatar', file);
 
             try {
-                showToast('ပုံတင်နေပါသည်...');
+                showToast(t('profile.toastUploading'));
                 const res = await fetch('api/shop.php', {
                     method: 'POST',
                     body: formData
@@ -505,19 +513,19 @@ try {
                 if (data.ok) {
                     profileData.currentUser = data.user;
                     renderProfileHeader();
-                    showToast('Profile ပုံ တင်ပြီးပါပြီ ✓');
+                    showToast(t('profile.toastUploadOk'));
                 } else {
-                    showToast(data.error || 'ပုံတင်မှု မအောင်မြင်ပါ', true);
+                    showToast(data.error || t('profile.toastUploadFail'), true);
                 }
             } catch (err) {
-                showToast('ဆာဗာ ချိတ်ဆက်မှု မအောင်မြင်ပါ', true);
+                showToast(t('profile.toastServerFail'), true);
             } finally {
                 event.target.value = '';
             }
         }
 
         async function handleRemoveAvatar() {
-            if (!confirm('Profile ပုံကို ဖျက်လိုပါသလား?')) return;
+            if (!confirm(t('profile.confirmRemoveAvatar'))) return;
             try {
                 const res = await fetch('api/shop.php', {
                     method: 'POST',
@@ -531,12 +539,12 @@ try {
                 if (data.ok) {
                     profileData.currentUser = data.user;
                     renderProfileHeader();
-                    showToast('Profile ပုံကို ဖျက်ပြီးပါပြီ');
+                    showToast(t('profile.toastRemoveOk'));
                 } else {
-                    showToast(data.error || 'ဖျက်မှု မအောင်မြင်ပါ', true);
+                    showToast(data.error || t('profile.toastRemoveFail'), true);
                 }
             } catch (err) {
-                showToast('ဆာဗာ ချိတ်ဆက်မှု မအောင်မြင်ပါ', true);
+                showToast(t('profile.toastServerFail'), true);
             }
         }
 
@@ -550,15 +558,15 @@ try {
 
             if (newPassword || confirmPassword) {
                 if (newPassword.length < 6) {
-                    showToast('စကားဝှက်အသစ်သည် အနည်းဆုံး ၆ လုံး ရှိရပါမည်', true);
+                    showToast(t('profile.pwdMinLen'), true);
                     return;
                 }
                 if (newPassword !== confirmPassword) {
-                    showToast('စကားဝှက်အသစ် နှစ်ခု တူညီမှု မရှိပါ', true);
+                    showToast(t('profile.pwdMismatch'), true);
                     return;
                 }
                 if (!currentPassword) {
-                    showToast('လက်ရှိစကားဝှက်ကို ထည့်သွင်းပေးပါ', true);
+                    showToast(t('profile.pwdNeedCurrent'), true);
                     return;
                 }
             }
@@ -585,12 +593,12 @@ try {
                     document.getElementById('inputNewPassword').value = '';
                     document.getElementById('inputConfirmPassword').value = '';
                     renderProfileHeader();
-                    showToast('ကိုယ်ရေးအချက်အလက်များ သိမ်းဆည်းပြီးပါပြီ ✓');
+                    showToast(t('profile.toastInfoSaved'));
                 } else {
-                    showToast(data.error || 'သိမ်းဆည်းမှု မအောင်မြင်ပါ', true);
+                    showToast(data.error || t('profile.toastSaveFail'), true);
                 }
             } catch (err) {
-                showToast('ဆာဗာ ချိတ်ဆက်မှု မအောင်မြင်ပါ', true);
+                showToast(t('profile.toastServerFail'), true);
             }
         }
 
@@ -602,7 +610,7 @@ try {
             const address = document.getElementById('inputAddress').value.trim();
 
             if (!city || !address) {
-                showToast('မြို့နယ်နှင့် လိပ်စာအပြည့်အစုံ ဖြည့်သွင်းပေးပါ', true);
+                showToast(t('profile.addrRequired'), true);
                 return;
             }
 
@@ -623,12 +631,12 @@ try {
                 if (data.ok) {
                     profileData.currentUser = data.user;
                     renderProfileHeader();
-                    showToast('ပို့ဆောင်ရန် လိပ်စာ သိမ်းဆည်းပြီးပါပြီ ✓');
+                    showToast(t('profile.toastAddrSaved'));
                 } else {
-                    showToast(data.error || 'သိမ်းဆည်းမှု မအောင်မြင်ပါ', true);
+                    showToast(data.error || t('profile.toastSaveFail'), true);
                 }
             } catch (err) {
-                showToast('ဆာဗာ ချိတ်ဆက်မှု မအောင်မြင်ပါ', true);
+                showToast(t('profile.toastServerFail'), true);
             }
         }
 
@@ -654,8 +662,8 @@ try {
                 container.innerHTML = `
                     <div class="py-12 text-center space-y-2 border border-dashed border-stone-200 rounded-2xl">
                         <i data-lucide="package-open" class="w-10 h-10 text-stone-300 mx-auto"></i>
-                        <p class="text-xs font-bold text-stone-500">ဤအခြေအနေတွင် အော်ဒါမှတ်တမ်း မရှိသေးပါ။</p>
-                        <a href="index.php" class="inline-block text-xs text-amber-600 hover:underline font-bold">အိတ်များ သွားရောက်ကြည့်ရှုရန် →</a>
+                        <p class="text-xs font-bold text-stone-500">${escapeHtml(t('profile.ordersEmpty'))}</p>
+                        <a href="index.php" class="inline-block text-xs text-amber-600 hover:underline font-bold">${escapeHtml(t('profile.browseBags'))}</a>
                     </div>
                 `;
                 lucide.createIcons();
@@ -670,6 +678,7 @@ try {
                 'Cancelled': 'bg-red-100 text-red-800 border-red-200'
             };
 
+            const isEn = window.pontPontI18n && window.pontPontI18n.getLang() === 'en';
             container.innerHTML = filtered.map(o => {
                 const dateObj = o.createdAt ? new Date(o.createdAt) : null;
                 const dateStr = dateObj && !isNaN(dateObj.getTime())
@@ -677,7 +686,7 @@ try {
                     : escapeHtml(o.createdAt || '');
 
                 const itemsHtml = (o.items || []).map(it => {
-                    const name = escapeHtml(it.nameMm || it.nameEn || 'Handbag');
+                    const name = escapeHtml(isEn ? (it.nameEn || it.nameMm || 'Handbag') : (it.nameMm || it.nameEn || 'Handbag'));
                     const color = it.selectedColor ? `<span class="text-stone-400">(${escapeHtml(it.selectedColor)})</span>` : '';
                     const qty = Number(it.quantity) || 1;
                     const price = Number(it.price) || 0;
@@ -695,7 +704,7 @@ try {
                 const slipHtml = o.paymentSlip ? `
                     <button type="button" onclick="openSlipModal('${escapeHtml(o.paymentSlip)}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200 transition">
                         <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                        <span>ငွေလွှဲပြေစာ ကြည့်ရန်</span>
+                        <span>${escapeHtml(t('profile.viewSlip'))}</span>
                     </button>
                 ` : '';
 
@@ -715,15 +724,15 @@ try {
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] text-stone-600">
                             <div class="space-y-1">
-                                <p><strong class="text-stone-800">ပို့ဆောင်မည့်လိပ်စာ:</strong> ${escapeHtml(o.address)}, ${escapeHtml(o.city)}</p>
-                                <p><strong class="text-stone-800">ဖုန်း:</strong> ${escapeHtml(o.phone)}</p>
-                                ${o.note ? `<p><strong class="text-stone-800">မှတ်ချက်:</strong> ${escapeHtml(o.note)}</p>` : ''}
+                                <p><strong class="text-stone-800">${escapeHtml(t('profile.shipAddressLabel'))}</strong> ${escapeHtml(o.address)}, ${escapeHtml(o.city)}</p>
+                                <p><strong class="text-stone-800">${escapeHtml(t('profile.phoneLabel'))}</strong> ${escapeHtml(o.phone)}</p>
+                                ${o.note ? `<p><strong class="text-stone-800">${escapeHtml(t('profile.noteLabel'))}</strong> ${escapeHtml(o.note)}</p>` : ''}
                             </div>
                             <div class="space-y-1 sm:text-right">
-                                <p><strong class="text-stone-800">ငွေချေစနစ်:</strong> ${escapeHtml(o.paymentMethod)} ${o.transactionRef ? `(Ref: ${escapeHtml(o.transactionRef)})` : ''}</p>
-                                ${o.discount > 0 ? `<p class="text-emerald-700">လျှော့ဈေး ${o.couponCode ? `(${escapeHtml(o.couponCode)})` : ''}: -${Number(o.discount).toLocaleString()} Ks</p>` : ''}
-                                <p>ပို့ဆောင်ခ: ${Number(o.deliveryFee) === 0 ? 'Free' : Number(o.deliveryFee).toLocaleString() + ' Ks'}</p>
-                                <p class="text-sm font-extrabold text-stone-900 pt-0.5">စုစုပေါင်း: ${Number(o.total || 0).toLocaleString()} Ks</p>
+                                <p><strong class="text-stone-800">${escapeHtml(t('profile.paymentLabel'))}</strong> ${escapeHtml(o.paymentMethod)} ${o.transactionRef ? `(Ref: ${escapeHtml(o.transactionRef)})` : ''}</p>
+                                ${o.discount > 0 ? `<p class="text-emerald-700">${escapeHtml(t('profile.discountLabel'))} ${o.couponCode ? `(${escapeHtml(o.couponCode)})` : ''}: -${Number(o.discount).toLocaleString()} Ks</p>` : ''}
+                                <p>${escapeHtml(t('profile.deliveryFeeLabel'))} ${Number(o.deliveryFee) === 0 ? 'Free' : Number(o.deliveryFee).toLocaleString() + ' Ks'}</p>
+                                <p class="text-sm font-extrabold text-stone-900 pt-0.5">${escapeHtml(t('profile.totalLabel'))} ${Number(o.total || 0).toLocaleString()} Ks</p>
                                 <div class="pt-1">${slipHtml}</div>
                             </div>
                         </div>
@@ -755,7 +764,19 @@ try {
             window.location.href = 'index.php';
         }
 
-        document.addEventListener('DOMContentLoaded', loadProfileData);
+        window.onPontPontLangChange = function () {
+            if (profileData.currentUser) {
+                renderOrders();
+            }
+            lucide.createIcons();
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.pontPontI18n) {
+                window.pontPontI18n.applyTranslations(document);
+            }
+            loadProfileData();
+        });
     </script>
 </body>
 </html>
