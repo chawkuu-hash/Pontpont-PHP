@@ -903,11 +903,8 @@ $seo = buildStorefrontSeoContext($pdo, [
             <div id="christmasHeroLights" class="hidden absolute inset-0 pointer-events-none z-20" aria-hidden="true"></div>
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-2 max-w-2xl">
-                    <div class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
-                        <span data-i18n="hero.badge">✨ မန္တလေး လက်လီ/လက်ကား ဆိုင်ကြီး</span>
-                    </div>
                     <h1 data-i18n="hero.title" class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
-                        ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး
+                        Pont Pont Bag Shop
                     </h1>
                     <p data-i18n="hero.desc" class="text-stone-300 text-xs sm:text-sm leading-relaxed line-clamp-2">
                         ရုံးတက်၊ ကျောင်းတက်၊ ပွဲတက်နှင့် နေ့စဉ်သုံး လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်များကို မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်မှ လက်လီ/လက်ကား စိတ်ကြိုက်ရွေးချယ် မှာယူနိုင်ပါပြီ။

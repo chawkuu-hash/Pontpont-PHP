@@ -23,8 +23,7 @@
             'nav.cart': 'ခြင်းတောင်း',
 
             // Hero Banner (Home & Promotions)
-            'hero.badge': '✨ မန္တလေး လက်လီ/လက်ကား ဆိုင်ကြီး',
-            'hero.title': 'ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး',
+            'hero.title': 'Pont Pont Bag Shop',
             'hero.desc': 'ရုံးတက်၊ ကျောင်းတက်၊ ပွဲတက်နှင့် နေ့စဉ်သုံး လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်များကို မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်မှ လက်လီ/လက်ကား စိတ်ကြိုက်ရွေးချယ် မှာယူနိုင်ပါပြီ။',
             'hero.pillShipping': 'ကားဂိတ်ပို့',
             'hero.pillWholesale': 'လက်ကား (၅) လုံး+',
@@ -304,8 +303,7 @@
             'nav.cart': 'Cart',
 
             // Hero Banner (Home & Promotions)
-            'hero.badge': '✨ Mandalay Retail & Wholesale Handbag Store',
-            'hero.title': 'Pont Pont Handbag Shop',
+            'hero.title': 'Pont Pont Bag Shop',
             'hero.desc': 'Discover stylish handbags, crossbody bags, shoulder bags, and backpacks for office, campus, events, and everyday wear — available for retail & wholesale from our 3 branches in Mandalay.',
             'hero.pillShipping': 'Bus Gate Delivery',
             'hero.pillWholesale': 'Wholesale (5+ pcs)',
