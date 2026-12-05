@@ -1870,6 +1870,297 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // 9b. BACKUP_PRODUCTS (Full JSON Backup of Products, Categories & Product Brands)
+    if ($action === 'BACKUP_PRODUCTS') {
+        $prodStmt = $pdo->query("SELECT * FROM products ORDER BY sortOrder ASC, id ASC");
+        $rawProducts = $prodStmt->fetchAll(PDO::FETCH_ASSOC);
+        $backupProducts = [];
+        foreach ($rawProducts as $p) {
+            $colors = json_decode((string)($p['colorsJson'] ?? '[]'), true);
+            if (!is_array($colors)) $colors = [];
+            $isOutOfStock = isset($p['outOfStock']) ? ((int)$p['outOfStock'] === 1) : ((int)($p['stock'] ?? 1) <= 0);
+            $backupProducts[] = [
+                'id'               => (string)$p['id'],
+                'productCode'      => !empty($p['productCode']) ? (string)$p['productCode'] : null,
+                'nameEn'           => (string)($p['nameEn'] ?? ''),
+                'nameMm'           => (string)($p['nameMm'] ?? ''),
+                'category'         => (string)($p['category'] ?? ''),
+                'categoryMm'       => (string)($p['categoryMm'] ?? ''),
+                'price'            => (int)($p['price'] ?? 0),
+                'originalPrice'    => $p['originalPrice'] !== null ? (int)$p['originalPrice'] : null,
+                'wholesalePrice'   => $p['wholesalePrice'] !== null ? (int)$p['wholesalePrice'] : null,
+                'image'            => (string)($p['image'] ?? ''),
+                'colors'           => $colors,
+                'badge'            => !empty($p['badge']) ? (string)$p['badge'] : null,
+                'rating'           => (float)($p['rating'] ?? 5.0),
+                'reviewsCount'     => (int)($p['reviewsCount'] ?? 1),
+                'stock'            => $isOutOfStock ? 0 : 1,
+                'outOfStock'       => $isOutOfStock,
+                'isPromotion'      => !empty($p['isPromotion']),
+                'promotionEndDate' => !empty($p['promotionEndDate']) ? (string)$p['promotionEndDate'] : null,
+                'material'         => (string)($p['material'] ?? ''),
+                'dimensions'       => (string)($p['dimensions'] ?? ''),
+                'descriptionEn'    => (string)($p['descriptionEn'] ?? ''),
+                'descriptionMm'    => (string)($p['descriptionMm'] ?? ''),
+                'sortOrder'        => (int)($p['sortOrder'] ?? 0),
+            ];
+        }
+
+        $catStmt = $pdo->query("SELECT id, labelEn, labelMm, sortOrder FROM categories ORDER BY sortOrder ASC");
+        $backupCategories = [];
+        foreach ($catStmt->fetchAll(PDO::FETCH_ASSOC) as $cat) {
+            $backupCategories[] = [
+                'id'        => (string)$cat['id'],
+                'labelEn'   => (string)($cat['labelEn'] ?? ''),
+                'labelMm'   => (string)($cat['labelMm'] ?? ''),
+                'sortOrder' => (int)($cat['sortOrder'] ?? 0),
+            ];
+        }
+
+        $productBadges = [];
+        try {
+            $badgeStmt = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'product_badges' LIMIT 1");
+            $badgeStmt->execute();
+            $badgeVal = $badgeStmt->fetchColumn();
+            if ($badgeVal) {
+                $decodedBadges = json_decode((string)$badgeVal, true);
+                if (is_array($decodedBadges)) {
+                    $productBadges = array_values(array_filter(array_map('strval', $decodedBadges)));
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        $mmNow = time() + 23400; // UTC+6:30 Myanmar Time
+        echo json_encode([
+            'ok'     => true,
+            'backup' => [
+                'backupType'      => 'pontpont_products_backup',
+                'schemaVersion'   => 1,
+                'exportedAt'      => gmdate('Y-m-d\TH:i:s\Z'),
+                'exportedAtLocal' => gmdate('Y-m-d H:i:s', $mmNow) . ' +06:30',
+                'exportedBy'      => (string)($sessionUser['email'] ?? 'admin'),
+                'productCount'    => count($backupProducts),
+                'categoryCount'   => count($backupCategories),
+                'categories'      => $backupCategories,
+                'productBadges'   => $productBadges,
+                'products'        => $backupProducts,
+            ]
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 9c. RESTORE_PRODUCTS_BACKUP (Restore Products from JSON Backup)
+    if ($action === 'RESTORE_PRODUCTS_BACKUP') {
+        $backup = $body['backup'] ?? null;
+        $mode = (($body['mode'] ?? 'merge') === 'replace') ? 'replace' : 'merge';
+        $restoreCategories = !isset($body['restoreCategories']) || !empty($body['restoreCategories']);
+
+        if ($mode === 'replace' && ($sessionUser['role'] ?? '') !== 'admin') {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden: Replace All mode requires Main Admin privileges.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if (!is_array($backup) || !isset($backup['products']) || !is_array($backup['products']) || count($backup['products']) === 0) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Backup ဖိုင်ထဲတွင် products အချက်အလက် မတွေ့ရှိပါ။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if (isset($backup['backupType']) && $backup['backupType'] !== 'pontpont_products_backup') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Backup ဖိုင်အမျိုးအစား မှားယွင်းနေပါသည်။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if (count($backup['products']) > 5000) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Backup တွင် ပစ္စည်းအရေအတွက် 5000 ထက် ကျော်လွန်နေပါသည်။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $inserted = 0;
+        $updated = 0;
+        $skipped = 0;
+        $categoriesAdded = 0;
+
+        try {
+            $pdo->beginTransaction();
+
+            // Optionally restore missing categories
+            if ($restoreCategories && !empty($backup['categories']) && is_array($backup['categories'])) {
+                $catIns = $pdo->prepare("INSERT IGNORE INTO categories (id, labelEn, labelMm, sortOrder) VALUES (?, ?, ?, ?)");
+                foreach ($backup['categories'] as $idx => $cat) {
+                    if (!is_array($cat)) continue;
+                    $cid = mb_substr(trim((string)($cat['id'] ?? '')), 0, 50);
+                    $cEn = mb_substr(trim((string)($cat['labelEn'] ?? '')), 0, 100);
+                    $cMm = mb_substr(trim((string)($cat['labelMm'] ?? $cEn)), 0, 100);
+                    if ($cid === '' || $cEn === '') continue;
+                    $catIns->execute([$cid, $cEn, $cMm, (int)($cat['sortOrder'] ?? $idx)]);
+                    if ($catIns->rowCount() > 0) $categoriesAdded++;
+                }
+            }
+
+            // Optionally merge productBadges setting
+            if (!empty($backup['productBadges']) && is_array($backup['productBadges'])) {
+                $existingBadges = [];
+                $bStmt = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'product_badges' LIMIT 1");
+                $bStmt->execute();
+                $bVal = $bStmt->fetchColumn();
+                if ($bVal) {
+                    $dec = json_decode((string)$bVal, true);
+                    if (is_array($dec)) $existingBadges = $dec;
+                }
+                $mergedBadges = array_values(array_unique(array_filter(array_map(function($b) {
+                    return mb_substr(trim((string)$b), 0, 50);
+                }, array_merge($existingBadges, $backup['productBadges'])))));
+                $updBadge = $pdo->prepare("INSERT INTO settings (`key`, `value`) VALUES ('product_badges', ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`)");
+                $updBadge->execute([json_encode($mergedBadges, JSON_UNESCAPED_UNICODE)]);
+            }
+
+            if ($mode === 'replace') {
+                $pdo->exec("DELETE FROM products");
+                $existingIds = [];
+            } else {
+                $existingIds = array_flip($pdo->query("SELECT id FROM products")->fetchAll(PDO::FETCH_COLUMN));
+            }
+
+            $upsert = $pdo->prepare("
+                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    productCode = VALUES(productCode),
+                    nameEn = VALUES(nameEn),
+                    nameMm = VALUES(nameMm),
+                    category = VALUES(category),
+                    categoryMm = VALUES(categoryMm),
+                    price = VALUES(price),
+                    originalPrice = VALUES(originalPrice),
+                    wholesalePrice = VALUES(wholesalePrice),
+                    image = VALUES(image),
+                    colorsJson = VALUES(colorsJson),
+                    badge = VALUES(badge),
+                    rating = VALUES(rating),
+                    reviewsCount = VALUES(reviewsCount),
+                    stock = VALUES(stock),
+                    outOfStock = VALUES(outOfStock),
+                    isPromotion = VALUES(isPromotion),
+                    promotionEndDate = VALUES(promotionEndDate),
+                    material = VALUES(material),
+                    dimensions = VALUES(dimensions),
+                    descriptionEn = VALUES(descriptionEn),
+                    descriptionMm = VALUES(descriptionMm),
+                    sortOrder = VALUES(sortOrder)
+            ");
+
+            foreach ($backup['products'] as $idx => $rawProd) {
+                if (!is_array($rawProd)) {
+                    $skipped++;
+                    continue;
+                }
+                $nameEn = mb_substr(trim((string)($rawProd['nameEn'] ?? '')), 0, 255);
+                $nameMm = mb_substr(trim((string)($rawProd['nameMm'] ?? '')), 0, 255);
+                if ($nameEn === '' && $nameMm === '') {
+                    $skipped++;
+                    continue;
+                }
+                if ($nameEn === '') $nameEn = $nameMm;
+                if ($nameMm === '') $nameMm = $nameEn;
+
+                $id = mb_substr(trim((string)($rawProd['id'] ?? '')), 0, 50);
+                if ($id === '') {
+                    $id = 'pp-bag-' . time() . '-' . $idx;
+                }
+
+                // Sanitize colors array without dropping legacy rows
+                $rawColors = $rawProd['colors'] ?? null;
+                if (!is_array($rawColors)) {
+                    $decodedColors = json_decode((string)($rawProd['colorsJson'] ?? '[]'), true);
+                    $rawColors = is_array($decodedColors) ? $decodedColors : [];
+                }
+                $safeColors = [];
+                foreach ($rawColors as $c) {
+                    if (!is_array($c)) continue;
+                    $cName = mb_substr(trim((string)($c['name'] ?? '')), 0, 50);
+                    if ($cName === '') continue;
+                    $cHex = trim((string)($c['hex'] ?? '#9C5B34'));
+                    if (!preg_match('/^#[0-9A-Fa-f]{3,8}$/', $cHex)) $cHex = '#9C5B34';
+                    $cItem = ['name' => $cName, 'hex' => $cHex];
+                    $cCode = mb_substr(trim((string)($c['code'] ?? '')), 0, 50);
+                    if ($cCode !== '') $cItem['code'] = $cCode;
+                    $cImg = trim((string)($c['image'] ?? ''));
+                    if ($cImg !== '') $cItem['image'] = $cImg;
+                    $safeColors[] = $cItem;
+                }
+
+                $productCode = deriveSummaryProductCode($rawProd, $safeColors);
+                $category = mb_substr(trim((string)($rawProd['category'] ?? 'Tote')), 0, 50) ?: 'Tote';
+                $categoryMm = mb_substr(trim((string)($rawProd['categoryMm'] ?? $category)), 0, 100);
+                $price = max(0, (int)($rawProd['price'] ?? 0));
+                $rawOriginal = isset($rawProd['originalPrice']) && $rawProd['originalPrice'] !== null && $rawProd['originalPrice'] !== '' ? (int)$rawProd['originalPrice'] : null;
+                $originalPrice = ($rawOriginal !== null && $rawOriginal > $price) ? $rawOriginal : null;
+                $rawWholesale = isset($rawProd['wholesalePrice']) && $rawProd['wholesalePrice'] !== null && $rawProd['wholesalePrice'] !== '' ? (int)$rawProd['wholesalePrice'] : null;
+                $wholesalePrice = ($rawWholesale !== null && $rawWholesale > 0) ? $rawWholesale : null;
+                $firstColorImg = (!empty($safeColors[0]['image'])) ? trim((string)$safeColors[0]['image']) : '';
+                $image = trim((string)($rawProd['image'] ?? '')) ?: ($firstColorImg ?: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80');
+                $colorsJson = json_encode($safeColors, JSON_UNESCAPED_UNICODE);
+                $badgeRaw = trim((string)($rawProd['badge'] ?? ''));
+                $badge = $badgeRaw !== '' ? mb_substr($badgeRaw, 0, 50) : null;
+                $rating = isset($rawProd['rating']) ? max(0, min(5, (float)$rawProd['rating'])) : 5.0;
+                $reviewsCount = max(0, (int)($rawProd['reviewsCount'] ?? 1));
+                $outOfStock = !empty($rawProd['outOfStock']) || (isset($rawProd['stock']) && (int)$rawProd['stock'] <= 0) ? 1 : 0;
+                $stock = $outOfStock ? 0 : 1;
+                $isPromotion = !empty($rawProd['isPromotion']) ? 1 : 0;
+                $rawPromoDate = trim((string)($rawProd['promotionEndDate'] ?? ''));
+                $promotionEndDate = ($isPromotion && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawPromoDate)) ? $rawPromoDate : null;
+                $material = mb_substr(trim((string)($rawProd['material'] ?? '')), 0, 255);
+                $dimensions = mb_substr(trim((string)($rawProd['dimensions'] ?? '')), 0, 100);
+                $descriptionEn = trim((string)($rawProd['descriptionEn'] ?? ''));
+                $descriptionMm = trim((string)($rawProd['descriptionMm'] ?? ''));
+                $sortOrder = (int)($rawProd['sortOrder'] ?? 0);
+
+                $isExisting = isset($existingIds[$id]);
+                $upsert->execute([
+                    $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
+                    $wholesalePrice, $image, $colorsJson, $badge, $rating, $reviewsCount,
+                    $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions,
+                    $descriptionEn, $descriptionMm, $sortOrder
+                ]);
+
+                if ($isExisting) {
+                    $updated++;
+                } else {
+                    $existingIds[$id] = true;
+                    $inserted++;
+                }
+            }
+
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('RESTORE_PRODUCTS_BACKUP error: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'Backup ပြန်ထည့်ရာတွင် အမှားဖြစ်ပွားပါသည်: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        echo json_encode([
+            'ok'      => true,
+            'summary' => [
+                'inserted'        => $inserted,
+                'updated'         => $updated,
+                'skipped'         => $skipped,
+                'totalProcessed'  => $inserted + $updated,
+                'categoriesAdded' => $categoriesAdded,
+                'mode'            => $mode,
+            ],
+            'db'      => buildScopedResponse($pdo, $sessionUser)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     // 10. ADD_ANNOUNCEMENT
     if ($action === 'ADD_ANNOUNCEMENT') {
         $a = $body['announcement'] ?? [];

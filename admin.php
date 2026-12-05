@@ -632,9 +632,29 @@ require_once __DIR__ . '/config/db.php';
                         <h4 class="font-extrabold text-stone-900 text-sm">ကုန်ပစ္စည်းများ စီမံခြင်း</h4>
                         <p class="text-xs text-stone-500">ပစ္စည်းအသစ်ထည့်သွင်းခြင်း၊ ဈေးနှုန်းနှင့် ပစ္စည်းအခြေအနေ (Out of Stock) စီမံခြင်း</p>
                     </div>
-                    <button onclick="openProductForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20 shrink-0">
-                        <i data-lucide="plus" class="w-4 h-4"></i> ပစ္စည်းအသစ် ထည့်မည်
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" id="btnBackupProductsJson" onclick="downloadProductsBackupJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="database-backup" class="w-4 h-4"></i> Backup (JSON)
+                        </button>
+                        <button type="button" id="btnExportProductsCsv" onclick="exportProductsCSV()" class="bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel (CSV)
+                        </button>
+                        <button type="button" onclick="openProductsRestoreModal()" class="bg-stone-800 hover:bg-stone-900 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Restore (JSON)
+                        </button>
+                        <button onclick="openProductForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20">
+                            <i data-lucide="plus" class="w-4 h-4"></i> ပစ္စည်းအသစ် ထည့်မည်
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Products Backup Status Strip -->
+                <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-900">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                        <span><strong>Products Backup စနစ်:</strong> JSON Backup ဖြင့် ပစ္စည်းအချက်အလက်အားလုံး (အရောင်၊ ID Code၊ ပုံ URL၊ ဈေးနှုန်း၊ Promotion နှင့် Categories) ကို သိမ်းဆည်းပြီး ပြန်လည် Restore လုပ်နိုင်ပါသည်။</span>
+                    </div>
+                    <span id="lastProductsBackupLabel" class="font-bold text-emerald-700 whitespace-nowrap">နောက်ဆုံး Backup: မဆွဲရသေးပါ</span>
                 </div>
 
                 <!-- Product Add/Edit Form Card -->
@@ -2015,6 +2035,83 @@ require_once __DIR__ . '/config/db.php';
         </div>
     </div>
 
+    <!-- PRODUCTS BACKUP RESTORE MODAL -->
+    <div id="productsRestoreModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-stone-200 text-xs my-auto">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-black text-sm text-stone-900">Products Backup ပြန်တင်ခြင်း (Restore)</h4>
+                        <p class="text-[11px] text-stone-500">သိမ်းဆည်းထားသော `.json` Backup ဖိုင်မှ ကုန်ပစ္စည်းများ ပြန်လည်ထည့်သွင်းမည်</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeProductsRestoreModal()" class="text-stone-400 hover:text-stone-700 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block font-bold text-stone-800 mb-1.5">1. Backup JSON ဖိုင် ရွေးချယ်ပါ (.json)</label>
+                    <input type="file" id="restoreProductsFileInput" accept=".json,application/json" onchange="handleRestoreFileSelect(event)" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 bg-stone-50 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-600 file:text-white hover:file:bg-amber-700 cursor-pointer">
+                </div>
+
+                <!-- Parsed Preview -->
+                <div id="restorePreviewBox" class="hidden p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-stone-800">Backup ဖိုင် အချက်အလက်</span>
+                        <span id="restorePreviewCount" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">0 items</span>
+                    </div>
+                    <p id="restorePreviewMeta" class="text-[11px] text-stone-600"></p>
+                    <p id="restorePreviewSample" class="text-[11px] text-stone-500 line-clamp-2"></p>
+                </div>
+
+                <!-- Restore Mode -->
+                <div class="space-y-2">
+                    <label class="block font-bold text-stone-800">2. ပြန်ထည့်မည့် ပုံစံ (Restore Mode)</label>
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 hover:bg-stone-50 cursor-pointer">
+                        <input type="radio" name="restoreMode" value="merge" checked onchange="toggleReplaceConfirmBox()" class="mt-0.5 accent-amber-600">
+                        <div>
+                            <div class="font-bold text-stone-900">Merge &amp; Update (ရှိပြီးသား Update + အသစ်ထည့်မည်)</div>
+                            <div class="text-[11px] text-stone-500">လက်ရှိပစ္စည်းများ မပျက်စေဘဲ ID တူလျှင် Update လုပ်ပြီး အသစ်များကို ထပ်ထည့်ပေးပါမည်။ (Recommended)</div>
+                        </div>
+                    </label>
+                    <label id="restoreReplaceOptionLabel" class="flex items-start gap-2.5 p-3 rounded-xl border border-red-200 bg-red-50/40 hover:bg-red-50/70 cursor-pointer">
+                        <input type="radio" name="restoreMode" id="restoreModeReplaceRadio" value="replace" onchange="toggleReplaceConfirmBox()" class="mt-0.5 accent-red-600">
+                        <div>
+                            <div class="font-bold text-red-800">Replace All (လက်ရှိ Products အားလုံးဖျက်ပြီး Backup အတိုင်း အစားထိုးမည်)</div>
+                            <div class="text-[11px] text-red-700/80">Main Admin သာ အသုံးပြုနိုင်သည်။ ယခု DB ထဲရှိ Products အားလုံးကို ဖျက်ပြီး Backup ဖိုင်အတိုင်း ပြန်ထည့်ပါမည်။</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div id="replaceConfirmWarningBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-300">
+                    <label class="flex items-start gap-2 cursor-pointer text-red-800 font-bold">
+                        <input type="checkbox" id="confirmReplaceAllProducts" class="mt-0.5 accent-red-600">
+                        <span>လက်ရှိ Products များအားလုံးကို ဖျက်၍ Backup ဖိုင်ဖြင့် အစားထိုးမည်ဖြစ်ကြောင်း သေချာပါသည်။</span>
+                    </label>
+                </div>
+
+                <label class="flex items-center gap-2 pt-1 cursor-pointer text-stone-700 font-semibold">
+                    <input type="checkbox" id="restoreCategoriesCheck" checked class="w-4 h-4 accent-amber-600 rounded">
+                    <span>Categories နှင့် Brand စာရင်း မရှိသေးပါက အတူတကွ ပြန်ထည့်မည်</span>
+                </label>
+
+                <div id="restoreStatusBox" class="hidden p-3 rounded-xl text-xs font-bold"></div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-stone-200">
+                <button type="button" onclick="closeProductsRestoreModal()" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 font-bold text-stone-700">ပိတ်မည်</button>
+                <button type="button" id="btnExecuteProductRestore" onclick="executeProductsRestore()" disabled class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold shadow-md shadow-amber-600/20 flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Restore စတင်မည်
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- =================================================================== -->
     <!-- JAVASCRIPT LOGIC -->
     <!-- =================================================================== -->
@@ -3141,6 +3238,7 @@ require_once __DIR__ . '/config/db.php';
 
             renderCategoryPills();
             renderProductsList();
+            updateLastProductsBackupLabel();
         }
 
         function clearAdminProductSearchInput() {
@@ -3204,6 +3302,7 @@ require_once __DIR__ . '/config/db.php';
 
             renderCategoryPills();
             renderProductsList();
+            updateLastProductsBackupLabel();
         }
 
         function renderProductsList() {
@@ -5761,6 +5860,348 @@ Store Information:
                 }
             } catch (err) {
                 alert('ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + err);
+            }
+        }
+
+        // ===================================================================
+        // PRODUCTS BACKUP (JSON / CSV) & RESTORE SYSTEM
+        // ===================================================================
+        const LAST_PRODUCTS_BACKUP_KEY = 'pontpont_last_products_backup';
+        let parsedRestoreBackupPayload = null;
+
+        function updateLastProductsBackupLabel() {
+            const labelEl = document.getElementById('lastProductsBackupLabel');
+            if (!labelEl) return;
+            try {
+                const raw = localStorage.getItem(LAST_PRODUCTS_BACKUP_KEY);
+                if (!raw) {
+                    labelEl.innerText = 'နောက်ဆုံး Backup: မဆွဲရသေးပါ';
+                    return;
+                }
+                const info = JSON.parse(raw);
+                labelEl.innerText = `နောက်ဆုံး Backup: ${info.time || '-'} (${info.count ?? 0} မျိုး)`;
+            } catch (e) {
+                labelEl.innerText = 'နောက်ဆုံး Backup: မဆွဲရသေးပါ';
+            }
+        }
+
+        function saveLastProductsBackupMeta(count) {
+            try {
+                const now = new Date();
+                const timeStr = now.toLocaleString('en-GB', { hour12: false });
+                localStorage.setItem(LAST_PRODUCTS_BACKUP_KEY, JSON.stringify({ time: timeStr, count }));
+                updateLastProductsBackupLabel();
+            } catch (e) {}
+        }
+
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        async function fetchFreshProductsBackup() {
+            const res = await fetch('api/shop.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'BACKUP_PRODUCTS' })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok || !data.backup) {
+                throw new Error(data.error || 'Backup ဒေတာ ရယူ၍ မရပါ။');
+            }
+            return data.backup;
+        }
+
+        async function downloadProductsBackupJSON() {
+            const btn = document.getElementById('btnBackupProductsJson');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Backup ဆွဲနေသည်...`;
+                lucide.createIcons();
+            }
+            try {
+                const backup = await fetchFreshProductsBackup();
+                const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+                const filename = `pontpont_products_backup_${stamp}.json`;
+                const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json;charset=utf-8;' });
+                triggerBlobDownload(blob, filename);
+                saveLastProductsBackupMeta(backup.productCount || (backup.products || []).length);
+                alert(`✅ Products Backup (JSON) အောင်မြင်စွာ Download ဆွဲပြီးပါပြီ!\n\nစုစုပေါင်း: ${backup.productCount || 0} မျိုး\nCategories: ${backup.categoryCount || 0} ခု\nဖိုင်အမည်: ${filename}`);
+            } catch (err) {
+                alert('Backup ဆွဲရာတွင် အမှားဖြစ်ပွားပါသည်: ' + (err.message || err));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    lucide.createIcons();
+                }
+            }
+        }
+
+        function escapeCsvCell(val) {
+            if (val === null || val === undefined) return '""';
+            let str = String(val);
+            if (/^[=+\-@\t\r]/.test(str)) {
+                str = "'" + str;
+            }
+            return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        async function exportProductsCSV() {
+            const btn = document.getElementById('btnExportProductsCsv');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Export...`;
+                lucide.createIcons();
+            }
+            try {
+                let products = [];
+                try {
+                    const backup = await fetchFreshProductsBackup();
+                    products = backup.products || [];
+                } catch (e) {
+                    products = shopData.products || [];
+                }
+                if (!products.length) {
+                    alert('Export ထုတ်ရန် ကုန်ပစ္စည်း မရှိသေးပါ။');
+                    return;
+                }
+
+                const headers = [
+                    'Product ID',
+                    'Product Code',
+                    'Name (En)',
+                    'Name (Mm)',
+                    'Category',
+                    'Category (Mm)',
+                    'Price (Ks)',
+                    'Original Price (Ks)',
+                    'Wholesale Price (Ks)',
+                    'Brand / Badge',
+                    'Out Of Stock',
+                    'Is Promotion',
+                    'Promo End Date',
+                    'Material',
+                    'Dimensions',
+                    'Colors & Codes',
+                    'Image URL',
+                    'Description (En)',
+                    'Description (Mm)',
+                    'Rating',
+                    'Reviews Count'
+                ];
+
+                let csv = '\uFEFF' + headers.map(escapeCsvCell).join(',') + '\n';
+                products.forEach(p => {
+                    const colorsSummary = Array.isArray(p.colors)
+                        ? p.colors.map(c => `${c.name || ''}${c.code ? ' [' + c.code + ']' : ''}${c.hex ? ' (' + c.hex + ')' : ''}`).join(' | ')
+                        : '';
+                    const row = [
+                        p.id || '',
+                        p.productCode || '',
+                        p.nameEn || '',
+                        p.nameMm || '',
+                        p.category || '',
+                        p.categoryMm || '',
+                        Number(p.price || 0),
+                        p.originalPrice !== null && p.originalPrice !== undefined ? Number(p.originalPrice) : '',
+                        p.wholesalePrice !== null && p.wholesalePrice !== undefined ? Number(p.wholesalePrice) : '',
+                        p.badge || '',
+                        p.outOfStock ? 'YES' : 'NO',
+                        p.isPromotion ? 'YES' : 'NO',
+                        p.promotionEndDate || '',
+                        p.material || '',
+                        p.dimensions || '',
+                        colorsSummary,
+                        p.image || '',
+                        p.descriptionEn || '',
+                        p.descriptionMm || '',
+                        Number(p.rating || 5),
+                        Number(p.reviewsCount || 0)
+                    ];
+                    csv += row.map((v, idx) => (idx === 6 || idx === 19 || idx === 20) ? v : escapeCsvCell(v)).join(',') + '\n';
+                });
+
+                const stamp = new Date().toISOString().split('T')[0];
+                const filename = `pontpont_products_export_${stamp}.csv`;
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                triggerBlobDownload(blob, filename);
+            } catch (err) {
+                alert('CSV Export ထုတ်ရာတွင် အမှားဖြစ်ပွားပါသည်: ' + (err.message || err));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    lucide.createIcons();
+                }
+            }
+        }
+
+        function openProductsRestoreModal() {
+            parsedRestoreBackupPayload = null;
+            const fileInput = document.getElementById('restoreProductsFileInput');
+            if (fileInput) fileInput.value = '';
+            const preview = document.getElementById('restorePreviewBox');
+            if (preview) preview.classList.add('hidden');
+            const statusBox = document.getElementById('restoreStatusBox');
+            if (statusBox) {
+                statusBox.classList.add('hidden');
+                statusBox.innerText = '';
+            }
+            const mergeRadio = document.querySelector('input[name="restoreMode"][value="merge"]');
+            if (mergeRadio) mergeRadio.checked = true;
+            const replaceRadio = document.getElementById('restoreModeReplaceRadio');
+            const replaceLabel = document.getElementById('restoreReplaceOptionLabel');
+            if (replaceRadio && replaceLabel) {
+                const allowReplace = isMainAdmin();
+                replaceRadio.disabled = !allowReplace;
+                replaceLabel.classList.toggle('opacity-50', !allowReplace);
+                replaceLabel.classList.toggle('cursor-not-allowed', !allowReplace);
+            }
+            const confirmBox = document.getElementById('confirmReplaceAllProducts');
+            if (confirmBox) confirmBox.checked = false;
+            toggleReplaceConfirmBox();
+
+            const btn = document.getElementById('btnExecuteProductRestore');
+            if (btn) btn.disabled = true;
+
+            document.getElementById('productsRestoreModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeProductsRestoreModal() {
+            document.getElementById('productsRestoreModal').classList.add('hidden');
+        }
+
+        function toggleReplaceConfirmBox() {
+            const selected = document.querySelector('input[name="restoreMode"]:checked');
+            const warnBox = document.getElementById('replaceConfirmWarningBox');
+            if (warnBox) {
+                warnBox.classList.toggle('hidden', !selected || selected.value !== 'replace');
+            }
+        }
+
+        function showRestoreStatus(message, isError = false) {
+            const box = document.getElementById('restoreStatusBox');
+            if (!box) return;
+            box.className = `p-3 rounded-xl text-xs font-bold ${isError ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}`;
+            box.innerText = message;
+            box.classList.remove('hidden');
+        }
+
+        async function handleRestoreFileSelect(e) {
+            const file = e.target.files && e.target.files[0];
+            parsedRestoreBackupPayload = null;
+            const preview = document.getElementById('restorePreviewBox');
+            const btn = document.getElementById('btnExecuteProductRestore');
+            const statusBox = document.getElementById('restoreStatusBox');
+            if (statusBox) statusBox.classList.add('hidden');
+            if (btn) btn.disabled = true;
+
+            if (!file) {
+                if (preview) preview.classList.add('hidden');
+                return;
+            }
+
+            try {
+                const text = await file.text();
+                const json = JSON.parse(text);
+                // Support either wrapped backup object or raw array of products
+                const normalized = Array.isArray(json)
+                    ? { backupType: 'pontpont_products_backup', products: json, categories: [] }
+                    : json;
+
+                if (!normalized || !Array.isArray(normalized.products) || normalized.products.length === 0) {
+                    throw new Error('Backup ဖိုင်ထဲတွင် products စာရင်း မတွေ့ရှိပါ။');
+                }
+                if (normalized.backupType && normalized.backupType !== 'pontpont_products_backup') {
+                    throw new Error('Pont Pont Products Backup (.json) ဖိုင် မဟုတ်ပါ။');
+                }
+
+                parsedRestoreBackupPayload = normalized;
+                const prodCount = normalized.products.length;
+                const catCount = Array.isArray(normalized.categories) ? normalized.categories.length : 0;
+                const sampleNames = normalized.products.slice(0, 4).map(p => p.nameEn || p.nameMm || p.id).join(', ');
+
+                document.getElementById('restorePreviewCount').innerText = `${prodCount} Products`;
+                document.getElementById('restorePreviewMeta').innerText =
+                    `ဖိုင်: ${file.name} • Exported: ${normalized.exportedAtLocal || normalized.exportedAt || '-'} • Categories: ${catCount} ခု`;
+                document.getElementById('restorePreviewSample').innerText =
+                    `နမူနာ: ${sampleNames}${prodCount > 4 ? ` ... (+${prodCount - 4} မျိုး)` : ''}`;
+
+                if (preview) preview.classList.remove('hidden');
+                if (btn) btn.disabled = false;
+            } catch (err) {
+                if (preview) preview.classList.add('hidden');
+                showRestoreStatus('ဖိုင်ဖတ်ရာတွင် အမှားရှိနေပါသည်: ' + (err.message || err), true);
+            }
+        }
+
+        async function executeProductsRestore() {
+            if (!parsedRestoreBackupPayload) {
+                showRestoreStatus('Backup JSON ဖိုင်ကို ဦးစွာ ရွေးချယ်ပါ။', true);
+                return;
+            }
+            const modeEl = document.querySelector('input[name="restoreMode"]:checked');
+            const mode = modeEl ? modeEl.value : 'merge';
+            if (mode === 'replace') {
+                if (!isMainAdmin()) {
+                    showRestoreStatus('Replace All စနစ်ကို Main Admin သာ အသုံးပြုနိုင်ပါသည်။', true);
+                    return;
+                }
+                const confirmed = document.getElementById('confirmReplaceAllProducts')?.checked;
+                if (!confirmed) {
+                    showRestoreStatus('Replace All လုပ်ဆောင်ရန် အတည်ပြု Checkbox ကို အမှန်ခြစ်ပေးပါ။', true);
+                    return;
+                }
+            }
+
+            const restoreCategories = Boolean(document.getElementById('restoreCategoriesCheck')?.checked);
+            const btn = document.getElementById('btnExecuteProductRestore');
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Restore လုပ်နေသည်...`;
+            lucide.createIcons();
+
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'RESTORE_PRODUCTS_BACKUP',
+                        mode,
+                        restoreCategories,
+                        backup: parsedRestoreBackupPayload
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.error || 'Restore မအောင်မြင်ပါ။');
+                }
+                if (data.db) {
+                    shopData = data.db;
+                    renderAll();
+                } else {
+                    await loadData();
+                }
+
+                const s = data.summary || {};
+                showRestoreStatus(`✅ Restore အောင်မြင်ပါသည်! အသစ်ထည့်: ${s.inserted || 0} မျိုး • Update: ${s.updated || 0} မျိုး • Categories အသစ်: ${s.categoriesAdded || 0} ခု`, false);
+            } catch (err) {
+                showRestoreStatus('Restore မအောင်မြင်ပါ: ' + (err.message || err), true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+                lucide.createIcons();
             }
         }
     </script>
