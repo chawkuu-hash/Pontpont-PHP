@@ -317,6 +317,76 @@ function handleSecureImageUpload($fileOrBase64, $subDir, $prefix = 'img') {
     return ['ok' => false, 'error' => 'ပုံဖိုင် မတွေ့ရှိပါ'];
 }
 
+// Helper: Handle secure mouse-over video uploads (MP4, WebM, MOV up to 25MB)
+function handleSecureVideoUpload($file, $subDir = 'videos', $prefix = 'vid') {
+    if (!is_array($file) || !isset($file['error'])) {
+        return ['ok' => false, 'error' => 'ဗီဒီယိုဖိုင် မတွေ့ရှိပါ'];
+    }
+    if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
+        return ['ok' => false, 'error' => 'ဗီဒီယိုဖိုင်သည် Server ခွင့်ပြုထားသော Upload Size ထက် ကြီးနေပါသည် (25MB အောက် ချုံ့၍ တင်ပေးပါ)'];
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+        return ['ok' => false, 'error' => 'Video upload error code: ' . $file['error']];
+    }
+    if ($file['size'] > 25 * 1024 * 1024) {
+        return ['ok' => false, 'error' => 'ဗီဒီယိုဖိုင် အရွယ်အစားသည် 25MB ထက် မကျော်ရပါ'];
+    }
+
+    $allowedExts = ['mp4', 'webm', 'mov'];
+    $ext = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!in_array($ext, $allowedExts, true)) {
+        return ['ok' => false, 'error' => 'လက်ခံသော ဗီဒီယိုဖိုင်များမှာ MP4, WEBM, MOV သာ ဖြစ်ပါသည်'];
+    }
+
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo ? (string)finfo_file($finfo, $file['tmp_name']) : '';
+        if ($finfo) finfo_close($finfo);
+    }
+    $allowedMimes = ['video/mp4', 'video/webm', 'video/quicktime', 'application/mp4', 'video/x-m4v'];
+    $mimeOk = in_array($mime, $allowedMimes, true);
+    if (!$mimeOk) {
+        // Fallback header signature check for MP4/MOV (ftyp) or WebM (EBML) when libmagic reports octet-stream
+        $head = @file_get_contents($file['tmp_name'], false, null, 0, 16);
+        if ($head !== false && strlen($head) >= 8) {
+            if (($ext === 'mp4' || $ext === 'mov') && substr($head, 4, 4) === 'ftyp') {
+                $mimeOk = true;
+            } elseif ($ext === 'webm' && substr($head, 0, 4) === "\x1A\x45\xDF\xA3") {
+                $mimeOk = true;
+            }
+        }
+    }
+    if (!$mimeOk) {
+        return ['ok' => false, 'error' => 'ဗီဒီယိုဖိုင် Format မမှန်ကန်ပါ (MP4, WEBM, MOV ဖိုင်အစစ်သာ တင်ပေးပါ)'];
+    }
+
+    $uploadDir = __DIR__ . '/../assets/uploads/' . $subDir . '/';
+    if (!is_dir($uploadDir)) {
+        @mkdir($uploadDir, 0775, true);
+    }
+
+    $filename = $prefix . '_' . bin2hex(random_bytes(8)) . '_' . time() . '.' . $ext;
+    $destPath = $uploadDir . $filename;
+
+    if (move_uploaded_file($file['tmp_name'], $destPath)) {
+        @chmod($destPath, 0664);
+        return ['ok' => true, 'url' => 'assets/uploads/' . $subDir . '/' . $filename];
+    }
+    return ['ok' => false, 'error' => 'ဗီဒီယိုဖိုင် သိမ်းဆည်းမှု မအောင်မြင်ပါ'];
+}
+
+function sanitizeProductHoverVideo($val) {
+    $v = trim((string)$val);
+    if ($v === '') {
+        return null;
+    }
+    if (preg_match('#^(assets/uploads/videos/|https?://)#i', $v)) {
+        return mb_substr($v, 0, 500);
+    }
+    return null;
+}
+
 // Helper: Build complete scoped database response
 function buildScopedResponse($pdo, $sessionUser) {
     // 0. Auto-expire scheduled product promotions once promotionEndDate has passed (Myanmar Time UTC+6:30)
@@ -380,6 +450,7 @@ function buildScopedResponse($pdo, $sessionUser) {
             'originalPrice'  => $p['originalPrice'] !== null ? (int)$p['originalPrice'] : null,
             'wholesalePrice' => $p['wholesalePrice'] !== null ? (int)$p['wholesalePrice'] : null,
             'image'          => (string)$p['image'],
+            'hoverVideo'     => !empty($p['hoverVideo']) ? (string)$p['hoverVideo'] : null,
             'colors'         => $colors,
             'badge'          => $p['badge'] ?: null,
             'rating'         => (float)$p['rating'],
@@ -761,6 +832,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $body = json_decode($rawInput, true);
     if (!is_array($body)) {
         $body = $_POST;
+    }
+    if (empty($body) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 && empty($rawInput)) {
+        http_response_code(413);
+        echo json_encode(['ok' => false, 'error' => 'တင်လိုက်သော ဖိုင်အရွယ်အစားသည် Server ခွင့်ပြုထားသော Upload limit ထက် ကြီးနေပါသည် (ပိုသေးသော ဗီဒီယိုဖိုင် ရွေးချယ်တင်ပေးပါ)'], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     $action = isset($body['action']) ? trim($body['action']) : '';
@@ -1375,6 +1451,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // 17b. UPLOAD_VIDEO (Admin Product Mouse-Over Video Upload)
+    if ($action === 'UPLOAD_VIDEO') {
+        $file = $_FILES['video'] ?? null;
+        $res = handleSecureVideoUpload($file, 'videos', 'prod_vid');
+        if ($res['ok']) {
+            echo json_encode(['ok' => true, 'url' => $res['url']], JSON_UNESCAPED_UNICODE);
+        } else {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => $res['error']], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
     // 5.3 CHECK_VERSION (Public / Mobile App)
     if ($action === 'CHECK_VERSION') {
         $stmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('app_version', 'app_min_version', 'app_download_url')");
@@ -1763,6 +1852,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $wholesalePrice = !empty($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : null;
         $firstColorImg = (!empty($normalizedColors[0]['image'])) ? trim((string)$normalizedColors[0]['image']) : '';
         $image = !empty($p['image']) ? trim($p['image']) : ($firstColorImg ?: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80');
+        $hoverVideo = sanitizeProductHoverVideo($p['hoverVideo'] ?? '');
         $colorsJson = json_encode($normalizedColors, JSON_UNESCAPED_UNICODE);
         $badge = !empty($p['badge']) ? trim($p['badge']) : null;
         $rating = !empty($p['rating']) ? (float)$p['rating'] : 5.0;
@@ -1777,10 +1867,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $descriptionEn = trim($p['descriptionEn'] ?? '');
         $descriptionMm = trim($p['descriptionMm'] ?? '');
 
-        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
         $insProd->execute([
             $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
-            $wholesalePrice, $image, $colorsJson, $badge, $rating, $reviewsCount,
+            $wholesalePrice, $image, $hoverVideo, $colorsJson, $badge, $rating, $reviewsCount,
             $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions, $descriptionEn, $descriptionMm
         ]);
 
@@ -1815,6 +1905,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $wholesalePrice = !empty($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : null;
             $firstColorImg = (!empty($normalizedColors[0]['image'])) ? trim((string)$normalizedColors[0]['image']) : '';
             $image = !empty($p['image']) ? trim($p['image']) : $firstColorImg;
+            $hoverVideo = sanitizeProductHoverVideo($p['hoverVideo'] ?? '');
             $colorsJson = json_encode($normalizedColors, JSON_UNESCAPED_UNICODE);
             $badge = !empty($p['badge']) ? trim($p['badge']) : null;
             $rating = !empty($p['rating']) ? (float)$p['rating'] : 5.0;
@@ -1829,10 +1920,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $descriptionEn = trim($p['descriptionEn'] ?? '');
             $descriptionMm = trim($p['descriptionMm'] ?? '');
 
-            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, originalPrice = ?, wholesalePrice = ?, image = ?, colorsJson = ?, badge = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ? WHERE id = ?");
+            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, originalPrice = ?, wholesalePrice = ?, image = ?, hoverVideo = ?, colorsJson = ?, badge = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ? WHERE id = ?");
             $updProd->execute([
                 $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
-                $wholesalePrice, $image, $colorsJson, $badge, $rating, $reviewsCount,
+                $wholesalePrice, $image, $hoverVideo, $colorsJson, $badge, $rating, $reviewsCount,
                 $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions, $descriptionEn, $descriptionMm, $id
             ]);
         }
@@ -1892,6 +1983,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'originalPrice'    => $p['originalPrice'] !== null ? (int)$p['originalPrice'] : null,
                 'wholesalePrice'   => $p['wholesalePrice'] !== null ? (int)$p['wholesalePrice'] : null,
                 'image'            => (string)($p['image'] ?? ''),
+                'hoverVideo'       => !empty($p['hoverVideo']) ? (string)$p['hoverVideo'] : null,
                 'colors'           => $colors,
                 'badge'            => !empty($p['badge']) ? (string)$p['badge'] : null,
                 'rating'           => (float)($p['rating'] ?? 5.0),
@@ -2028,8 +2120,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $upsert = $pdo->prepare("
-                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     productCode = VALUES(productCode),
                     nameEn = VALUES(nameEn),
@@ -2040,6 +2132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     originalPrice = VALUES(originalPrice),
                     wholesalePrice = VALUES(wholesalePrice),
                     image = VALUES(image),
+                    hoverVideo = VALUES(hoverVideo),
                     colorsJson = VALUES(colorsJson),
                     badge = VALUES(badge),
                     rating = VALUES(rating),
@@ -2105,6 +2198,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $wholesalePrice = ($rawWholesale !== null && $rawWholesale > 0) ? $rawWholesale : null;
                 $firstColorImg = (!empty($safeColors[0]['image'])) ? trim((string)$safeColors[0]['image']) : '';
                 $image = trim((string)($rawProd['image'] ?? '')) ?: ($firstColorImg ?: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80');
+                $hoverVideo = sanitizeProductHoverVideo($rawProd['hoverVideo'] ?? '');
                 $colorsJson = json_encode($safeColors, JSON_UNESCAPED_UNICODE);
                 $badgeRaw = trim((string)($rawProd['badge'] ?? ''));
                 $badge = $badgeRaw !== '' ? mb_substr($badgeRaw, 0, 50) : null;
@@ -2124,7 +2218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $isExisting = isset($existingIds[$id]);
                 $upsert->execute([
                     $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
-                    $wholesalePrice, $image, $colorsJson, $badge, $rating, $reviewsCount,
+                    $wholesalePrice, $image, $hoverVideo, $colorsJson, $badge, $rating, $reviewsCount,
                     $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions,
                     $descriptionEn, $descriptionMm, $sortOrder
                 ]);
@@ -2314,6 +2408,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['ok' => true, 'url' => $res['url']], JSON_UNESCAPED_UNICODE);
         } else {
         http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => $res['error']], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
+    // 17b. UPLOAD_VIDEO (Admin Product Mouse-Over Video Upload)
+    if ($action === 'UPLOAD_VIDEO') {
+        $file = $_FILES['video'] ?? null;
+        $res = handleSecureVideoUpload($file, 'videos', 'prod_vid');
+        if ($res['ok']) {
+            echo json_encode(['ok' => true, 'url' => $res['url']], JSON_UNESCAPED_UNICODE);
+        } else {
+            http_response_code(400);
             echo json_encode(['ok' => false, 'error' => $res['error']], JSON_UNESCAPED_UNICODE);
         }
         exit;

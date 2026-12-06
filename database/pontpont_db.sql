@@ -35,6 +35,7 @@ CREATE TABLE `products` (
   `originalPrice` INT DEFAULT NULL,
   `wholesalePrice` INT DEFAULT NULL,
   `image` TEXT NOT NULL,
+  `hoverVideo` VARCHAR(500) DEFAULT NULL,
   `colorsJson` TEXT NOT NULL,
   `badge` VARCHAR(50) DEFAULT NULL,
   `rating` DECIMAL(3,2) NOT NULL DEFAULT 5.00,

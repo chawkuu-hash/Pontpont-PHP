@@ -93,6 +93,7 @@ try {
             'originalPrice'    => $p['originalPrice'] !== null ? (int)$p['originalPrice'] : null,
             'wholesalePrice'   => $p['wholesalePrice'] !== null ? (int)$p['wholesalePrice'] : null,
             'image'            => (string)($p['image'] ?? ''),
+            'hoverVideo'       => !empty($p['hoverVideo']) ? (string)$p['hoverVideo'] : '',
             'colors'           => $colors,
             'badge'            => !empty($p['badge']) ? (string)$p['badge'] : '',
             'rating'           => (float)($p['rating'] ?? 5.0),

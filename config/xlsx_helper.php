@@ -505,17 +505,18 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             ['width' => 18],  // P: Dimensions
             ['width' => 36],  // Q: Colors & Codes
             ['width' => 42],  // R: Image Path / URL
-            ['width' => 36],  // S: Description (En)
-            ['width' => 40],  // T: Description (Mm)
-            ['width' => 10],  // U: Rating
-            ['width' => 13],  // V: Reviews Count
+            ['width' => 42],  // S: Hover Video URL
+            ['width' => 36],  // T: Description (En)
+            ['width' => 40],  // U: Description (Mm)
+            ['width' => 10],  // V: Rating
+            ['width' => 13],  // W: Reviews Count
         ];
 
         $s1Headers = [
             'Bag Photo (ပုံ)', 'Product ID', 'Product Code', 'Name (En)', 'Name (Mm)',
             'Category', 'Category (Mm)', 'Price (Ks)', 'Original Price (Ks)', 'Wholesale Price (Ks)',
             'Brand / Badge', 'Out Of Stock', 'Is Promotion', 'Promo End Date',
-            'Material', 'Dimensions', 'Colors & Codes', 'Image Path / URL',
+            'Material', 'Dimensions', 'Colors & Codes', 'Image Path / URL', 'Hover Video URL',
             'Description (En)', 'Description (Mm)', 'Rating', 'Reviews Count'
         ];
 
@@ -607,6 +608,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
                     ['type' => 's', 'value' => $p['dimensions'] ?? '', 'style' => $rowStyle],
                     ['type' => 's', 'value' => $colorsSummary, 'style' => $rowStyle],
                     ['type' => 's', 'value' => $mainImgSrc, 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['hoverVideo'] ?? '', 'style' => $rowStyle],
                     ['type' => 's', 'value' => $p['descriptionEn'] ?? '', 'style' => $rowStyle],
                     ['type' => 's', 'value' => $p['descriptionMm'] ?? '', 'style' => $rowStyle],
                     ['type' => 'n', 'value' => (float)($p['rating'] ?? 5.0), 'style' => $ctrStyle],
@@ -782,7 +784,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             . '</styleSheet>';
 
         // 4. Worksheets
-        $entries['xl/worksheets/sheet1.xml'] = xlsxBuildWorksheetXml($s1Cols, $s1Rows, $hasD1, "A1:V{$s1LastRow}");
+        $entries['xl/worksheets/sheet1.xml'] = xlsxBuildWorksheetXml($s1Cols, $s1Rows, $hasD1, "A1:W{$s1LastRow}");
         $entries['xl/worksheets/sheet2.xml'] = xlsxBuildWorksheetXml($s2Cols, $s2Rows, $hasD2, "A1:H{$s2LastRow}");
         $entries['xl/worksheets/sheet3.xml'] = xlsxBuildWorksheetXml($s3Cols, $s3Rows, false, null);
 

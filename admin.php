@@ -781,6 +781,31 @@ require_once __DIR__ . '/config/db.php';
                             </div>
                         </div>
 
+                        <!-- Mouse-Over / Touch Video Upload (Optional) -->
+                        <div class="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <label class="block font-bold text-stone-800">🎬 Mouse-Over ဗီဒီယို တင်ရန် (Product ပေါ် Mouse တင်/ထိလျှင် ပေါ်မည့် Video)</label>
+                                    <p class="text-[11px] text-stone-500">MP4, WEBM, MOV ဗီဒီယို (25MB အထိ) တိုက်ရိုက် Upload တင်နိုင်သည် (သို့) Video URL ထည့်နိုင်ပါသည်။</p>
+                                </div>
+                                <span id="pFormVideoUploadStatus" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800"></span>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <input type="text" id="pFormHoverVideo" placeholder="assets/uploads/videos/... သို့မဟုတ် https://... (.mp4 / .webm)" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-stone-300 bg-white font-mono text-xs" oninput="updateProductHoverVideoPreview(this.value)">
+                                <label id="pFormUploadVideoLabel" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition shadow-xs">
+                                    <i data-lucide="video" class="w-4 h-4"></i>
+                                    <span>Upload Video တင်မည်</span>
+                                    <input type="file" id="pFormUploadVideoFile" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" class="hidden" onchange="handleProductVideoUpload(event)">
+                                </label>
+                                <button type="button" id="pFormClearVideoBtn" onclick="clearProductHoverVideo()" class="hidden px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-xs whitespace-nowrap transition">
+                                    ဖယ်ရှားမည်
+                                </button>
+                            </div>
+                            <div id="pFormHoverVideoPreviewBox" class="hidden pt-1">
+                                <video id="pFormHoverVideoPreview" class="h-32 w-48 object-cover rounded-xl border border-sky-200 bg-black shadow-xs" muted loop playsinline controls></video>
+                            </div>
+                        </div>
+
                         <div>
                             <label class="block font-bold mb-1">မြန်မာ ဖော်ပြချက် (Description Mm)</label>
                             <textarea id="pFormDescMm" rows="2" class="w-full px-3 py-2 rounded-xl border border-stone-300"></textarea>
@@ -2806,6 +2831,84 @@ require_once __DIR__ . '/config/db.php';
             });
         }
 
+        function updateProductHoverVideoPreview(url) {
+            const box = document.getElementById('pFormHoverVideoPreviewBox');
+            const vid = document.getElementById('pFormHoverVideoPreview');
+            const clearBtn = document.getElementById('pFormClearVideoBtn');
+            const cleanUrl = (url || '').trim();
+            if (!box || !vid) return;
+            if (cleanUrl) {
+                if (vid.getAttribute('src') !== cleanUrl) {
+                    vid.src = cleanUrl;
+                }
+                box.classList.remove('hidden');
+                if (clearBtn) clearBtn.classList.remove('hidden');
+            } else {
+                vid.pause();
+                vid.removeAttribute('src');
+                vid.load();
+                box.classList.add('hidden');
+                if (clearBtn) clearBtn.classList.add('hidden');
+            }
+        }
+
+        function clearProductHoverVideo() {
+            const inp = document.getElementById('pFormHoverVideo');
+            const fileInp = document.getElementById('pFormUploadVideoFile');
+            const statusEl = document.getElementById('pFormVideoUploadStatus');
+            if (inp) inp.value = '';
+            if (fileInp) fileInp.value = '';
+            if (statusEl) statusEl.classList.add('hidden');
+            updateProductHoverVideoPreview('');
+        }
+
+        async function handleProductVideoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (file.size > 25 * 1024 * 1024) {
+                alert('ဗီဒီယိုဖိုင် အရွယ်အစားသည် 25MB ထက် မကျော်ရပါ');
+                event.target.value = '';
+                return;
+            }
+            const statusEl = document.getElementById('pFormVideoUploadStatus');
+            const labelEl = document.getElementById('pFormUploadVideoLabel');
+            if (statusEl) {
+                statusEl.innerText = '⏳ Video တင်နေသည်...';
+                statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+                statusEl.classList.remove('hidden');
+            }
+            if (labelEl) labelEl.classList.add('opacity-60', 'pointer-events-none');
+
+            try {
+                const fd = new FormData();
+                fd.append('action', 'UPLOAD_VIDEO');
+                fd.append('video', file);
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    body: fd
+                });
+                const data = await safeParseJsonResponse(res);
+                if (data.ok && data.url) {
+                    const inp = document.getElementById('pFormHoverVideo');
+                    if (inp) inp.value = data.url;
+                    updateProductHoverVideoPreview(data.url);
+                    if (statusEl) {
+                        statusEl.innerText = '✓ Video တင်ပြီးပါပြီ';
+                        statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                    }
+                } else {
+                    if (statusEl) statusEl.classList.add('hidden');
+                    alert('Video Upload Error: ' + (data.error || 'Server error'));
+                }
+            } catch (err) {
+                if (statusEl) statusEl.classList.add('hidden');
+                alert('Video Upload မအောင်မြင်ပါ: ' + (err?.message || err));
+            } finally {
+                if (labelEl) labelEl.classList.remove('opacity-60', 'pointer-events-none');
+                event.target.value = '';
+            }
+        }
+
         function handleColorVariantImageUpload(event, idx) {
             const file = event.target.files[0];
             uploadProductImageFile(file, (url) => {
@@ -3100,6 +3203,7 @@ require_once __DIR__ . '/config/db.php';
             document.getElementById('pFormBadge').value = '';
             document.getElementById('pFormImage').value = '';
             updateProductImagePreview('');
+            clearProductHoverVideo();
             productColorVariants = [];
             if (document.getElementById('pFormCustomColorName')) document.getElementById('pFormCustomColorName').value = '';
             renderColorVariantsManager();
@@ -3135,6 +3239,11 @@ require_once __DIR__ . '/config/db.php';
             document.getElementById('pFormBadge').value = p.badge || '';
             document.getElementById('pFormImage').value = p.image;
             updateProductImagePreview(p.image);
+            const hoverVidEl = document.getElementById('pFormHoverVideo');
+            if (hoverVidEl) hoverVidEl.value = p.hoverVideo || '';
+            const vidStatusEl = document.getElementById('pFormVideoUploadStatus');
+            if (vidStatusEl) vidStatusEl.classList.add('hidden');
+            updateProductHoverVideoPreview(p.hoverVideo || '');
             const rawColors = Array.isArray(p.colors) ? p.colors : [];
             const hasNamedColors = rawColors.length > 1 || (rawColors.length === 1 && String(rawColors[0].name || '').toLowerCase() !== 'default');
             productColorVariants = hasNamedColors
@@ -3239,6 +3348,7 @@ require_once __DIR__ . '/config/db.php';
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
                 badge: document.getElementById('pFormBadge').value || null,
                 image: finalMainImage,
+                hoverVideo: (document.getElementById('pFormHoverVideo')?.value.trim() || null),
                 descriptionMm: document.getElementById('pFormDescMm').value.trim(),
                 descriptionEn: '',
                 colors: finalColors
@@ -3449,6 +3559,7 @@ require_once __DIR__ . '/config/db.php';
                             <h5 class="font-extrabold text-stone-900 text-sm truncate">${escapeHtml(p.nameEn)}</h5>
                             ${p.badge ? `<span class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded text-[10px]">${escapeHtml(p.badge)}</span>` : ''}
                             ${p.isOnPromotion ? `<span class="bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded text-[10px]">🔥 Promo${p.promotionEndDate ? ` (${escapeHtml(p.promotionEndDate)} ထိ)` : ''}</span>` : ''}
+                            ${p.hoverVideo ? `<span class="bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded text-[10px]">🎬 Hover Video</span>` : ''}
                         </div>
                         <p class="text-stone-500 mt-0.5 truncate">${escapeHtml(p.nameMm)}</p>
                         <div class="flex flex-wrap items-center gap-2 sm:gap-3 mt-1.5 text-stone-600 font-semibold">

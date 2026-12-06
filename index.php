@@ -1362,10 +1362,15 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
                 <div class="grid grid-cols-1 md:grid-cols-12">
-                    <!-- Image -->
+                    <!-- Image / Hover Video -->
                     <div class="md:col-span-7 min-h-[300px] sm:min-h-[380px] md:min-h-[520px] max-h-[78vh] bg-stone-100 relative flex items-center justify-center p-2">
                         <img id="modalProductImage" src="" alt="" class="w-full h-full max-h-[75vh] object-contain">
+                        <video id="modalProductVideo" src="" class="hidden w-full h-full max-h-[75vh] object-contain rounded-xl bg-black" controls playsinline loop></video>
                         <span id="modalProductBadge" class="absolute top-4 left-4 bg-amber-500 text-stone-950 text-xs font-black px-2.5 py-1 rounded-full shadow-md"></span>
+                        <button type="button" id="modalMediaToggleBtn" onclick="toggleModalProductMedia()" class="hidden absolute bottom-4 left-4 z-10 bg-stone-900/85 hover:bg-stone-900 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 backdrop-blur-xs transition">
+                            <i data-lucide="play-circle" class="w-4 h-4 text-amber-400"></i>
+                            <span id="modalMediaToggleText">🎬 ဗီဒီယို ကြည့်မည်</span>
+                        </button>
                     </div>
 
                     <!-- Details -->
@@ -3400,14 +3405,22 @@ $seo = buildStorefrontSeoContext($pdo, [
             const subTitle = lang === 'en'
                 ? (p.descriptionEn && p.descriptionEn.trim() ? p.descriptionEn.trim() : getLocalizedCategoryLabel(p.category))
                 : p.nameMm;
+            const hoverVideoUrl = p.hoverVideo ? String(p.hoverVideo).trim() : '';
 
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
-                    <div class="relative h-80 sm:h-[340px] lg:h-[380px] xl:h-[400px] w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
+                    <div class="card-media-box relative h-80 sm:h-[340px] lg:h-[380px] xl:h-[400px] w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
                         <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-2 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                        ${hoverVideoUrl ? `<video class="card-hover-video absolute inset-0 w-full h-full object-contain p-2 bg-stone-50 opacity-0 pointer-events-none transition-opacity duration-300" muted loop playsinline preload="none" data-hover-video-src="${escapeHtml(hoverVideoUrl)}"></video>` : ''}
                         ${rankTag}
                         ${isOutOfStock ? `<span class="absolute top-3 right-3 bg-red-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>` : ''}
+                        ${hoverVideoUrl ? `
+                            <button type="button" onclick="toggleCardHoverVideo(event, this)" class="card-video-badge absolute bottom-3 left-3 z-10 bg-stone-900/80 hover:bg-stone-900 text-white backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold flex items-center gap-1 shadow-md transition">
+                                <i data-lucide="play-circle" class="w-3.5 h-3.5 text-amber-400"></i>
+                                <span class="card-video-badge-text">Video</span>
+                            </button>
+                        ` : ''}
                         <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold text-stone-800 flex items-center gap-1 shadow-xs">
                             <i data-lucide="star" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
                         </div>
@@ -3449,14 +3462,94 @@ $seo = buildStorefrontSeoContext($pdo, [
                             <span class="truncate">${escapeHtml(t('product.outOfStock'))}</span>
                         </button>
                     ` : `
-                        <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
+                    <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
                             <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400 shrink-0"></i>
                             <span class="truncate">${escapeHtml(t('product.addToCart'))}</span>
                         </button>
                     `}
                 </div>
             `;
+            if (hoverVideoUrl) {
+                bindCardHoverVideoEvents(card);
+            }
             return card;
+        }
+
+        function playCardHoverVideo(card) {
+            if (!card) return;
+            const vid = card.querySelector('.card-hover-video');
+            if (!vid) return;
+            const src = vid.dataset.hoverVideoSrc;
+            if (src && !vid.getAttribute('src')) {
+                vid.src = src;
+            }
+            vid.classList.remove('opacity-0');
+            vid.classList.add('opacity-100');
+            const badgeText = card.querySelector('.card-video-badge-text');
+            if (badgeText) badgeText.innerText = 'Playing';
+            const playPromise = vid.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {});
+            }
+        }
+
+        function stopCardHoverVideo(card) {
+            if (!card) return;
+            const vid = card.querySelector('.card-hover-video');
+            if (!vid) return;
+            vid.classList.remove('opacity-100');
+            vid.classList.add('opacity-0');
+            vid.pause();
+            try {
+                vid.currentTime = 0;
+            } catch (e) {}
+            const badgeText = card.querySelector('.card-video-badge-text');
+            if (badgeText) badgeText.innerText = 'Video';
+        }
+
+        function toggleCardHoverVideo(ev, btnEl) {
+            if (ev) ev.stopPropagation();
+            const card = btnEl ? btnEl.closest('.group') : null;
+            const vid = card ? card.querySelector('.card-hover-video') : null;
+            if (!card || !vid) return;
+            if (vid.classList.contains('opacity-100') && !vid.paused) {
+                stopCardHoverVideo(card);
+            } else {
+                playCardHoverVideo(card);
+            }
+        }
+
+        function bindCardHoverVideoEvents(card) {
+            const mediaBox = card.querySelector('.card-media-box');
+            if (!mediaBox) return;
+
+            card.addEventListener('pointerenter', (e) => {
+                if (e.pointerType === 'mouse' || !e.pointerType) {
+                    playCardHoverVideo(card);
+                }
+            });
+            card.addEventListener('pointerleave', (e) => {
+                if (e.pointerType === 'mouse' || !e.pointerType) {
+                    stopCardHoverVideo(card);
+                }
+            });
+
+            // Touch-and-hold preview support on mobile/tablet
+            let touchTimer = null;
+            mediaBox.addEventListener('touchstart', () => {
+                touchTimer = setTimeout(() => {
+                    playCardHoverVideo(card);
+                }, 260);
+            }, { passive: true });
+            const cancelTouchTimer = () => {
+                if (touchTimer) {
+                    clearTimeout(touchTimer);
+                    touchTimer = null;
+                }
+            };
+            mediaBox.addEventListener('touchmove', cancelTouchTimer, { passive: true });
+            mediaBox.addEventListener('touchend', cancelTouchTimer, { passive: true });
+            mediaBox.addEventListener('touchcancel', cancelTouchTimer, { passive: true });
         }
 
         function buildCompactShowcaseCard(p, options = {}) {
@@ -3468,10 +3561,13 @@ $seo = buildStorefrontSeoContext($pdo, [
                 ? `<span class="absolute top-1.5 left-1.5 ${options.tagClass || 'bg-amber-500 text-stone-950'} font-black text-[9px] px-1.5 py-0.5 rounded-full leading-none shadow-xs">${escapeHtml(options.tagText)}</span>`
                 : '';
             const isOutOfStock = Boolean(p.outOfStock);
+            const hoverVideoUrl = p.hoverVideo ? String(p.hoverVideo).trim() : '';
             card.innerHTML = `
-                <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-stone-50 overflow-hidden flex-shrink-0 cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}')">
+                <div class="card-media-box relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-stone-50 overflow-hidden flex-shrink-0 cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}')">
                     <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="w-full h-full object-contain p-1 group-hover:scale-105 transition duration-300 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                    ${hoverVideoUrl ? `<video class="card-hover-video absolute inset-0 w-full h-full object-contain p-1 bg-stone-50 opacity-0 pointer-events-none transition-opacity duration-300" muted loop playsinline preload="none" data-hover-video-src="${escapeHtml(hoverVideoUrl)}"></video>` : ''}
                     ${tagHtml}
+                    ${hoverVideoUrl ? `<span class="absolute bottom-1 right-1 bg-stone-900/80 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">▶</span>` : ''}
                 </div>
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
                     <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm truncate group-hover:text-amber-700 transition">${escapeHtml(p.nameEn)}</h3>
@@ -3489,6 +3585,9 @@ $seo = buildStorefrontSeoContext($pdo, [
                     </button>`
                 }
             `;
+            if (hoverVideoUrl) {
+                bindCardHoverVideoEvents(card);
+            }
             return card;
         }
 
@@ -3733,6 +3832,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             const c = p.colors[colorIdx];
             const card = btnEl.closest('.group');
             if (!card) return;
+            stopCardHoverVideo(card);
             card.dataset.activeColor = c.name;
             const imgEl = card.querySelector('.card-main-img');
             if (imgEl && c.image) {
@@ -3761,6 +3861,25 @@ $seo = buildStorefrontSeoContext($pdo, [
             const modalImg = document.getElementById('modalProductImage');
             modalImg.src = (activeColorObj && activeColorObj.image) ? activeColorObj.image : p.image;
             modalImg.alt = `${p.nameEn}${p.nameMm ? ' - ' + p.nameMm : ''}`;
+            modalImg.classList.remove('hidden');
+
+            const modalVid = document.getElementById('modalProductVideo');
+            const modalToggleBtn = document.getElementById('modalMediaToggleBtn');
+            const modalToggleTxt = document.getElementById('modalMediaToggleText');
+            if (modalVid) {
+                modalVid.pause();
+                modalVid.classList.add('hidden');
+                if (p.hoverVideo) {
+                    modalVid.src = p.hoverVideo;
+                } else {
+                    modalVid.removeAttribute('src');
+                    modalVid.load();
+                }
+            }
+            if (modalToggleBtn) {
+                modalToggleBtn.classList.toggle('hidden', !p.hoverVideo);
+                if (modalToggleTxt) modalToggleTxt.innerText = '🎬 ဗီဒီယို ကြည့်မည်';
+            }
             document.getElementById('modalProductBadge').innerText = p.badge || 'Popular';
             document.getElementById('modalProductBadge').style.display = p.badge ? 'inline-block' : 'none';
             document.getElementById('modalProductCategory').innerText = p.category;
@@ -3856,7 +3975,34 @@ $seo = buildStorefrontSeoContext($pdo, [
             lucide.createIcons();
         }
 
+        function toggleModalProductMedia() {
+            const modalImg = document.getElementById('modalProductImage');
+            const modalVid = document.getElementById('modalProductVideo');
+            const modalToggleTxt = document.getElementById('modalMediaToggleText');
+            if (!modalImg || !modalVid) return;
+            const showingVideo = !modalVid.classList.contains('hidden');
+            if (showingVideo) {
+                modalVid.pause();
+                modalVid.classList.add('hidden');
+                modalImg.classList.remove('hidden');
+                if (modalToggleTxt) modalToggleTxt.innerText = '🎬 ဗီဒီယို ကြည့်မည်';
+            } else {
+                modalImg.classList.add('hidden');
+                modalVid.classList.remove('hidden');
+                const p = modalVid.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+                if (modalToggleTxt) modalToggleTxt.innerText = '📷 ဓာတ်ပုံ ကြည့်မည်';
+            }
+        }
+
         function closeProductModal() {
+            const modalVid = document.getElementById('modalProductVideo');
+            if (modalVid) {
+                modalVid.pause();
+                modalVid.classList.add('hidden');
+            }
+            const modalImg = document.getElementById('modalProductImage');
+            if (modalImg) modalImg.classList.remove('hidden');
             document.getElementById('productModal').classList.add('hidden');
             selectedProductForModal = null;
             document.title = defaultDocumentTitle;

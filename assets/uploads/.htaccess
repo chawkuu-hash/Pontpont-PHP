@@ -20,8 +20,8 @@
     Deny from all
 </FilesMatch>
 
-# Only allow legitimate static raster image files (block SVG to prevent stored XSS)
-<FilesMatch "\.(jpg|jpeg|png|gif|webp)$">
+# Only allow legitimate static raster image and hover video files (block SVG to prevent stored XSS)
+<FilesMatch "\.(jpg|jpeg|png|gif|webp|mp4|webm|mov)$">
     Order allow,deny
     Allow from all
 </FilesMatch>

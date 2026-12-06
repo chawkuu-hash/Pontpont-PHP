@@ -88,6 +88,10 @@ function ensureSchemaUpdated($pdo) {
         if (!$colPromoEnd->fetch()) {
             $pdo->exec("ALTER TABLE `products` ADD COLUMN `promotionEndDate` VARCHAR(30) DEFAULT NULL AFTER `isPromotion`");
         }
+        $colHoverVideo = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'hoverVideo'");
+        if (!$colHoverVideo->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `hoverVideo` VARCHAR(500) DEFAULT NULL AFTER `image`");
+        }
 
         // 2. Ensure coupons table exists
         $pdo->exec("CREATE TABLE IF NOT EXISTS `coupons` (
