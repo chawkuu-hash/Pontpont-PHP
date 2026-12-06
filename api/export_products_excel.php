@@ -124,22 +124,26 @@ try {
         'exportedBy'      => (string)($sessionUser['email'] ?? 'admin'),
     ];
 
-    $xlsx = buildProductsExcelBackupXlsx($backupProducts, $backupCategories, $meta, __DIR__ . '/..');
-    $bytes = $xlsx['bytes'];
+    $shopBaseUrl = function_exists('getShopBaseUrl') ? getShopBaseUrl($pdo) : 'https://pontpontbagshop.com';
+    $xlsx = buildProductsExcelBackupXlsx($backupProducts, $backupCategories, $meta, __DIR__ . '/..', $shopBaseUrl);
+    $filePath = $xlsx['filePath'];
     $stats = $xlsx['stats'];
     $stamp = gmdate('Y-m-d', $mmNow);
     $filename = "pontpont_products_backup_{$stamp}.xlsx";
+    $fileSize = (int)filesize($filePath);
 
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
-    header('Content-Length: ' . strlen($bytes));
+    header('Content-Length: ' . $fileSize);
     header('Cache-Control: no-store, no-cache, must-revalidate');
     header('X-Content-Type-Options: nosniff');
     header('X-Backup-Products-Count: ' . (int)$stats['products']);
     header('X-Backup-Colors-Count: ' . (int)$stats['colorVariants']);
     header('X-Backup-Images-Count: ' . (int)$stats['uniqueImages']);
+    header('X-Backup-Videos-Count: ' . (int)($stats['uniqueVideos'] ?? 0));
 
-    echo $bytes;
+    readfile($filePath);
+    @unlink($filePath);
     exit;
 } catch (\Throwable $e) {
     error_log('EXPORT_PRODUCTS_EXCEL error: ' . $e->getMessage());

@@ -37,42 +37,62 @@ if (!function_exists('xlsxColLetter')) {
     }
 }
 
-if (!function_exists('xlsxPackZip')) {
+if (!function_exists('xlsxPackZipToFile')) {
     /**
-     * Package an associative map ['internal/path' => binaryString] into a valid ZIP binary string.
-     * Uses ZipArchive when available, with a pure-PHP ZIP writer fallback.
+     * Package string entries and on-disk file entries directly into a temporary ZIP (.xlsx) file.
+     * Streams disk files without loading large videos into PHP memory.
      */
-    function xlsxPackZip($entries) {
+    function xlsxPackZipToFile($entries, $fileEntries = []) {
+        $tmpFile = tempnam(sys_get_temp_dir(), 'pp_xlsx_');
+        if ($tmpFile === false) {
+            throw new RuntimeException('Unable to create temporary XLSX file.');
+        }
+
         if (class_exists('ZipArchive')) {
-            $tmpFile = tempnam(sys_get_temp_dir(), 'pp_xlsx_');
-            if ($tmpFile !== false) {
-                $zip = new ZipArchive();
-                if ($zip->open($tmpFile, ZipArchive::OVERWRITE) === true) {
-                    foreach ($entries as $name => $content) {
-                        $zip->addFromString($name, $content);
+            $zip = new ZipArchive();
+            if ($zip->open($tmpFile, ZipArchive::OVERWRITE) === true) {
+                foreach ($entries as $name => $content) {
+                    $zip->addFromString($name, $content);
+                }
+                foreach ($fileEntries as $name => $diskPath) {
+                    if (is_file($diskPath) && is_readable($diskPath)) {
+                        $zip->addFile($diskPath, $name);
+                        if (defined('ZipArchive::CM_STORE') && method_exists($zip, 'setCompressionName')) {
+                            $zip->setCompressionName($name, ZipArchive::CM_STORE);
+                        }
                     }
-                    $zip->close();
-                    $zipBytes = @file_get_contents($tmpFile);
-                    @unlink($tmpFile);
-                    if ($zipBytes !== false) {
-                        return $zipBytes;
-                    }
-                } else {
-                    @unlink($tmpFile);
+                }
+                $zip->close();
+                if (is_file($tmpFile) && filesize($tmpFile) > 0) {
+                    return $tmpFile;
                 }
             }
         }
 
-        // Pure-PHP ZIP builder fallback (DEFLATE for XML/rels, STORE for pre-compressed media)
+        // Pure-PHP streaming ZIP builder fallback (DEFLATE for XML/rels, STORE for pre-compressed media)
+        $fh = fopen($tmpFile, 'wb');
+        if ($fh === false) {
+            @unlink($tmpFile);
+            throw new RuntimeException('Unable to open temporary XLSX file for writing.');
+        }
+
         $hasDeflate = function_exists('gzdeflate');
-        $localData = '';
         $centralDir = '';
         $offset = 0;
         $entryCount = 0;
 
-        // DOS timestamp (fixed valid timestamp)
         $dosTime = (12 << 11) | (0 << 5) | 0;
         $dosDate = ((2026 - 1980) << 9) | (12 << 5) | 6;
+
+        $writeCentralRecord = static function ($name, $method, $crc, $compSize, $uncompSize, $relOffset) use (&$centralDir, $dosTime, $dosDate) {
+            $nameLen = strlen($name);
+            $centralDir .= pack(
+                'VvvvvvvVVVvvvvvVV',
+                0x02014b50, 20, 20, 0x0800, $method, $dosTime, $dosDate,
+                $crc, $compSize, $uncompSize, $nameLen,
+                0, 0, 0, 0, 0, $relOffset
+            ) . $name;
+        };
 
         foreach ($entries as $name => $content) {
             $name = str_replace('\\', '/', ltrim((string)$name, '/'));
@@ -82,74 +102,80 @@ if (!function_exists('xlsxPackZip')) {
 
             $isMedia = (strpos($name, 'xl/media/') === 0);
             if ($hasDeflate && !$isMedia && $uncompressedSize > 0) {
-                $compressed = gzdeflate($rawData, 6);
-                $method = 8; // DEFLATE
-                $payload = $compressed;
+                $payload = gzdeflate($rawData, 6);
+                $method = 8;
             } else {
-                $method = 0; // STORE
                 $payload = $rawData;
+                $method = 0;
             }
             $compressedSize = strlen($payload);
             $nameLen = strlen($name);
 
-            // Local file header
             $localHeader = pack(
                 'VvvvvvVVVvv',
-                0x04034b50,       // Signature
-                20,               // Version needed to extract (2.0)
-                0x0800,           // UTF-8 filename flag
-                $method,          // Compression method
-                $dosTime,
-                $dosDate,
-                $crc,
-                $compressedSize,
-                $uncompressedSize,
-                $nameLen,
-                0                 // Extra field length
+                0x04034b50, 20, 0x0800, $method, $dosTime, $dosDate,
+                $crc, $compressedSize, $uncompressedSize, $nameLen, 0
             );
-            $localData .= $localHeader . $name . $payload;
-
-            // Central directory file header
-            $centralHeader = pack(
-                'VvvvvvvVVVvvvvvVV',
-                0x02014b50,       // Signature
-                20,               // Version made by
-                20,               // Version needed
-                0x0800,           // UTF-8 filename flag
-                $method,
-                $dosTime,
-                $dosDate,
-                $crc,
-                $compressedSize,
-                $uncompressedSize,
-                $nameLen,
-                0,                // Extra length
-                0,                // Comment length
-                0,                // Disk number start
-                0,                // Internal file attributes
-                0,                // External file attributes
-                $offset           // Relative offset of local header
-            );
-            $centralDir .= $centralHeader . $name;
-
+            fwrite($fh, $localHeader . $name . $payload);
+            $writeCentralRecord($name, $method, $crc, $compressedSize, $uncompressedSize, $offset);
             $offset += strlen($localHeader) + $nameLen + $compressedSize;
+            $entryCount++;
+        }
+
+        foreach ($fileEntries as $name => $diskPath) {
+            if (!is_file($diskPath) || !is_readable($diskPath)) {
+                continue;
+            }
+            $name = str_replace('\\', '/', ltrim((string)$name, '/'));
+            $size = (int)filesize($diskPath);
+            $crcHex = hash_file('crc32b', $diskPath);
+            $crc = $crcHex ? (hexdec($crcHex) & 0xFFFFFFFF) : 0;
+            $nameLen = strlen($name);
+
+            $localHeader = pack(
+                'VvvvvvVVVvv',
+                0x04034b50, 20, 0x0800, 0, $dosTime, $dosDate,
+                $crc, $size, $size, $nameLen, 0
+            );
+            fwrite($fh, $localHeader . $name);
+
+            $srcFh = fopen($diskPath, 'rb');
+            if ($srcFh !== false) {
+                while (!feof($srcFh)) {
+                    $buf = fread($srcFh, 1048576);
+                    if ($buf !== false && $buf !== '') {
+                        fwrite($fh, $buf);
+                    }
+                }
+                fclose($srcFh);
+            }
+
+            $writeCentralRecord($name, 0, $crc, $size, $size, $offset);
+            $offset += strlen($localHeader) + $nameLen + $size;
             $entryCount++;
         }
 
         $centralSize = strlen($centralDir);
         $endRecord = pack(
             'VvvvvVVv',
-            0x06054b50,           // End of central dir signature
-            0,                    // Number of this disk
-            0,                    // Disk where central dir starts
-            $entryCount,          // Entries on this disk
-            $entryCount,          // Total entries
-            $centralSize,         // Size of central directory
-            $offset,              // Offset of start of central directory
-            0                     // Comment length
+            0x06054b50, 0, 0, $entryCount, $entryCount, $centralSize, $offset, 0
         );
+        fwrite($fh, $centralDir . $endRecord);
+        fclose($fh);
 
-        return $localData . $centralDir . $endRecord;
+        return $tmpFile;
+    }
+}
+
+if (!function_exists('xlsxPackZip')) {
+    /**
+     * Backward-compatible wrapper returning ZIP binary string.
+     */
+    function xlsxPackZip($entries, $fileEntries = []) {
+        $tmpFile = xlsxPackZipToFile($entries, $fileEntries);
+        $bytes = @file_get_contents($tmpFile);
+        @unlink($tmpFile);
+        return $bytes !== false ? $bytes : '';
     }
 }
 
@@ -301,6 +327,63 @@ if (!function_exists('prepareProductImageForXlsx')) {
     }
 }
 
+if (!function_exists('resolveHoverVideoForXlsx')) {
+    /**
+     * Resolve local hover video file for embedding inside .xlsx archive and build clickable URL.
+     *
+     * @param string $videoSrc
+     * @param string $projectRoot
+     * @param string $shopBaseUrl
+     * @return array|null ['liveUrl' => string, 'diskPath' => string|null, 'ext' => string|null, 'filename' => string|null, 'size' => int]
+     */
+    function resolveHoverVideoForXlsx($videoSrc, $projectRoot, $shopBaseUrl = 'https://pontpontbagshop.com') {
+        $src = trim((string)$videoSrc);
+        if ($src === '') {
+            return null;
+        }
+        $shopBaseUrl = rtrim($shopBaseUrl, '/');
+        $localCandidate = $src;
+        $liveUrl = $src;
+
+        if (preg_match('#^https?://([^/]+)/(assets/.+)$#i', $src, $m)) {
+            $host = strtolower($m[1]);
+            if (in_array($host, ['pontpontbagshop.com', 'www.pontpontbagshop.com', 'fgk.ije.mybluehost.me'], true)) {
+                $localCandidate = $m[2];
+            }
+        } elseif (!preg_match('#^https?://#i', $src)) {
+            $liveUrl = $shopBaseUrl . '/' . ltrim($src, '/');
+        }
+
+        $diskPath = null;
+        $ext = null;
+        $filename = null;
+        $size = 0;
+
+        if (!preg_match('#^https?://#i', $localCandidate)) {
+            $relPath = strtok(ltrim(str_replace('\\', '/', $localCandidate), '/'), '?');
+            $videosRoot = realpath($projectRoot . '/assets/uploads/videos');
+            $fullPath = realpath($projectRoot . '/' . $relPath);
+            if ($videosRoot && $fullPath && strpos($fullPath, $videosRoot . DIRECTORY_SEPARATOR) === 0 && is_file($fullPath)) {
+                $candExt = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+                if (in_array($candExt, ['mp4', 'webm', 'mov'], true)) {
+                    $diskPath = $fullPath;
+                    $ext = $candExt;
+                    $filename = basename($fullPath);
+                    $size = (int)filesize($fullPath);
+                }
+            }
+        }
+
+        return [
+            'liveUrl'  => $liveUrl,
+            'diskPath' => $diskPath,
+            'ext'      => $ext,
+            'filename' => $filename,
+            'size'     => $size,
+        ];
+    }
+}
+
 if (!function_exists('xlsxBuildWorksheetXml')) {
     /**
      * Build a single worksheet XML string (`xl/worksheets/sheet{n}.xml`).
@@ -308,10 +391,12 @@ if (!function_exists('xlsxBuildWorksheetXml')) {
      * @param array $columns [['width' => float], ...]
      * @param array $rows [['height' => float|null, 'cells' => [['type' => 's'|'n', 'value' => mixed, 'style' => int], ...]], ...]
      * @param bool $hasDrawing
-     * @param string|null $autoFilterRef e.g. 'A1:V15'
+     * @param string|null $autoFilterRef e.g. 'A1:W15'
+     * @param array $hyperlinks [['ref' => 'S2', 'rId' => 'rId2'], ...]
+     * @param string $drawingRelId
      * @return string
      */
-    function xlsxBuildWorksheetXml($columns, $rows, $hasDrawing = false, $autoFilterRef = null) {
+    function xlsxBuildWorksheetXml($columns, $rows, $hasDrawing = false, $autoFilterRef = null, $hyperlinks = [], $drawingRelId = 'rId1') {
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
         $xml .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
         $xml .= '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
@@ -357,8 +442,17 @@ if (!function_exists('xlsxBuildWorksheetXml')) {
         if ($autoFilterRef) {
             $xml .= '<autoFilter ref="' . xlsxXmlEscape($autoFilterRef) . '"/>';
         }
+        if (!empty($hyperlinks)) {
+            $xml .= '<hyperlinks>';
+            foreach ($hyperlinks as $hl) {
+                $ref = xlsxXmlEscape($hl['ref']);
+                $rId = xlsxXmlEscape($hl['rId']);
+                $xml .= "<hyperlink ref=\"{$ref}\" r:id=\"{$rId}\"/>";
+            }
+            $xml .= '</hyperlinks>';
+        }
         if ($hasDrawing) {
-            $xml .= '<drawing r:id="rId1"/>';
+            $xml .= '<drawing r:id="' . xlsxXmlEscape($drawingRelId) . '"/>';
         }
         $xml .= '</worksheet>';
         return $xml;
@@ -457,10 +551,12 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
      * @param string $projectRoot Absolute path to project root
      * @return array ['bytes' => string, 'stats' => array]
      */
-    function buildProductsExcelBackupXlsx($products, $categories, $meta, $projectRoot) {
+    function buildProductsExcelBackupXlsx($products, $categories, $meta, $projectRoot, $shopBaseUrl = 'https://pontpontbagshop.com') {
         $imageCache = [];
-        $mediaFiles = []; // key (source string or hash) => ['filename' => ..., 'ext' => ..., 'bytes' => ..., 'width' => ..., 'height' => ...]
+        $mediaFiles = []; // key => ['filename' => ..., 'ext' => ..., 'bytes' => ..., 'width' => ..., 'height' => ...]
         $mediaCounter = 1;
+        $videoFiles = []; // realpath => ['archivePath' => ..., 'diskPath' => ..., 'ext' => ...]
+        $videoCounter = 1;
         $usedExts = [];
 
         $registerMedia = static function ($imgSrc) use ($projectRoot, &$imageCache, &$mediaFiles, &$mediaCounter, &$usedExts) {
@@ -529,7 +625,40 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
         ];
 
         $s1Placements = [];
+        $s1Hyperlinks = [];
+        $s1ExternalRels = [];
+        $s1RelCounter = 2; // rId1 reserved for drawing1.xml when present
         $s2Placements = [];
+        $s3Placements = [];
+        $s3Hyperlinks = [];
+        $s3ExternalRels = [];
+        $s3RelCounter = 2; // rId1 reserved for drawing3.xml when present
+
+        // ------------------------------------------------------------------
+        // SHEET 3 PRE-HEADER: HOVER VIDEOS (embedded + clickable links)
+        // ------------------------------------------------------------------
+        $s3VidCols = [
+            ['width' => 17], // A: Bag Photo
+            ['width' => 23], // B: Product ID
+            ['width' => 20], // C: Product Code
+            ['width' => 30], // D: Product Name (Mm)
+            ['width' => 34], // E: Clickable Video Link
+            ['width' => 46], // F: Original Video Path / URL
+            ['width' => 36], // G: Embedded File inside XLSX ZIP
+            ['width' => 14], // H: File Size
+        ];
+        $s3VidHeaders = [
+            'Bag Photo (ပုံ)', 'Product ID', 'Product Code', 'Product Name (Mm)',
+            'Video Link (နှိပ်၍ ကြည့်ရန်)', 'Original Video Path / URL', 'Backup File in XLSX', 'File Size'
+        ];
+        $s3VidRows = [];
+        $s3VidRows[] = [
+            'height' => 28,
+            'cells'  => array_map(static function ($h) {
+                return ['type' => 's', 'value' => $h, 'style' => 1];
+            }, $s3VidHeaders)
+        ];
+        $hoverVideoProductCount = 0;
 
         // ------------------------------------------------------------------
         // SHEET 2: COLOR VARIANTS (with each color bag photo in Column A)
@@ -586,6 +715,81 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             $rowStyle = ($pIdx % 2 === 1) ? 3 : 0;
             $numStyle = ($pIdx % 2 === 1) ? 4 : 2;
             $ctrStyle = ($pIdx % 2 === 1) ? 6 : 5;
+            $linkStyle = ($pIdx % 2 === 1) ? 8 : 7;
+
+            $rawHoverVideo = (string)($p['hoverVideo'] ?? '');
+            $videoMeta = resolveHoverVideoForXlsx($rawHoverVideo, $projectRoot, $shopBaseUrl);
+            $s1VideoCellStyle = $rowStyle;
+            $s1VideoCellVal = $rawHoverVideo;
+            if ($videoMeta) {
+                if (!empty($videoMeta['diskPath'])) {
+                    $realVid = realpath($videoMeta['diskPath']) ?: $videoMeta['diskPath'];
+                    if (!isset($videoFiles[$realVid])) {
+                        $vExt = $videoMeta['ext'];
+                        $usedExts[$vExt] = true;
+                        $archiveName = 'video_' . $videoCounter++ . '_' . $videoMeta['filename'];
+                        $videoFiles[$realVid] = [
+                            'archivePath' => 'xl/media/videos/' . $archiveName,
+                            'diskPath'    => $videoMeta['diskPath'],
+                            'ext'         => $vExt,
+                            'size'        => $videoMeta['size'],
+                        ];
+                    }
+                }
+                if (!empty($videoMeta['liveUrl'])) {
+                    $rId = 'rId' . $s1RelCounter++;
+                    $s1Hyperlinks[] = ['ref' => 'S' . ($rowIdx0 + 1), 'rId' => $rId];
+                    $s1ExternalRels[$rId] = $videoMeta['liveUrl'];
+                    $s1VideoCellStyle = $linkStyle;
+                    $s1VideoCellVal = $videoMeta['liveUrl'];
+                }
+
+                // Also add row to Sheet 3 (Hover Videos)
+                $vRowIdx0 = count($s3VidRows);
+                if ($mainMediaKey) {
+                    $s3Placements[] = [
+                        'rowIdx0' => $vRowIdx0,
+                        'colIdx0' => 0,
+                        'mediaId' => $mainMediaKey,
+                        'width'   => $mediaFiles[$mainMediaKey]['width'],
+                        'height'  => $mediaFiles[$mainMediaKey]['height'],
+                        'name'    => 'VideoThumb_' . ($p['productCode'] ?: $p['id']),
+                    ];
+                }
+                $vRowStyle = ($hoverVideoProductCount % 2 === 1) ? 3 : 0;
+                $vCtrStyle = ($hoverVideoProductCount % 2 === 1) ? 6 : 5;
+                $vLinkStyle = ($hoverVideoProductCount % 2 === 1) ? 8 : 7;
+
+                $vLinkRId = 'rId' . $s3RelCounter++;
+                $s3Hyperlinks[] = ['ref' => 'E' . ($vRowIdx0 + 1), 'rId' => $vLinkRId];
+                $s3ExternalRels[$vLinkRId] = $videoMeta['liveUrl'];
+
+                $realVidKey = !empty($videoMeta['diskPath']) ? (realpath($videoMeta['diskPath']) ?: $videoMeta['diskPath']) : null;
+                $embeddedPath = ($realVidKey && isset($videoFiles[$realVidKey]))
+                    ? $videoFiles[$realVidKey]['archivePath']
+                    : '(External Video URL)';
+                $sizeStr = '-';
+                if (!empty($videoMeta['size'])) {
+                    $sizeStr = ($videoMeta['size'] >= 1048576)
+                        ? number_format($videoMeta['size'] / 1048576, 2) . ' MB'
+                        : number_format($videoMeta['size'] / 1024, 1) . ' KB';
+                }
+
+                $s3VidRows[] = [
+                    'height' => 78,
+                    'cells'  => [
+                        ['type' => 's', 'value' => $photoPlaceholder, 'style' => $vCtrStyle],
+                        ['type' => 's', 'value' => $p['id'] ?? '', 'style' => $vRowStyle],
+                        ['type' => 's', 'value' => $p['productCode'] ?? '', 'style' => $vRowStyle],
+                        ['type' => 's', 'value' => $p['nameMm'] ?: ($p['nameEn'] ?? ''), 'style' => $vRowStyle],
+                        ['type' => 's', 'value' => '🎬 ဗီဒီယို ကြည့်ရန် / Download ဖွင့်မည်', 'style' => $vLinkStyle],
+                        ['type' => 's', 'value' => $rawHoverVideo, 'style' => $vRowStyle],
+                        ['type' => 's', 'value' => $embeddedPath, 'style' => $vRowStyle],
+                        ['type' => 's', 'value' => $sizeStr, 'style' => $vCtrStyle],
+                    ]
+                ];
+                $hoverVideoProductCount++;
+            }
 
             $s1Rows[] = [
                 'height' => 78,
@@ -608,7 +812,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
                     ['type' => 's', 'value' => $p['dimensions'] ?? '', 'style' => $rowStyle],
                     ['type' => 's', 'value' => $colorsSummary, 'style' => $rowStyle],
                     ['type' => 's', 'value' => $mainImgSrc, 'style' => $rowStyle],
-                    ['type' => 's', 'value' => $p['hoverVideo'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $s1VideoCellVal, 'style' => $s1VideoCellStyle],
                     ['type' => 's', 'value' => $p['descriptionEn'] ?? '', 'style' => $rowStyle],
                     ['type' => 's', 'value' => $p['descriptionMm'] ?? '', 'style' => $rowStyle],
                     ['type' => 'n', 'value' => (float)($p['rating'] ?? 5.0), 'style' => $ctrStyle],
@@ -654,16 +858,32 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             }
         }
 
+        if ($hoverVideoProductCount === 0) {
+            $s3VidRows[] = [
+                'height' => 26,
+                'cells'  => [
+                    ['type' => 's', 'value' => '-', 'style' => 5],
+                    ['type' => 's', 'value' => '-', 'style' => 0],
+                    ['type' => 's', 'value' => '-', 'style' => 0],
+                    ['type' => 's', 'value' => 'Mouse-Over Video ထည့်သွင်းထားသော ပစ္စည်း မရှိသေးပါ', 'style' => 0],
+                    ['type' => 's', 'value' => '', 'style' => 0],
+                    ['type' => 's', 'value' => '', 'style' => 0],
+                    ['type' => 's', 'value' => '', 'style' => 0],
+                    ['type' => 's', 'value' => '-', 'style' => 5],
+                ]
+            ];
+        }
+
         // ------------------------------------------------------------------
-        // SHEET 3: CATEGORIES & SUMMARY
+        // SHEET 4: CATEGORIES & SUMMARY
         // ------------------------------------------------------------------
-        $s3Cols = [
-            ['width' => 28],
-            ['width' => 36],
+        $s4Cols = [
+            ['width' => 30],
+            ['width' => 52],
             ['width' => 32],
             ['width' => 14],
         ];
-        $s3Rows = [
+        $s4Rows = [
             [
                 'height' => 28,
                 'cells'  => [
@@ -679,7 +899,10 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Total Products', 'style' => 3], ['type' => 'n', 'value' => count($products), 'style' => 4]]],
             ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Total Color Variants', 'style' => 0], ['type' => 'n', 'value' => $colorVariantCount, 'style' => 2]]],
             ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Embedded Bag Images (Unique)', 'style' => 3], ['type' => 'n', 'value' => count($mediaFiles), 'style' => 4]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Hover Video Products', 'style' => 0], ['type' => 'n', 'value' => $hoverVideoProductCount, 'style' => 2]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Embedded Video Files (Unique)', 'style' => 3], ['type' => 'n', 'value' => count($videoFiles), 'style' => 4]]],
             ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Total Categories', 'style' => 0], ['type' => 'n', 'value' => count($categories), 'style' => 2]]],
+            ['height' => 30, 'cells' => [['type' => 's', 'value' => 'Extract Raw Media Tip', 'style' => 3], ['type' => 's', 'value' => 'ဤ .xlsx ဖိုင်ကို .zip ပြောင်း၍ ဖြည်လျှင် xl/media/ (ပုံများ) နှင့် xl/media/videos/ (ဗီဒီယိုများ) ကို မူရင်းဖိုင်အတိုင်း ရယူနိုင်ပါသည်။', 'style' => 3]]],
             ['height' => 16, 'cells' => []],
             [
                 'height' => 26,
@@ -694,7 +917,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
         foreach ($categories as $cIdx => $cat) {
             $st = ($cIdx % 2 === 1) ? 3 : 0;
             $nst = ($cIdx % 2 === 1) ? 6 : 5;
-            $s3Rows[] = [
+            $s4Rows[] = [
                 'height' => 22,
                 'cells'  => [
                     ['type' => 's', 'value' => $cat['id'] ?? '', 'style' => $st],
@@ -710,9 +933,11 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
         // ------------------------------------------------------------------
         $hasD1 = !empty($s1Placements);
         $hasD2 = !empty($s2Placements);
+        $hasD3 = !empty($s3Placements);
 
         $s1LastRow = max(1, count($s1Rows));
         $s2LastRow = max(1, count($s2Rows));
+        $s3LastRow = max(1, count($s3VidRows));
 
         $entries = [];
 
@@ -728,7 +953,8 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             . '<sheets>'
             . '<sheet name="Products" sheetId="1" r:id="rId1"/>'
             . '<sheet name="Color Variants" sheetId="2" r:id="rId2"/>'
-            . '<sheet name="Categories &amp; Summary" sheetId="3" r:id="rId3"/>'
+            . '<sheet name="Hover Videos" sheetId="3" r:id="rId3"/>'
+            . '<sheet name="Categories &amp; Summary" sheetId="4" r:id="rId4"/>'
             . '</sheets>'
             . '</workbook>';
 
@@ -737,24 +963,18 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
             . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
             . '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>'
-            . '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet4.xml"/>'
+            . '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
             . '</Relationships>';
 
-        // 3. xl/styles.xml
-        // cellXfs:
-        // 0: default text (wrap, valign center, thin border)
-        // 1: header (bold white on #1C1917, center/center, wrap, thin border)
-        // 2: number #,##0 (right, valign center, thin border)
-        // 3: zebra text (#FAFAF9 fill, wrap, valign center, thin border)
-        // 4: zebra number #,##0 (#FAFAF9 fill, right, valign center, thin border)
-        // 5: centered text (center/center, wrap, thin border)
-        // 6: zebra centered text (#FAFAF9 fill, center/center, wrap, thin border)
+        // 3. xl/styles.xml (includes hyperlink styles 7 & 8)
         $entries['xl/styles.xml'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
             . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             . '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
-            . '<fonts count="2">'
+            . '<fonts count="3">'
             . '<font><sz val="10"/><name val="Calibri"/><color rgb="FF1C1917"/></font>'
             . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>'
+            . '<font><u/><sz val="10"/><name val="Calibri"/><color rgb="FF0369A1"/></font>'
             . '</fonts>'
             . '<fills count="4">'
             . '<fill><patternFill patternType="none"/></fill>'
@@ -772,7 +992,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             . '<diagonal/></border>'
             . '</borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="7">'
+            . '<cellXfs count="9">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
             . '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
             . '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
@@ -780,23 +1000,35 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             . '<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
             . '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
             . '</cellXfs>'
             . '</styleSheet>';
 
         // 4. Worksheets
-        $entries['xl/worksheets/sheet1.xml'] = xlsxBuildWorksheetXml($s1Cols, $s1Rows, $hasD1, "A1:W{$s1LastRow}");
+        $entries['xl/worksheets/sheet1.xml'] = xlsxBuildWorksheetXml($s1Cols, $s1Rows, $hasD1, "A1:W{$s1LastRow}", $s1Hyperlinks, 'rId1');
         $entries['xl/worksheets/sheet2.xml'] = xlsxBuildWorksheetXml($s2Cols, $s2Rows, $hasD2, "A1:H{$s2LastRow}");
-        $entries['xl/worksheets/sheet3.xml'] = xlsxBuildWorksheetXml($s3Cols, $s3Rows, false, null);
+        $entries['xl/worksheets/sheet3.xml'] = xlsxBuildWorksheetXml($s3VidCols, $s3VidRows, $hasD3, "A1:H{$s3LastRow}", $s3Hyperlinks, 'rId1');
+        $entries['xl/worksheets/sheet4.xml'] = xlsxBuildWorksheetXml($s4Cols, $s4Rows, false, null);
 
-        // 5. Drawings & Media
-        if ($hasD1) {
-            $entries['xl/worksheets/_rels/sheet1.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
-                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-                . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'
-                . '</Relationships>';
-            $d1 = xlsxBuildDrawingXml($s1Placements, $mediaFiles);
-            $entries['xl/drawings/drawing1.xml'] = $d1['xml'];
-            $entries['xl/drawings/_rels/drawing1.xml.rels'] = $d1['rels'];
+        // 5. Drawings, Hyperlink Relationships & Media
+        if ($hasD1 || !empty($s1ExternalRels)) {
+            $s1Rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+            if ($hasD1) {
+                $s1Rels .= '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>';
+            }
+            foreach ($s1ExternalRels as $rId => $extUrl) {
+                $s1Rels .= '<Relationship Id="' . xlsxXmlEscape($rId) . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="' . xlsxXmlEscape($extUrl) . '" TargetMode="External"/>';
+            }
+            $s1Rels .= '</Relationships>';
+            $entries['xl/worksheets/_rels/sheet1.xml.rels'] = $s1Rels;
+
+            if ($hasD1) {
+                $d1 = xlsxBuildDrawingXml($s1Placements, $mediaFiles);
+                $entries['xl/drawings/drawing1.xml'] = $d1['xml'];
+                $entries['xl/drawings/_rels/drawing1.xml.rels'] = $d1['rels'];
+            }
         }
 
         if ($hasD2) {
@@ -809,8 +1041,32 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             $entries['xl/drawings/_rels/drawing2.xml.rels'] = $d2['rels'];
         }
 
+        if ($hasD3 || !empty($s3ExternalRels)) {
+            $s3Rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+            if ($hasD3) {
+                $s3Rels .= '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing3.xml"/>';
+            }
+            foreach ($s3ExternalRels as $rId => $extUrl) {
+                $s3Rels .= '<Relationship Id="' . xlsxXmlEscape($rId) . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="' . xlsxXmlEscape($extUrl) . '" TargetMode="External"/>';
+            }
+            $s3Rels .= '</Relationships>';
+            $entries['xl/worksheets/_rels/sheet3.xml.rels'] = $s3Rels;
+
+            if ($hasD3) {
+                $d3 = xlsxBuildDrawingXml($s3Placements, $mediaFiles);
+                $entries['xl/drawings/drawing3.xml'] = $d3['xml'];
+                $entries['xl/drawings/_rels/drawing3.xml.rels'] = $d3['rels'];
+            }
+        }
+
         foreach ($mediaFiles as $m) {
             $entries['xl/media/' . $m['filename']] = $m['bytes'];
+        }
+
+        $fileEntries = [];
+        foreach ($videoFiles as $vf) {
+            $fileEntries[$vf['archivePath']] = $vf['diskPath'];
         }
 
         // 6. [Content_Types].xml
@@ -823,6 +1079,9 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             'jpeg' => 'image/jpeg',
             'png'  => 'image/png',
             'gif'  => 'image/gif',
+            'mp4'  => 'video/mp4',
+            'webm' => 'video/webm',
+            'mov'  => 'video/quicktime',
         ];
         foreach (array_keys($usedExts) as $ext) {
             if (isset($mimeByExt[$ext])) {
@@ -833,25 +1092,31 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
             . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
             . '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-            . '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+            . '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
         if ($hasD1) {
             $ctXml .= '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
         }
         if ($hasD2) {
             $ctXml .= '<Override PartName="/xl/drawings/drawing2.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
         }
+        if ($hasD3) {
+            $ctXml .= '<Override PartName="/xl/drawings/drawing3.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+        }
         $ctXml .= '</Types>';
         $entries['[Content_Types].xml'] = $ctXml;
 
-        $xlsxBytes = xlsxPackZip($entries);
+        $tmpZipPath = xlsxPackZipToFile($entries, $fileEntries);
 
         return [
-            'bytes' => $xlsxBytes,
-            'stats' => [
-                'products'       => count($products),
-                'colorVariants'  => $colorVariantCount,
-                'uniqueImages'   => count($mediaFiles),
-                'categories'     => count($categories),
+            'filePath' => $tmpZipPath,
+            'stats'    => [
+                'products'           => count($products),
+                'colorVariants'      => $colorVariantCount,
+                'uniqueImages'       => count($mediaFiles),
+                'hoverVideoProducts' => $hoverVideoProductCount,
+                'uniqueVideos'       => count($videoFiles),
+                'categories'         => count($categories),
             ]
         ];
     }
