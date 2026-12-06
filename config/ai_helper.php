@@ -134,7 +134,7 @@ if (!function_exists('buildLiveShopContextForAI')) {
 
         // 1. Live Products
         try {
-            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, colorsJson, stock, outOfStock, material, dimensions, image FROM products ORDER BY sortOrder ASC");
+            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, colorsJson, stock, outOfStock, material, dimensions, image, hoverVideo FROM products ORDER BY sortOrder ASC");
             $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if (!empty($products)) {
                 $lines[] = "\nProducts (" . count($products) . " items):";
@@ -159,7 +159,8 @@ if (!function_exists('buildLiveShopContextForAI')) {
                     $wsStr = !empty($p['wholesalePrice']) ? " | Wholesale (5+ pcs): " . number_format((int)$p['wholesalePrice']) . " Ks" : "";
                     $codeStr = !empty($p['productCode']) ? " | Product ID Code: {$p['productCode']}" : "";
                     $brandStr = !empty($p['badge']) ? " | Brand: {$p['badge']}" : "";
-                    $lines[] = "- [{$p['id']}]{$codeStr}{$brandStr} {$p['nameEn']} ({$p['nameMm']}) | Category: {$p['category']} ({$p['categoryMm']}) | Retail: " . number_format((int)$p['price']) . " Ks{$origStr}{$wsStr} | Availability: {$stockStr} | Colors: {$colorsStr} | Material: {$p['material']} | Size: {$p['dimensions']} | Image: {$p['image']}";
+                    $videoStr = !empty($p['hoverVideo']) ? " | Hover Video: {$p['hoverVideo']}" : "";
+                    $lines[] = "- [{$p['id']}]{$codeStr}{$brandStr} {$p['nameEn']} ({$p['nameMm']}) | Category: {$p['category']} ({$p['categoryMm']}) | Retail: " . number_format((int)$p['price']) . " Ks{$origStr}{$wsStr} | Availability: {$stockStr} | Colors: {$colorsStr} | Material: {$p['material']} | Size: {$p['dimensions']} | Image: {$p['image']}{$videoStr}";
                 }
             }
         } catch (\Throwable $e) {}
@@ -229,8 +230,23 @@ if (!function_exists('generateIntelligentBurmeseReply')) {
             return "📦 လက်ကား မှာယူမှုများ (Wholesale):\nဆိုင်ရှင်များနှင့် ပြန်လည်ရောင်းချသူများအတွက် အထူးလက်ကားဈေးနှုန်း သီးသန့်ရှိပါသည် (အနည်းဆုံး ၅ လုံးမှ ၁၀ လုံးအထက်)။\nလက်ကား ကတ်တလောက်နှင့် ဈေးနှုန်းညှိနှိုင်းရန် ဖုန်း 09-963000502 (Viber) သို့ တိုက်ရိုက် ဆက်သွယ်စုံစမ်းနိုင်ပါသည်ရှင်။";
         }
 
-        // 6. Products & Handbags
-        if (preg_match('/(အိတ်|လက်ဆွဲ|ကျောပိုး|ဘေးလွယ်|ပေါင်မုန့်|ဒလက်|ဒီဇိုင်း|bag|price|ဈေး|ပုံ|photo|pic)/u', $q)) {
+        // 6. Products, Videos & Handbags
+        if (preg_match('/(video|ဗီဒီယို|hover|မောက်|clip|mp4)/iu', $q)) {
+            $text = "🎬 ပုံ့ပုံ့ အိတ်ဆိုင်ရှိ Mouse-Hover ဗီဒီယို ပါဝင်သော အိတ်ဒီဇိုင်းများ ဖြစ်ပါသည်ရှင့်:\n";
+            if ($pdo) {
+                try {
+                    $vStmt = $pdo->query("SELECT id, nameMm, nameEn, price, hoverVideo FROM products WHERE hoverVideo IS NOT NULL AND hoverVideo != '' ORDER BY sortOrder ASC LIMIT 4");
+                    $vProds = $vStmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($vProds as $vp) {
+                        $text .= "\n• **{$vp['nameMm']}** ({$vp['nameEn']}) - " . number_format($vp['price']) . " Ks\n![Video: {$vp['nameMm']}]({$vp['hoverVideo']})\n";
+                    }
+                } catch (\Throwable $e) {}
+            }
+            $text .= "\nအောက်ပါ Card များမှ 'ကြည့်မည်' ကို နှိပ်၍လည်း ဗီဒီယိုနှင့် အရောင်အသေးစိတ် ကြည့်ရှုနိုင်ပါသည်ရှင်။";
+            return $text;
+        }
+
+        if (preg_match('/(အိတ်|ပုံ|photo|pic|image|ဒီဇိုင်း|design|bag|price|ဈေး|လက်ဆွဲ|ကျောပိုး|ဘေးလွယ်|ပေါင်မုန့်|ဒလက်)/u', $q)) {
             $text = "👜 ပုံ့ပုံ့ အိတ်ဆိုင်၏ လူကြိုက်အများဆုံး အိတ်ဒီဇိုင်းများနှင့် ဓာတ်ပုံများ ဖြစ်ပါသည်ရှင့်:\n";
             if ($pdo) {
                 try {
@@ -305,28 +321,39 @@ if (!function_exists('processAiChatbotQuery')) {
         $systemPrompt = trim($cfg['systemPrompt'] ?? '');
         $liveShopContext = buildLiveShopContextForAI($pdo);
 
-        // 2. Query matching products from MySQL database for bag/picture queries
+        // 2. Query matching products from MySQL database for bag/picture/video queries
         $matchingProducts = [];
-        if (preg_match('/(အိတ်|ပုံ|photo|pic|image|ဒီဇိုင်း|design|တုတ်|tote|sling|လွယ်အိတ်|ကျောပိုး|backpack|wallet|ပိုက်ဆံအိတ်|clutch|ပစ္စည်း|ကြည့်|ရှာ|ဈေး|price|ရောင်းအား|best|အသစ်)/iu', $message)) {
+        $askedForVideo = (bool)preg_match('/(video|ဗီဒီယို|hover|မောက်|clip|mp4|webm)/iu', $message);
+        if ($askedForVideo || preg_match('/(အိတ်|ပုံ|photo|pic|image|ဒီဇိုင်း|design|တုတ်|tote|sling|လွယ်အိတ်|ကျောပိုး|backpack|wallet|ပိုက်ဆံအိတ်|clutch|ပစ္စည်း|ကြည့်|ရှာ|ဈေး|price|ရောင်းအား|best|အသစ်)/iu', $message)) {
             try {
-                $catWhere = '';
+                $whereParts = [];
                 if (preg_match('/(tote|တုတ်|ရုံးတက်|လက်ဆွဲ)/iu', $message)) {
-                    $catWhere = "WHERE category LIKE '%Tote%' OR categoryMm LIKE '%လက်ဆွဲ%'";
+                    $whereParts[] = "(category LIKE '%Tote%' OR categoryMm LIKE '%လက်ဆွဲ%')";
                 } elseif (preg_match('/(sling|crossbody|ဘေးလွယ်)/iu', $message)) {
-                    $catWhere = "WHERE category LIKE '%Crossbody%' OR categoryMm LIKE '%ဘေးလွယ်%'";
+                    $whereParts[] = "(category LIKE '%Crossbody%' OR categoryMm LIKE '%ဘေးလွယ်%')";
                 } elseif (preg_match('/(shoulder|ပုခုံး)/iu', $message)) {
-                    $catWhere = "WHERE category LIKE '%Shoulder%' OR categoryMm LIKE '%ပုခုံး%'";
+                    $whereParts[] = "(category LIKE '%Shoulder%' OR categoryMm LIKE '%ပုခုံး%')";
                 } elseif (preg_match('/(backpack|ကျောပိုး)/iu', $message)) {
-                    $catWhere = "WHERE category LIKE '%Backpack%' OR categoryMm LIKE '%ကျောပိုး%'";
+                    $whereParts[] = "(category LIKE '%Backpack%' OR categoryMm LIKE '%ကျောပိုး%')";
                 } elseif (preg_match('/(wallet|clutch|ပိုက်ဆံအိတ်|ပွဲတက်)/iu', $message)) {
-                    $catWhere = "WHERE category LIKE '%Clutch%' OR category LIKE '%Wallet%' OR categoryMm LIKE '%ပိုက်ဆံအိတ်%'";
+                    $whereParts[] = "(category LIKE '%Clutch%' OR category LIKE '%Wallet%' OR categoryMm LIKE '%ပိုက်ဆံအိတ်%')";
                 }
-                $mStmt = $pdo->query("SELECT id, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, badge FROM products {$catWhere} ORDER BY sortOrder ASC LIMIT 6");
+                if ($askedForVideo) {
+                    $whereParts[] = "(hoverVideo IS NOT NULL AND hoverVideo != '')";
+                }
+                $catWhere = !empty($whereParts) ? ('WHERE ' . implode(' AND ', $whereParts)) : '';
+                $mStmt = $pdo->query("SELECT id, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, badge FROM products {$catWhere} ORDER BY sortOrder ASC LIMIT 6");
                 $matchingProducts = $mStmt->fetchAll(PDO::FETCH_ASSOC);
+                if ($askedForVideo && empty($matchingProducts)) {
+                    $mStmt = $pdo->query("SELECT id, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, badge FROM products WHERE hoverVideo IS NOT NULL AND hoverVideo != '' ORDER BY sortOrder ASC LIMIT 6");
+                    $matchingProducts = $mStmt->fetchAll(PDO::FETCH_ASSOC);
+                }
             } catch (\Throwable $t) {}
         }
 
-        $imageInstructions = "\n\nPRODUCT IMAGES INSTRUCTION:\nWhen the customer asks to see bag pictures, photos, or designs (e.g. 'အိတ်ပုံ', 'ဒီဇိုင်းတွေ', 'ပုံပြပါ'), you MUST display the matching bag pictures using Markdown syntax: ![Bag Name](image_url)\nThe chat UI will render the images directly to the user.";
+        $imageInstructions = "\n\nPRODUCT IMAGES & VIDEOS INSTRUCTION:\n"
+            . "1. When the customer asks to see bag pictures, photos, or designs (e.g. 'အိတ်ပုံ', 'ဒီဇိုင်းတွေ', 'ပုံပြပါ'), you MUST display the matching bag pictures using Markdown syntax: ![Bag Name](image_url)\n"
+            . "2. When the customer asks to see bag videos or mouse hover videos (e.g. 'video', 'ဗီဒီယို', 'mouse hover video'), NEVER say that chat cannot play videos—if a product has a 'Hover Video' field in the Live Shop Database above, you MUST display it directly using Markdown syntax: ![Video: Bag Name](hover_video_url) (using the exact Hover Video path/URL from the database). The chat UI renders an inline playable video player directly to the user!";
         $fullSystemPrompt = ($systemPrompt !== '' ? $systemPrompt . "\n\n" : '') . $liveShopContext . $imageInstructions;
 
         // Sanitize chat history (last 8 turns)
@@ -997,6 +1024,10 @@ if (!function_exists('sendTelegramProductCards')) {
             if ($img !== '' && !preg_match('#^https?://#i', $img)) {
                 $img = $shopBaseUrl . '/' . ltrim($img, '/');
             }
+            $vid = trim((string)($p['hoverVideo'] ?? ''));
+            if ($vid !== '' && !preg_match('#^https?://#i', $vid)) {
+                $vid = $shopBaseUrl . '/' . ltrim($vid, '/');
+            }
 
             $prodId = urlencode((string)($p['id'] ?? ''));
             $viewUrl = $shopBaseUrl . '/index.php?product=' . $prodId;
@@ -1006,8 +1037,22 @@ if (!function_exists('sendTelegramProductCards')) {
                 ]]
             ];
 
+            $safeCaption = function_exists('mb_substr') ? mb_substr($caption, 0, 1000, 'UTF-8') : substr($caption, 0, 1000);
+            if ($vid !== '' && preg_match('#^https?://#i', $vid)) {
+                $vidRes = sendTelegramBotRequest($botToken, 'sendVideo', [
+                    'chat_id'           => $chatId,
+                    'video'             => $vid,
+                    'caption'           => $safeCaption,
+                    'parse_mode'        => 'HTML',
+                    'supports_streaming'=> true,
+                    'reply_markup'      => $replyMarkup
+                ], 20);
+                if ($vidRes['ok']) {
+                    continue;
+                }
+            }
+
             if ($img !== '' && preg_match('#^https?://#i', $img)) {
-                $safeCaption = function_exists('mb_substr') ? mb_substr($caption, 0, 1000, 'UTF-8') : substr($caption, 0, 1000);
                 $photoRes = sendTelegramBotRequest($botToken, 'sendPhoto', [
                     'chat_id'      => $chatId,
                     'photo'        => $img,

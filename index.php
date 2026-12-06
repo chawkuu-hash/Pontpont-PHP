@@ -3913,7 +3913,7 @@ $seo = buildStorefrontSeoContext($pdo, [
         }
 
         // Open Product Detail Modal
-        function openProductModal(productId, initialColorName = null) {
+        function openProductModal(productId, initialColorName = null, showVideoFirst = false) {
             const p = shopData.products.find(item => item.id === productId);
             if (!p) return;
             selectedProductForModal = p;
@@ -3925,24 +3925,29 @@ $seo = buildStorefrontSeoContext($pdo, [
             const modalImg = document.getElementById('modalProductImage');
             modalImg.src = (activeColorObj && activeColorObj.image) ? activeColorObj.image : p.image;
             modalImg.alt = `${p.nameEn}${p.nameMm ? ' - ' + p.nameMm : ''}`;
-            modalImg.classList.remove('hidden');
 
             const modalVid = document.getElementById('modalProductVideo');
             const modalToggleBtn = document.getElementById('modalMediaToggleBtn');
             const modalToggleTxt = document.getElementById('modalMediaToggleText');
+            const openWithVideo = Boolean(showVideoFirst && p.hoverVideo);
             if (modalVid) {
                 modalVid.pause();
-                modalVid.classList.add('hidden');
                 if (p.hoverVideo) {
                     modalVid.src = p.hoverVideo;
                 } else {
                     modalVid.removeAttribute('src');
                     modalVid.load();
                 }
+                modalVid.classList.toggle('hidden', !openWithVideo);
+                if (openWithVideo) {
+                    const vp = modalVid.play();
+                    if (vp && typeof vp.catch === 'function') vp.catch(() => {});
+                }
             }
+            modalImg.classList.toggle('hidden', openWithVideo);
             if (modalToggleBtn) {
                 modalToggleBtn.classList.toggle('hidden', !p.hoverVideo);
-                if (modalToggleTxt) modalToggleTxt.innerText = '🎬 ဗီဒီယို ကြည့်မည်';
+                if (modalToggleTxt) modalToggleTxt.innerText = openWithVideo ? '📷 ဓာတ်ပုံ ကြည့်မည်' : '🎬 ဗီဒီယို ကြည့်မည်';
             }
             document.getElementById('modalProductBadge').innerText = p.badge || 'Popular';
             document.getElementById('modalProductBadge').style.display = p.badge ? 'inline-block' : 'none';
@@ -6036,14 +6041,31 @@ Store Information:
             handleChatSubmit(new Event('submit'));
         }
 
-        // Helper: Format Chatbot Text (Markdown Bold & Images)
+        // Helper: Format Chatbot Text (Markdown Bold, Images & Inline Videos)
+        function isChatbotVideoUrl(url) {
+            return /\.(mp4|webm|mov)(\?.*)?$/i.test(url) || /assets\/uploads\/videos\//i.test(url);
+        }
+
+        function renderChatVideoCardHtml(safeHref, label) {
+            return `
+                <div class="my-2 rounded-2xl overflow-hidden border border-sky-200 bg-stone-900 shadow-xs max-w-full">
+                    <video src="${safeHref}" class="w-full max-h-52 object-contain bg-black" controls muted playsinline loop preload="metadata"></video>
+                    ${label ? `<div class="px-2.5 py-1.5 bg-white text-[10px] text-stone-700 font-bold truncate flex items-center gap-1"><i data-lucide="video" class="w-3 h-3 text-sky-600"></i> ${label}</div>` : ''}
+                </div>
+            `;
+        }
+
         function formatChatMessage(text) {
             if (!text) return '';
             let safe = escapeHtml(text);
 
-            // Parse Markdown Images: ![alt](url)
+            // Parse Markdown Media: ![alt](url) -> Video player if mp4/webm/mov, else Image card
             safe = safe.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|assets\/[^\s)]+)\)/g, function(match, alt, url) {
-                const safeHref = escapeHtml(sanitizeSafeUrl(url));
+                const cleanUrl = sanitizeSafeUrl(url);
+                const safeHref = escapeHtml(cleanUrl);
+                if (isChatbotVideoUrl(cleanUrl)) {
+                    return renderChatVideoCardHtml(safeHref, alt);
+                }
                 return `
                     <div class="my-2 rounded-2xl overflow-hidden border border-stone-200 bg-stone-100 shadow-xs max-w-full">
                         <a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="block">
@@ -6052,6 +6074,16 @@ Store Information:
                         ${alt ? `<div class="px-2.5 py-1 bg-white text-[10px] text-stone-600 font-semibold truncate flex items-center gap-1"><i data-lucide="tag" class="w-3 h-3 text-amber-600"></i> ${alt}</div>` : ''}
                     </div>
                 `;
+            });
+
+            // Parse Markdown Links: [label](url) -> Video player if video link, else clickable anchor
+            safe = safe.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|assets\/[^\s)]+)\)/g, function(match, label, url) {
+                const cleanUrl = sanitizeSafeUrl(url);
+                const safeHref = escapeHtml(cleanUrl);
+                if (isChatbotVideoUrl(cleanUrl)) {
+                    return renderChatVideoCardHtml(safeHref, label);
+                }
+                return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline font-semibold hover:text-sky-900">${label}</a>`;
             });
 
             // Parse Bold **text**
@@ -6165,9 +6197,16 @@ Store Information:
                                         </div>
                                         ${p.wholesalePrice ? `<span class="inline-block mt-0.5 text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded-md">${escapeHtml(t('chat.wholesaleTag', { price: Number(p.wholesalePrice).toLocaleString() }))}</span>` : ''}
                                     </div>
-                                    <button onclick="openProductModal('${escapeHtml(p.id)}')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold shadow-xs transition active:scale-95 flex items-center gap-1" title="${escapeHtml(t('chat.viewBtn'))}">
-                                        <i data-lucide="eye" class="w-3 h-3"></i> ${escapeHtml(t('chat.viewBtn'))}
-                                    </button>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        ${p.hoverVideo ? `
+                                            <button onclick="openProductModal('${escapeHtml(p.id)}', null, true)" class="px-2 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-bold shadow-xs transition active:scale-95 flex items-center gap-1" title="ဗီဒီယို ကြည့်မည်">
+                                                <i data-lucide="play-circle" class="w-3 h-3"></i> Video
+                                            </button>
+                                        ` : ''}
+                                        <button onclick="openProductModal('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold shadow-xs transition active:scale-95 flex items-center gap-1" title="${escapeHtml(t('chat.viewBtn'))}">
+                                            <i data-lucide="eye" class="w-3 h-3"></i> ${escapeHtml(t('chat.viewBtn'))}
+                                        </button>
+                                    </div>
                                 </div>
                             `).join('')}
                         </div>
@@ -6201,6 +6240,21 @@ Store Information:
         function generateChatbotReply(query) {
             const q = query.toLowerCase();
             const isEn = window.pontPontI18n && window.pontPontI18n.getLang() === 'en';
+
+            // Videos / Mouse Hover Video
+            if (q.includes('video') || q.includes('ဗီဒီယို') || q.includes('hover') || q.includes('မောက်') || q.includes('clip')) {
+                const videoProds = (shopData.products || []).filter(p => Boolean(p.hoverVideo)).slice(0, 4);
+                if (videoProds.length > 0) {
+                    const videoBlocks = videoProds.map(vp => `• **${vp.nameMm || vp.nameEn}** (${Number(vp.price).toLocaleString()} Ks)\n![Video: ${vp.nameMm || vp.nameEn}](${vp.hoverVideo})`).join('\n');
+                    return {
+                        text: isEn
+                            ? `🎬 Here are handbags with hover videos:\n\n${videoBlocks}`
+                            : `🎬 ပုံ့ပုံ့ အိတ်ဆိုင်ရှိ Mouse-Hover ဗီဒီယို ပါဝင်သော အိတ်များ ဖြစ်ပါသည်ရှင်:\n\n${videoBlocks}`,
+                        products: videoProds,
+                        action: { label: isEn ? "🛍️ Browse All Bags" : "🛍️ ဆိုင်ရှိ အိတ်အားလုံး ကြည့်မည်", onClick: "scrollToSectionSmooth('catalogSection'); toggleChatbot();" }
+                    };
+                }
+            }
 
             // Products & Bag photos
             if (q.includes('အိတ်') || q.includes('ပုံ') || q.includes('photo') || q.includes('pic') || q.includes('ဒီဇိုင်း') || q.includes('design') || q.includes('tote') || q.includes('sling') || q.includes('လွယ်အိတ်') || q.includes('ကျောပိုး') || q.includes('wallet') || q.includes('bag') || q.includes('ပစ္စည်း')) {
