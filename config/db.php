@@ -144,6 +144,8 @@ function ensureSchemaUpdated($pdo) {
             ('telegram_bot_token', ''),
             ('telegram_chat_id', ''),
             ('telegram_enabled', '0'),
+            ('telegram_ai_enabled', '0'),
+            ('telegram_webhook_secret', ''),
             ('facebook_messenger_enabled', '0'),
             ('facebook_page_access_token', ''),
             ('facebook_verify_token', 'pontpont_fb_verify_2026'),

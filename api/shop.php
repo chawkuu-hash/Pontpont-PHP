@@ -499,7 +499,7 @@ function buildScopedResponse($pdo, $sessionUser) {
     try {
         $setStmt = $pdo->query("SELECT `key`, `value` FROM settings");
         while ($sRow = $setStmt->fetch()) {
-            if (!$isMainAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'facebook_page_access_token', 'facebook_app_secret'])) {
+            if (!$isMainAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'telegram_webhook_secret', 'facebook_page_access_token', 'facebook_app_secret'])) {
                 continue;
             }
             $settings[$sRow['key']] = $sRow['value'];
@@ -1599,6 +1599,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'UPDATE_CHATBOT_CONFIG',
         'DELETE_CHAT_SESSION',
         'TEST_TELEGRAM',
+        'SETUP_TELEGRAM_WEBHOOK',
+        'CHECK_TELEGRAM_WEBHOOK',
         'TEST_FACEBOOK_CONNECTION',
         'TEST_CHATBOT_CONNECTION',
     ];
@@ -2379,6 +2381,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $allowedKeys = [
                 'shop_name', 'shop_name_mm', 'phone_1', 'phone_2', 'kpay_account',
                 'telegram_bot_token', 'telegram_chat_id', 'telegram_enabled',
+                'telegram_ai_enabled', 'telegram_webhook_secret',
                 'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_secret',
                 'app_version', 'app_min_version', 'app_download_url',
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
@@ -2561,6 +2564,83 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
         sendTelegramOrderAlert($pdo, $testOrder);
         echo json_encode(['ok' => true, 'message' => 'Telegram စမ်းသပ်အကြောင်းကြားချက် ပေးပို့ပြီးပါပြီ']);
+        exit;
+    }
+
+    // 25b. SETUP_TELEGRAM_WEBHOOK (Verify Bot Token & Register Telegram AI Webhook)
+    if ($action === 'SETUP_TELEGRAM_WEBHOOK') {
+        $botToken = trim((string)($body['botToken'] ?? ''));
+        if ($botToken === '') {
+            $st = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'telegram_bot_token' LIMIT 1");
+            $st->execute();
+            $r = $st->fetch();
+            $botToken = $r ? trim((string)$r['value']) : '';
+        }
+
+        if ($botToken === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'ကျေးဇူးပြု၍ Telegram Bot Token ထည့်သွင်းပါ'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $webhookUrl = trim((string)($body['webhookUrl'] ?? ''));
+        if ($webhookUrl === '') {
+            $base = getShopBaseUrl($pdo);
+            if (stripos($base, 'http://') === 0) {
+                $base = 'https://' . substr($base, 7);
+            }
+            $webhookUrl = rtrim($base, '/') . '/api/webhook_telegram.php';
+        }
+        if (stripos($webhookUrl, 'https://') !== 0 || !isSafeExternalUrl($webhookUrl)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Telegram Webhook URL သည် တရားဝင် HTTPS URL ဖြစ်ရန် လိုအပ်ပါသည်'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $secret = trim((string)($body['secret'] ?? ''));
+        if ($secret === '') {
+            $st = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'telegram_webhook_secret' LIMIT 1");
+            $st->execute();
+            $r = $st->fetch();
+            $secret = $r ? trim((string)$r['value']) : '';
+        }
+        if ($secret === '') {
+            $secret = bin2hex(random_bytes(16));
+        }
+
+        // Persist token, secret, and optional AI enable flag before Telegram verifies webhook
+        $upsertStmt = $pdo->prepare("INSERT INTO settings (`key`, `value`) VALUES (?, ?) ON DUPLICATE KEY UPDATE `value` = ?");
+        $upsertStmt->execute(['telegram_bot_token', $botToken, $botToken]);
+        $upsertStmt->execute(['telegram_webhook_secret', $secret, $secret]);
+        if (!empty($body['enableAi'])) {
+            $upsertStmt->execute(['telegram_ai_enabled', '1', '1']);
+        }
+
+        $setupRes = setupTelegramBotWebhook($botToken, $webhookUrl, $secret);
+        $setupRes['secret'] = $secret;
+        $setupRes['db'] = buildScopedResponse($pdo, $sessionUser);
+        echo json_encode($setupRes, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 25c. CHECK_TELEGRAM_WEBHOOK (Inspect Bot & Webhook Status)
+    if ($action === 'CHECK_TELEGRAM_WEBHOOK') {
+        $botToken = trim((string)($body['botToken'] ?? ''));
+        if ($botToken === '') {
+            $st = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'telegram_bot_token' LIMIT 1");
+            $st->execute();
+            $r = $st->fetch();
+            $botToken = $r ? trim((string)$r['value']) : '';
+        }
+
+        if ($botToken === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'ကျေးဇူးပြု၍ Telegram Bot Token ထည့်သွင်းပါ'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $statusRes = getTelegramBotWebhookStatus($botToken);
+        echo json_encode($statusRes, JSON_UNESCAPED_UNICODE);
         exit;
     }
 

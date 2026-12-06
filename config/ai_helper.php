@@ -844,3 +844,278 @@ if (!function_exists('logAiChatTurn')) {
         }
     }
 }
+
+/**
+ * --------------------------------------------------------------------------
+ * TELEGRAM BOT API HELPERS (AI Auto-Reply & Webhook Setup)
+ * --------------------------------------------------------------------------
+ */
+
+/**
+ * Call Telegram Bot API method via JSON POST
+ *
+ * @param string $botToken
+ * @param string $method
+ * @param array $payload
+ * @param int $timeout
+ * @return array ['ok' => bool, 'status' => int, 'data' => array|null, 'error' => string|null]
+ */
+if (!function_exists('sendTelegramBotRequest')) {
+    function sendTelegramBotRequest($botToken, $method, $payload = [], $timeout = 15) {
+        $botToken = trim((string)$botToken);
+        if ($botToken === '') {
+            return ['ok' => false, 'status' => 0, 'data' => null, 'error' => 'Telegram Bot Token မထည့်ရသေးပါ'];
+        }
+        $endpoint = "https://api.telegram.org/bot{$botToken}/{$method}";
+        $res = makeHttpRequest($endpoint, 'POST', ['Content-Type' => 'application/json'], $payload, $timeout);
+        $decoded = json_decode($res['body'] ?? '', true);
+        $isOk = ($res['status'] >= 200 && $res['status'] < 300 && !empty($decoded['ok']));
+        return [
+            'ok'     => $isOk,
+            'status' => $res['status'],
+            'data'   => $decoded,
+            'error'  => $isOk ? null : ($decoded['description'] ?? ($res['body'] ?: 'Telegram API connection failed'))
+        ];
+    }
+}
+
+/**
+ * Send Telegram chat action (e.g. 'typing')
+ */
+if (!function_exists('sendTelegramChatAction')) {
+    function sendTelegramChatAction($botToken, $chatId, $action = 'typing') {
+        return sendTelegramBotRequest($botToken, 'sendChatAction', [
+            'chat_id' => $chatId,
+            'action'  => $action
+        ], 8);
+    }
+}
+
+/**
+ * Format Markdown-ish AI text safely into Telegram HTML, with plain-text fallback
+ */
+if (!function_exists('sendTelegramTextReply')) {
+    function sendTelegramTextReply($botToken, $chatId, $text, $replyToMessageId = null) {
+        // Strip Markdown image tags since product photos are sent separately via sendPhoto
+        $clean = preg_replace('/!\[.*?\]\(.*?\)/u', '', (string)$text);
+        $clean = trim(preg_replace("/\n{3,}/u", "\n\n", $clean));
+        if ($clean === '') {
+            return ['ok' => false, 'error' => 'Empty message'];
+        }
+
+        // Split cleanly by UTF-8 characters under Telegram's 4096 char limit
+        $hasMb = function_exists('mb_strlen');
+        $strLen = static function ($s) use ($hasMb) {
+            return $hasMb ? mb_strlen($s, 'UTF-8') : strlen($s);
+        };
+        $strSub = static function ($s, $start, $len = null) use ($hasMb) {
+            if ($hasMb) {
+                return $len === null ? mb_substr($s, $start, null, 'UTF-8') : mb_substr($s, $start, $len, 'UTF-8');
+            }
+            return $len === null ? substr($s, $start) : substr($s, $start, $len);
+        };
+        $strRpos = static function ($s, $needle) use ($hasMb) {
+            return $hasMb ? mb_strrpos($s, $needle, 0, 'UTF-8') : strrpos($s, $needle);
+        };
+
+        $chunks = [];
+        $remaining = $clean;
+        while ($strLen($remaining) > 3900) {
+            $slice = $strSub($remaining, 0, 3900);
+            $lastNewline = $strRpos($slice, "\n");
+            if ($lastNewline !== false && $lastNewline > 2000) {
+                $slice = $strSub($slice, 0, $lastNewline);
+            }
+            $chunks[] = trim($slice);
+            $remaining = ltrim($strSub($remaining, $strLen($slice)));
+        }
+        if ($remaining !== '') {
+            $chunks[] = $remaining;
+        }
+
+        $lastRes = ['ok' => true];
+        foreach ($chunks as $idx => $chunk) {
+            $escaped = htmlspecialchars($chunk, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            // Convert **bold** to <b>bold</b> safely on escaped text
+            $htmlText = preg_replace('/\*\*(.+?)\*\*/su', '<b>$1</b>', $escaped);
+
+            $payload = [
+                'chat_id'                  => $chatId,
+                'text'                     => $htmlText,
+                'parse_mode'               => 'HTML',
+                'disable_web_page_preview' => true
+            ];
+            if ($idx === 0 && $replyToMessageId) {
+                $payload['reply_to_message_id'] = $replyToMessageId;
+            }
+
+            $res = sendTelegramBotRequest($botToken, 'sendMessage', $payload, 15);
+            if (!$res['ok']) {
+                // Fallback to plain text if HTML formatting was rejected
+                $plainPayload = [
+                    'chat_id'                  => $chatId,
+                    'text'                     => str_replace('**', '', $chunk),
+                    'disable_web_page_preview' => true
+                ];
+                if ($idx === 0 && $replyToMessageId) {
+                    $plainPayload['reply_to_message_id'] = $replyToMessageId;
+                }
+                $res = sendTelegramBotRequest($botToken, 'sendMessage', $plainPayload, 15);
+            }
+            $lastRes = $res;
+        }
+        return $lastRes;
+    }
+}
+
+/**
+ * Send matching product cards with photos & inline website links to Telegram
+ */
+if (!function_exists('sendTelegramProductCards')) {
+    function sendTelegramProductCards($botToken, $chatId, $products, $shopBaseUrl = 'https://pontpontbagshop.com') {
+        if (empty($products) || !is_array($products)) {
+            return;
+        }
+        $shopBaseUrl = rtrim($shopBaseUrl, '/');
+        $items = array_slice($products, 0, 5);
+
+        foreach ($items as $p) {
+            $name = trim($p['nameMm'] ?: $p['nameEn'] ?: 'ပုံ့ပုံ့ အိတ်');
+            $priceStr = number_format((int)($p['price'] ?? 0)) . ' Ks';
+            $catStr = !empty($p['categoryMm']) ? " ({$p['categoryMm']})" : '';
+            $wsStr = !empty($p['wholesalePrice']) ? "\n📦 လက်ကားဈေး: " . number_format((int)$p['wholesalePrice']) . ' Ks' : '';
+
+            $caption = "👜 <b>" . htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</b>"
+                . htmlspecialchars($catStr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . "\n💰 ဈေးနှုန်း: <b>{$priceStr}</b>{$wsStr}";
+
+            $img = trim((string)($p['image'] ?? ''));
+            if ($img !== '' && !preg_match('#^https?://#i', $img)) {
+                $img = $shopBaseUrl . '/' . ltrim($img, '/');
+            }
+
+            $prodId = urlencode((string)($p['id'] ?? ''));
+            $viewUrl = $shopBaseUrl . '/index.php?product=' . $prodId;
+            $replyMarkup = [
+                'inline_keyboard' => [[
+                    ['text' => '🛍️ ဝဘ်ဆိုက်တွင် ကြည့်မည် / မှာယူမည်', 'url' => $viewUrl]
+                ]]
+            ];
+
+            if ($img !== '' && preg_match('#^https?://#i', $img)) {
+                $safeCaption = function_exists('mb_substr') ? mb_substr($caption, 0, 1000, 'UTF-8') : substr($caption, 0, 1000);
+                $photoRes = sendTelegramBotRequest($botToken, 'sendPhoto', [
+                    'chat_id'      => $chatId,
+                    'photo'        => $img,
+                    'caption'      => $safeCaption,
+                    'parse_mode'   => 'HTML',
+                    'reply_markup' => $replyMarkup
+                ], 15);
+                if ($photoRes['ok']) {
+                    continue;
+                }
+            }
+
+            // Fallback to text card if photo URL isn't reachable by Telegram
+            sendTelegramBotRequest($botToken, 'sendMessage', [
+                'chat_id'                  => $chatId,
+                'text'                     => $caption,
+                'parse_mode'               => 'HTML',
+                'disable_web_page_preview' => true,
+                'reply_markup'             => $replyMarkup
+            ], 12);
+        }
+    }
+}
+
+/**
+ * Load recent Telegram conversation history from `ai_chat_logs` for multi-turn context
+ */
+if (!function_exists('getRecentTelegramChatHistory')) {
+    function getRecentTelegramChatHistory($pdo, $sessionId, $limit = 6) {
+        if (!$pdo || $sessionId === '') {
+            return [];
+        }
+        $history = [];
+        try {
+            $limit = max(1, min(10, (int)$limit));
+            $stmt = $pdo->prepare("SELECT `userMessage`, `botReply` FROM `ai_chat_logs` WHERE `sessionId` = ? ORDER BY `id` DESC LIMIT {$limit}");
+            $stmt->execute([$sessionId]);
+            $rows = array_reverse($stmt->fetchAll(PDO::FETCH_ASSOC));
+            foreach ($rows as $row) {
+                if (!empty($row['userMessage'])) {
+                    $history[] = ['role' => 'user', 'text' => (string)$row['userMessage']];
+                }
+                if (!empty($row['botReply'])) {
+                    $history[] = ['role' => 'bot', 'text' => (string)$row['botReply']];
+                }
+            }
+        } catch (\Throwable $e) {}
+        return $history;
+    }
+}
+
+/**
+ * Verify Telegram Bot Token via `getMe` and register Webhook via `setWebhook`
+ */
+if (!function_exists('setupTelegramBotWebhook')) {
+    function setupTelegramBotWebhook($botToken, $webhookUrl, $secretToken = '') {
+        $botToken = trim((string)$botToken);
+        if ($botToken === '') {
+            return ['ok' => false, 'error' => 'Telegram Bot Token မထည့်ရသေးပါ'];
+        }
+
+        $meRes = sendTelegramBotRequest($botToken, 'getMe', [], 15);
+        if (!$meRes['ok']) {
+            return ['ok' => false, 'error' => 'Telegram Bot Token မမှန်ကန်ပါ: ' . ($meRes['error'] ?? 'Unknown error')];
+        }
+        $botInfo = $meRes['data']['result'] ?? [];
+
+        $webhookPayload = [
+            'url'             => $webhookUrl,
+            'allowed_updates' => ['message']
+        ];
+        if (trim((string)$secretToken) !== '') {
+            $webhookPayload['secret_token'] = trim((string)$secretToken);
+        }
+
+        $setRes = sendTelegramBotRequest($botToken, 'setWebhook', $webhookPayload, 15);
+        if (!$setRes['ok']) {
+            return [
+                'ok'    => false,
+                'bot'   => $botInfo,
+                'error' => 'Webhook ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' . ($setRes['error'] ?? 'setWebhook failed')
+            ];
+        }
+
+        $infoRes = sendTelegramBotRequest($botToken, 'getWebhookInfo', [], 10);
+        return [
+            'ok'          => true,
+            'bot'         => $botInfo,
+            'webhookUrl'  => $webhookUrl,
+            'webhookInfo' => $infoRes['data']['result'] ?? null
+        ];
+    }
+}
+
+/**
+ * Inspect current Telegram Bot info (`getMe`) and Webhook status (`getWebhookInfo`)
+ */
+if (!function_exists('getTelegramBotWebhookStatus')) {
+    function getTelegramBotWebhookStatus($botToken) {
+        $botToken = trim((string)$botToken);
+        if ($botToken === '') {
+            return ['ok' => false, 'error' => 'Telegram Bot Token မထည့်ရသေးပါ'];
+        }
+        $meRes = sendTelegramBotRequest($botToken, 'getMe', [], 15);
+        if (!$meRes['ok']) {
+            return ['ok' => false, 'error' => 'Telegram Bot Token မမှန်ကန်ပါ: ' . ($meRes['error'] ?? 'Unknown error')];
+        }
+        $infoRes = sendTelegramBotRequest($botToken, 'getWebhookInfo', [], 15);
+        return [
+            'ok'          => true,
+            'bot'         => $meRes['data']['result'] ?? [],
+            'webhookInfo' => $infoRes['data']['result'] ?? null
+        ];
+    }
+}

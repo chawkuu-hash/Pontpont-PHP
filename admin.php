@@ -968,6 +968,7 @@ require_once __DIR__ . '/config/db.php';
                             <option value="ALL">Channel အားလုံး</option>
                             <option value="web">🌐 Website Live Chat</option>
                             <option value="facebook">💬 Facebook Messenger</option>
+                            <option value="telegram">✈️ Telegram Bot</option>
                         </select>
                         <button type="button" onclick="loadChatLogs(true)" class="px-3.5 py-2.5 bg-stone-900 hover:bg-black text-amber-400 rounded-xl font-bold text-xs flex items-center gap-1.5 transition shrink-0">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -1655,6 +1656,74 @@ require_once __DIR__ . '/config/db.php';
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Telegram Bot AI Auto Messaging Integration Card -->
+                    <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-xs space-y-5 text-xs">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
+                            <div>
+                                <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                                    <span class="p-1.5 bg-sky-600 text-white rounded-xl shadow-xs"><i data-lucide="send" class="w-4 h-4"></i></span>
+                                    ✈️ Telegram Bot Auto Messaging (Order Bot + Website AI ချိတ်ဆက်မှု)
+                                </h5>
+                                <p class="text-xs text-stone-500 mt-1">
+                                    Order အချက်ပြ Telegram Bot ထံသို့ ဝယ်ယူသူများ စာပို့မေးမြန်းသမျှကို ဤ Website AI Chatbot ဖြင့် ၂၄ နာရီ Auto-Reply ဖြေကြားပေးမည်။ အိတ်ပုံတောင်းပါကလည်း ဓာတ်ပုံ၊ ဈေးနှုန်းနှင့် ဝဘ်ဆိုက်လင့်ခ်များကို အလိုအလျောက် ပေးပို့ပေးပါမည်။
+                                </p>
+                            </div>
+                            <label class="flex items-center gap-2.5 text-xs font-bold text-sky-900 cursor-pointer bg-sky-50/80 px-4 py-2.5 rounded-2xl border border-sky-200 shadow-xs shrink-0">
+                                <input type="checkbox" id="adminTgAiEnabled" class="w-4 h-4 text-sky-600 rounded focus:ring-sky-500">
+                                <span>Telegram AI Auto-Reply ဖွင့်မည်</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">
+                                    Telegram Webhook URL (HTTPS လိုအပ်သည်)
+                                </label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="adminTgWebhookUrl" class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 bg-stone-50 text-[11px]" value="https://pontpontbagshop.com/api/webhook_telegram.php">
+                                    <button type="button" onclick="copyTgWebhookUrl()" class="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-xl font-bold flex items-center gap-1.5 transition shrink-0">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                        <span>Copy</span>
+                                    </button>
+                                </div>
+                                <span class="text-[11px] text-stone-500 block mt-1.5">
+                                    💡 ဤ URL ကို Telegram Bot API တွင် Webhook အဖြစ် တစ်ချက်နှိပ်ရုံဖြင့် ချိတ်ဆက်ပေးပါမည်
+                                </span>
+                            </div>
+
+                            <div>
+                                <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">Webhook Secret Token (လုံခြုံရေး ကုဒ်)</label>
+                                <input type="text" id="adminTgWebhookSecret" placeholder="အလွတ်ထားပါက အလိုအလျောက် ဖန်တီးပေးမည်" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 text-[11px]">
+                                <span class="text-[11px] text-stone-400 block mt-1.5">Telegram မှ ပို့သော Webhook request အစစ်အမှန် ဟုတ်/မဟုတ် စစ်ဆေးရန် Secret Token</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block font-bold uppercase tracking-wider text-stone-700 flex items-center justify-between">
+                                <span>Telegram Bot Token (Order Alert Bot Token နှင့် တူညီသည်)</span>
+                                <span id="tgTokenStatusBadge" class="text-[11px] font-normal text-stone-500"></span>
+                            </label>
+                            <div class="flex flex-wrap gap-2">
+                                <div class="relative flex-1 min-w-[220px]">
+                                    <input type="password" id="adminTgBotToken" placeholder="123456789:ABCdefGHIjkl... (@BotFather မှ Token)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 pr-10 text-[11px]">
+                                    <button type="button" onclick="toggleTgTokenVisibility()" class="absolute right-3 top-2.5 text-stone-400 hover:text-stone-700 p-1">
+                                        <i data-lucide="eye" id="tgTokenEyeIcon" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                                <button type="button" onclick="setupTelegramWebhook()" id="btnSetupTgWebhook" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition shrink-0 shadow-xs">
+                                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                                    <span id="btnSetupTgWebhookText">Webhook ချိတ်ဆက်မည်</span>
+                                </button>
+                                <button type="button" onclick="checkTelegramWebhookStatus()" id="btnCheckTgWebhook" class="px-3.5 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-xl font-bold flex items-center gap-1.5 transition shrink-0">
+                                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                    <span id="btnCheckTgWebhookText">အခြေအနေ စစ်ဆေးမည်</span>
+                                </button>
+                            </div>
+                            <div id="tgWebhookTestResult" class="hidden mt-2 p-3 rounded-2xl text-xs font-semibold"></div>
+                            <span class="text-[11px] text-stone-400 block">Order Alert Settings တွင် ထည့်ထားသော Bot Token ကို အလိုအလျောက် မျှဝေသုံးစွဲပါသည် — Order Notification များကို Admin Chat ID သို့သာ ဆက်လက်ပေးပို့ပြီး Customer Chat များကို AI က သီးသန့် ပြန်လည်ဖြေကြားပေးပါမည်။</span>
                         </div>
                     </div>
 
@@ -5366,6 +5435,36 @@ Store Information:
             if (webhookEl) {
                 webhookEl.value = 'https://fgk.ije.mybluehost.me/api/webhook_facebook.php';
             }
+
+            // Populate Telegram AI Chatbot settings
+            const tgAiEnabledEl = document.getElementById('adminTgAiEnabled');
+            if (tgAiEnabledEl) {
+                tgAiEnabledEl.checked = (sets.telegram_ai_enabled === '1');
+            }
+
+            const tgTokenEl = document.getElementById('adminTgBotToken');
+            const tgBadge = document.getElementById('tgTokenStatusBadge');
+            if (tgTokenEl) {
+                tgTokenEl.value = sets.telegram_bot_token || '';
+                if (sets.telegram_bot_token) {
+                    if (tgBadge) tgBadge.innerHTML = '<span class="text-sky-700 font-bold">✓ Bot Token ထည့်သွင်းထားပြီး</span>';
+                } else {
+                    if (tgBadge) tgBadge.innerHTML = '<span class="text-amber-700">Bot Token မထည့်ရသေးပါ</span>';
+                }
+            }
+
+            const tgSecretEl = document.getElementById('adminTgWebhookSecret');
+            if (tgSecretEl) {
+                tgSecretEl.value = sets.telegram_webhook_secret || '';
+            }
+
+            const tgWebhookEl = document.getElementById('adminTgWebhookUrl');
+            if (tgWebhookEl) {
+                const origin = (window.location && window.location.protocol === 'https:')
+                    ? window.location.origin
+                    : 'https://pontpontbagshop.com';
+                tgWebhookEl.value = origin.replace(/\/+$/, '') + '/api/webhook_telegram.php';
+            }
         }
 
         async function handleSaveChatbot(e) {
@@ -5405,29 +5504,40 @@ Store Information:
                 });
                 const data = await safeParseJsonResponse(res);
 
-                // Save Facebook Messenger settings
+                // Save Facebook Messenger & Telegram AI settings
                 const fbEnabled = document.getElementById('adminFbEnabled')?.checked ? '1' : '0';
                 const fbToken = document.getElementById('adminFbToken')?.value.trim() || '';
                 const fbVerifyToken = document.getElementById('adminFbVerifyToken')?.value.trim() || 'pontpont_fb_verify_2026';
                 const fbAppSecret = document.getElementById('adminFbAppSecret')?.value.trim() || '';
+
+                const tgAiEnabled = document.getElementById('adminTgAiEnabled')?.checked ? '1' : '0';
+                const tgBotToken = document.getElementById('adminTgBotToken')?.value.trim() || '';
+                const tgWebhookSecret = document.getElementById('adminTgWebhookSecret')?.value.trim() || '';
+
+                const channelSettings = {
+                    facebook_messenger_enabled: fbEnabled,
+                    facebook_page_access_token: fbToken,
+                    facebook_verify_token: fbVerifyToken,
+                    facebook_app_secret: fbAppSecret,
+                    telegram_ai_enabled: tgAiEnabled,
+                    telegram_webhook_secret: tgWebhookSecret
+                };
+                if (tgBotToken !== '') {
+                    channelSettings.telegram_bot_token = tgBotToken;
+                }
 
                 const fbRes = await fetch('api/shop.php', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         action: 'UPDATE_SETTINGS',
-                        settings: {
-                            facebook_messenger_enabled: fbEnabled,
-                            facebook_page_access_token: fbToken,
-                            facebook_verify_token: fbVerifyToken,
-                            facebook_app_secret: fbAppSecret
-                        }
+                        settings: channelSettings
                     })
                 });
                 const fbData = await safeParseJsonResponse(fbRes);
 
                 if (data.ok && fbData.ok !== false) {
-                    alert('AI Chatbot နှင့် Facebook Messenger ဆက်တင်များ အားလုံး အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ! ✅');
+                    alert('AI Chatbot၊ Facebook Messenger နှင့် Telegram AI ဆက်တင်များ အားလုံး အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ! ✅');
                     loadData();
                 } else {
                     alert('Error: ' + (data.error || fbData.error || 'Failed to update chatbot config'));
@@ -5469,6 +5579,122 @@ Store Information:
 
         function copyFbWebhookUrl() {
             copyAdminInputValue('adminFbWebhookUrl', 'Facebook Webhook Callback URL');
+        }
+
+        function toggleTgTokenVisibility() {
+            toggleInputPasswordVisibility('adminTgBotToken', 'tgTokenEyeIcon');
+        }
+
+        function copyTgWebhookUrl() {
+            copyAdminInputValue('adminTgWebhookUrl', 'Telegram Webhook URL');
+        }
+
+        async function setupTelegramWebhook() {
+            const token = document.getElementById('adminTgBotToken')?.value.trim() || '';
+            const webhookUrl = document.getElementById('adminTgWebhookUrl')?.value.trim() || '';
+            const secret = document.getElementById('adminTgWebhookSecret')?.value.trim() || '';
+            const resultBox = document.getElementById('tgWebhookTestResult');
+            const btn = document.getElementById('btnSetupTgWebhook');
+            const btnText = document.getElementById('btnSetupTgWebhookText');
+
+            if (!token) {
+                alert('ကျေးဇူးပြု၍ Telegram Bot Token အရင် ထည့်သွင်းပေးပါရှင်။');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            if (btnText) btnText.innerText = 'ချိတ်ဆက်နေသည်...';
+            if (resultBox) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-stone-100 text-stone-700 block';
+                resultBox.innerHTML = 'Telegram Bot API နှင့် Webhook ချိတ်ဆက်နေပါသည်...';
+            }
+
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'SETUP_TELEGRAM_WEBHOOK',
+                        botToken: token,
+                        webhookUrl,
+                        secret,
+                        enableAi: true
+                    })
+                });
+                const data = await safeParseJsonResponse(res);
+
+                if (data.ok) {
+                    if (data.secret && document.getElementById('adminTgWebhookSecret')) {
+                        document.getElementById('adminTgWebhookSecret').value = data.secret;
+                    }
+                    if (document.getElementById('adminTgAiEnabled')) {
+                        document.getElementById('adminTgAiEnabled').checked = true;
+                    }
+                    const botName = data.bot?.first_name || 'Telegram Bot';
+                    const botUser = data.bot?.username ? '@' + data.bot.username : '';
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900 block';
+                    resultBox.innerHTML = `✓ Telegram AI Webhook ချိတ်ဆက်မှု အောင်မြင်ပါသည်! 🎉<br><b>Bot:</b> ${escapeHtml(botName)} ${botUser ? `(<span class="font-mono">${escapeHtml(botUser)}</span>)` : ''}<br><b>Webhook URL:</b> <span class="font-mono">${escapeHtml(data.webhookUrl || webhookUrl)}</span><br>ယခု Telegram မှ Bot ထံသို့ စာပို့၍ AI ဖြင့် တိုက်ရိုက် စမ်းသပ်မေးမြန်းနိုင်ပါပြီ။`;
+                    loadData();
+                } else {
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                    resultBox.innerHTML = `✗ ချိတ်ဆက်မှု မအောင်မြင်ပါ: ${escapeHtml(data.error || 'Telegram Webhook setup failed')}`;
+                }
+            } catch (err) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                resultBox.innerHTML = `✗ Error: ${escapeHtml(err.message || err)}`;
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = 'Webhook ချိတ်ဆက်မည်';
+            }
+        }
+
+        async function checkTelegramWebhookStatus() {
+            const token = document.getElementById('adminTgBotToken')?.value.trim() || '';
+            const resultBox = document.getElementById('tgWebhookTestResult');
+            const btn = document.getElementById('btnCheckTgWebhook');
+            const btnText = document.getElementById('btnCheckTgWebhookText');
+
+            if (!token) {
+                alert('ကျေးဇူးပြု၍ Telegram Bot Token အရင် ထည့်သွင်းပေးပါရှင်။');
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            if (btnText) btnText.innerText = 'စစ်ဆေးနေသည်...';
+            if (resultBox) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-stone-100 text-stone-700 block';
+                resultBox.innerHTML = 'Telegram Bot & Webhook အခြေအနေ စစ်ဆေးနေပါသည်...';
+            }
+
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'CHECK_TELEGRAM_WEBHOOK',
+                        botToken: token
+                    })
+                });
+                const data = await safeParseJsonResponse(res);
+
+                if (data.ok && data.bot) {
+                    const info = data.webhookInfo || {};
+                    const currentUrl = info.url || '(Webhook မချိတ်ဆက်ရသေးပါ)';
+                    const pendingCount = info.pending_update_count || 0;
+                    const lastErr = info.last_error_message ? `<br><span class="text-rose-700">Last Error: ${escapeHtml(info.last_error_message)}</span>` : '';
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-sky-50 border border-sky-300 text-sky-900 block';
+                    resultBox.innerHTML = `✓ Bot Token မှန်ကန်ပါသည်! 🤖 <b>${escapeHtml(data.bot.first_name || '')}</b> (@${escapeHtml(data.bot.username || '')})<br><b>Webhook URL:</b> <span class="font-mono">${escapeHtml(currentUrl)}</span><br><b>Pending Updates:</b> ${pendingCount}${lastErr}`;
+                } else {
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                    resultBox.innerHTML = `✗ စစ်ဆေးမှု မအောင်မြင်ပါ: ${escapeHtml(data.error || 'Bot Token မမှန်ကန်ပါ')}`;
+                }
+            } catch (err) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                resultBox.innerHTML = `✗ Error: ${escapeHtml(err.message || err)}`;
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = 'အခြေအနေ စစ်ဆေးမည်';
+            }
         }
 
         async function testFacebookTokenConnection() {
@@ -5681,7 +5907,7 @@ Store Information:
                         sessionId: sid,
                         channel: row.channel || 'web',
                         userId: row.userId || null,
-                        userName: row.userName || (row.channel === 'facebook' ? 'Facebook User' : 'Guest Visitor'),
+                        userName: row.userName || (row.channel === 'facebook' ? 'Facebook User' : (row.channel === 'telegram' ? 'Telegram User' : 'Guest Visitor')),
                         userEmail: row.userEmail || null,
                         lastAt: row.createdAt || '',
                         lastMessage: row.userMessage || '',
@@ -5748,9 +5974,12 @@ Store Information:
             filtered.forEach(s => {
                 const isActive = s.sessionId === activeChatSessionId;
                 const isFb = s.channel === 'facebook';
+                const isTg = s.channel === 'telegram';
                 const chBadge = isFb
                     ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">💬 Messenger</span>`
-                    : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">🌐 Website</span>`;
+                    : (isTg
+                        ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">✈️ Telegram</span>`
+                        : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">🌐 Website</span>`);
                 const timeStr = s.lastAt ? new Date(s.lastAt).toLocaleString() : '';
 
                 const btn = document.createElement('button');
@@ -5792,6 +6021,13 @@ Store Information:
             if (!session || !headerEl || !bodyEl) return;
 
             const isFb = session.channel === 'facebook';
+            const isTg = session.channel === 'telegram';
+            const channelBadgeClass = isFb
+                ? 'bg-blue-100 text-blue-800'
+                : (isTg ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-900');
+            const channelLabel = isFb
+                ? 'Facebook Messenger'
+                : (isTg ? 'Telegram AI Bot' : 'Website Live Chat');
             const delBtn = isMainAdmin()
                 ? `<button type="button" onclick="deleteChatSession('${escapeHtml(session.sessionId)}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl font-bold text-[11px] flex items-center gap-1 transition shrink-0"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ဖျက်မည်</button>`
                 : '';
@@ -5800,7 +6036,7 @@ Store Information:
                 <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h5 class="font-extrabold text-stone-900 text-sm truncate">${escapeHtml(session.userName)}</h5>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isFb ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-900'}">${isFb ? 'Facebook Messenger' : 'Website Live Chat'}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${channelBadgeClass}">${channelLabel}</span>
                     </div>
                     <p class="text-[11px] text-stone-500 mt-0.5 truncate">${session.userEmail ? escapeHtml(session.userEmail) + ' • ' : ''}Session: <span class="font-mono">${escapeHtml(session.sessionId)}</span></p>
                 </div>
