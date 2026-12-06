@@ -1,0 +1,856 @@
+<?php
+/**
+ * Pont Pont Handbag Shop - Pure-PHP XLSX (Excel) Generator with Embedded Images
+ *
+ * Generates standard OpenXML (.xlsx) workbooks containing product details,
+ * color variants, categories, and embedded bag images (PNG/JPEG/GIF) inside cells.
+ * Works with PHP ZipArchive when available, or falls back to a built-in pure-PHP ZIP writer.
+ */
+
+if (!function_exists('xlsxXmlEscape')) {
+    /**
+     * Escape text for XML 1.0 and strip disallowed control characters.
+     */
+    function xlsxXmlEscape($value) {
+        $str = (string)$value;
+        // Strip XML 1.0 illegal control characters (keep \t, \n, \r)
+        $str = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', '', $str);
+        if ($str === null) {
+            $str = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string)$value);
+        }
+        return htmlspecialchars((string)$str, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('xlsxColLetter')) {
+    /**
+     * Convert 0-based column index to Excel column letters (0 => A, 25 => Z, 26 => AA).
+     */
+    function xlsxColLetter($index) {
+        $index = (int)$index;
+        $letter = '';
+        while ($index >= 0) {
+            $letter = chr(65 + ($index % 26)) . $letter;
+            $index = intdiv($index, 26) - 1;
+        }
+        return $letter;
+    }
+}
+
+if (!function_exists('xlsxPackZip')) {
+    /**
+     * Package an associative map ['internal/path' => binaryString] into a valid ZIP binary string.
+     * Uses ZipArchive when available, with a pure-PHP ZIP writer fallback.
+     */
+    function xlsxPackZip($entries) {
+        if (class_exists('ZipArchive')) {
+            $tmpFile = tempnam(sys_get_temp_dir(), 'pp_xlsx_');
+            if ($tmpFile !== false) {
+                $zip = new ZipArchive();
+                if ($zip->open($tmpFile, ZipArchive::OVERWRITE) === true) {
+                    foreach ($entries as $name => $content) {
+                        $zip->addFromString($name, $content);
+                    }
+                    $zip->close();
+                    $zipBytes = @file_get_contents($tmpFile);
+                    @unlink($tmpFile);
+                    if ($zipBytes !== false) {
+                        return $zipBytes;
+                    }
+                } else {
+                    @unlink($tmpFile);
+                }
+            }
+        }
+
+        // Pure-PHP ZIP builder fallback (DEFLATE for XML/rels, STORE for pre-compressed media)
+        $hasDeflate = function_exists('gzdeflate');
+        $localData = '';
+        $centralDir = '';
+        $offset = 0;
+        $entryCount = 0;
+
+        // DOS timestamp (fixed valid timestamp)
+        $dosTime = (12 << 11) | (0 << 5) | 0;
+        $dosDate = ((2026 - 1980) << 9) | (12 << 5) | 6;
+
+        foreach ($entries as $name => $content) {
+            $name = str_replace('\\', '/', ltrim((string)$name, '/'));
+            $rawData = (string)$content;
+            $uncompressedSize = strlen($rawData);
+            $crc = crc32($rawData) & 0xFFFFFFFF;
+
+            $isMedia = (strpos($name, 'xl/media/') === 0);
+            if ($hasDeflate && !$isMedia && $uncompressedSize > 0) {
+                $compressed = gzdeflate($rawData, 6);
+                $method = 8; // DEFLATE
+                $payload = $compressed;
+            } else {
+                $method = 0; // STORE
+                $payload = $rawData;
+            }
+            $compressedSize = strlen($payload);
+            $nameLen = strlen($name);
+
+            // Local file header
+            $localHeader = pack(
+                'VvvvvvVVVvv',
+                0x04034b50,       // Signature
+                20,               // Version needed to extract (2.0)
+                0x0800,           // UTF-8 filename flag
+                $method,          // Compression method
+                $dosTime,
+                $dosDate,
+                $crc,
+                $compressedSize,
+                $uncompressedSize,
+                $nameLen,
+                0                 // Extra field length
+            );
+            $localData .= $localHeader . $name . $payload;
+
+            // Central directory file header
+            $centralHeader = pack(
+                'VvvvvvvVVVvvvvvVV',
+                0x02014b50,       // Signature
+                20,               // Version made by
+                20,               // Version needed
+                0x0800,           // UTF-8 filename flag
+                $method,
+                $dosTime,
+                $dosDate,
+                $crc,
+                $compressedSize,
+                $uncompressedSize,
+                $nameLen,
+                0,                // Extra length
+                0,                // Comment length
+                0,                // Disk number start
+                0,                // Internal file attributes
+                0,                // External file attributes
+                $offset           // Relative offset of local header
+            );
+            $centralDir .= $centralHeader . $name;
+
+            $offset += strlen($localHeader) + $nameLen + $compressedSize;
+            $entryCount++;
+        }
+
+        $centralSize = strlen($centralDir);
+        $endRecord = pack(
+            'VvvvvVVv',
+            0x06054b50,           // End of central dir signature
+            0,                    // Number of this disk
+            0,                    // Disk where central dir starts
+            $entryCount,          // Entries on this disk
+            $entryCount,          // Total entries
+            $centralSize,         // Size of central directory
+            $offset,              // Offset of start of central directory
+            0                     // Comment length
+        );
+
+        return $localData . $centralDir . $endRecord;
+    }
+}
+
+if (!function_exists('prepareProductImageForXlsx')) {
+    /**
+     * Load, validate, and optimize a product/color image into Excel-compatible bytes (jpg/png/gif).
+     * Returns ['ext' => 'jpg'|'png'|'gif', 'bytes' => string, 'width' => int, 'height' => int] or null.
+     */
+    function prepareProductImageForXlsx($imgPathOrUrl, $projectRoot, &$cache = []) {
+        $src = trim((string)$imgPathOrUrl);
+        if ($src === '') {
+            return null;
+        }
+        if (array_key_exists($src, $cache)) {
+            return $cache[$src];
+        }
+
+        $rawBytes = null;
+
+        // 1. Base64 data URI
+        if (preg_match('#^data:image/(png|jpe?g|gif|webp);base64,(.+)$#is', $src, $m)) {
+            $decoded = base64_decode($m[2], true);
+            if ($decoded !== false && $decoded !== '') {
+                $rawBytes = $decoded;
+            }
+        } else {
+            // 2. Map local domain URLs (pontpontbagshop.com / fgk.ije.mybluehost.me) directly to local disk
+            $localCandidate = $src;
+            if (preg_match('#^https?://([^/]+)/(assets/.+)$#i', $src, $um)) {
+                $host = strtolower($um[1]);
+                if (in_array($host, ['pontpontbagshop.com', 'www.pontpontbagshop.com', 'fgk.ije.mybluehost.me'], true)) {
+                    $localCandidate = $um[2];
+                }
+            }
+
+            if (!preg_match('#^https?://#i', $localCandidate)) {
+                $relPath = ltrim(str_replace('\\', '/', $localCandidate), '/');
+                // Strip query string if any
+                $relPath = strtok($relPath, '?');
+                $assetsRoot = realpath($projectRoot . '/assets');
+                $fullPath = realpath($projectRoot . '/' . $relPath);
+                if ($assetsRoot && $fullPath && strpos($fullPath, $assetsRoot . DIRECTORY_SEPARATOR) === 0 && is_file($fullPath)) {
+                    $data = @file_get_contents($fullPath);
+                    if ($data !== false && $data !== '') {
+                        $rawBytes = $data;
+                    }
+                }
+            } elseif (function_exists('isSafeExternalUrl') && function_exists('makeHttpRequest') && isSafeExternalUrl($src)) {
+                // 3. Safe remote URL fallback
+                $res = makeHttpRequest($src, 'GET', ['Accept' => 'image/*'], null, 6);
+                if ($res['status'] >= 200 && $res['status'] < 300 && !empty($res['body'])) {
+                    $rawBytes = $res['body'];
+                }
+            }
+        }
+
+        if ($rawBytes === null || $rawBytes === '') {
+            $cache[$src] = null;
+            return null;
+        }
+
+        $info = @getimagesizefromstring($rawBytes);
+        if (!$info || empty($info[0]) || empty($info[1])) {
+            $cache[$src] = null;
+            return null;
+        }
+
+        $origW = (int)$info[0];
+        $origH = (int)$info[1];
+        $imgType = (int)$info[2];
+
+        $extMap = [
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_GIF  => 'gif',
+        ];
+        $ext = $extMap[$imgType] ?? null;
+
+        // Resize large images (> 480px) or convert WebP using GD so the Excel workbook stays crisp & lightweight
+        $maxDim = 480;
+        $needsConvert = ($ext === null); // e.g., WebP -> JPEG/PNG
+        $needsResize = ($origW > $maxDim || $origH > $maxDim || strlen($rawBytes) > 250000);
+
+        if (($needsConvert || $needsResize) && function_exists('imagecreatefromstring')) {
+            $gdSrc = @imagecreatefromstring($rawBytes);
+            if ($gdSrc !== false) {
+                $scale = min(1.0, $maxDim / max($origW, $origH));
+                $newW = max(1, (int)round($origW * $scale));
+                $newH = max(1, (int)round($origH * $scale));
+
+                $gdDst = imagecreatetruecolor($newW, $newH);
+                if ($gdDst !== false) {
+                    // Fill white background when converting to JPEG so transparent PNGs/WebPs don't turn black
+                    $usePng = ($imgType === IMAGETYPE_PNG && strlen($rawBytes) <= 400000 && $newW <= 480 && $newH <= 480);
+                    if ($usePng) {
+                        imagealphablending($gdDst, false);
+                        imagesavealpha($gdDst, true);
+                        $transparent = imagecolorallocatealpha($gdDst, 255, 255, 255, 127);
+                        imagefilledrectangle($gdDst, 0, 0, $newW, $newH, $transparent);
+                    } else {
+                        $white = imagecolorallocate($gdDst, 255, 255, 255);
+                        imagefilledrectangle($gdDst, 0, 0, $newW, $newH, $white);
+                    }
+
+                    imagecopyresampled($gdDst, $gdSrc, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+
+                    ob_start();
+                    if ($usePng) {
+                        imagepng($gdDst, null, 6);
+                        $outExt = 'png';
+                    } else {
+                        imagejpeg($gdDst, null, 84);
+                        $outExt = 'jpg';
+                    }
+                    $optimizedBytes = ob_get_clean();
+                    imagedestroy($gdDst);
+                    imagedestroy($gdSrc);
+
+                    if ($optimizedBytes !== false && $optimizedBytes !== '') {
+                        $result = [
+                            'ext'    => $outExt,
+                            'bytes'  => $optimizedBytes,
+                            'width'  => $newW,
+                            'height' => $newH,
+                        ];
+                        $cache[$src] = $result;
+                        return $result;
+                    }
+                } else {
+                    imagedestroy($gdSrc);
+                }
+            }
+        }
+
+        if ($ext === null) {
+            // Unsupported format (e.g. WebP without GD)
+            $cache[$src] = null;
+            return null;
+        }
+
+        $result = [
+            'ext'    => $ext,
+            'bytes'  => $rawBytes,
+            'width'  => $origW,
+            'height' => $origH,
+        ];
+        $cache[$src] = $result;
+        return $result;
+    }
+}
+
+if (!function_exists('xlsxBuildWorksheetXml')) {
+    /**
+     * Build a single worksheet XML string (`xl/worksheets/sheet{n}.xml`).
+     *
+     * @param array $columns [['width' => float], ...]
+     * @param array $rows [['height' => float|null, 'cells' => [['type' => 's'|'n', 'value' => mixed, 'style' => int], ...]], ...]
+     * @param bool $hasDrawing
+     * @param string|null $autoFilterRef e.g. 'A1:V15'
+     * @return string
+     */
+    function xlsxBuildWorksheetXml($columns, $rows, $hasDrawing = false, $autoFilterRef = null) {
+        $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
+        $xml .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
+        $xml .= '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
+        $xml .= '<sheetFormatPr defaultRowHeight="20"/>';
+
+        if (!empty($columns)) {
+            $xml .= '<cols>';
+            foreach ($columns as $idx => $col) {
+                $colNum = $idx + 1;
+                $width = number_format((float)($col['width'] ?? 15), 2, '.', '');
+                $xml .= "<col min=\"{$colNum}\" max=\"{$colNum}\" width=\"{$width}\" customWidth=\"1\"/>";
+            }
+            $xml .= '</cols>';
+        }
+
+        $xml .= '<sheetData>';
+        foreach ($rows as $rIdx => $row) {
+            $rowNum = $rIdx + 1;
+            $htAttr = '';
+            if (!empty($row['height'])) {
+                $ht = number_format((float)$row['height'], 2, '.', '');
+                $htAttr = " ht=\"{$ht}\" customHeight=\"1\"";
+            }
+            $xml .= "<row r=\"{$rowNum}\"{$htAttr}>";
+            foreach ($row['cells'] as $cIdx => $cell) {
+                $ref = xlsxColLetter($cIdx) . $rowNum;
+                $style = (int)($cell['style'] ?? 0);
+                $type = $cell['type'] ?? 's';
+                $val = $cell['value'] ?? '';
+
+                if ($type === 'n' && $val !== '' && $val !== null && is_numeric($val)) {
+                    $numVal = 0 + $val;
+                    $xml .= "<c r=\"{$ref}\" s=\"{$style}\"><v>{$numVal}</v></c>";
+                } else {
+                    $escaped = xlsxXmlEscape($val);
+                    $xml .= "<c r=\"{$ref}\" t=\"inlineStr\" s=\"{$style}\"><is><t xml:space=\"preserve\">{$escaped}</t></is></c>";
+                }
+            }
+            $xml .= '</row>';
+        }
+        $xml .= '</sheetData>';
+
+        if ($autoFilterRef) {
+            $xml .= '<autoFilter ref="' . xlsxXmlEscape($autoFilterRef) . '"/>';
+        }
+        if ($hasDrawing) {
+            $xml .= '<drawing r:id="rId1"/>';
+        }
+        $xml .= '</worksheet>';
+        return $xml;
+    }
+}
+
+if (!function_exists('xlsxBuildDrawingXml')) {
+    /**
+     * Build `xl/drawings/drawing{n}.xml` and its `.rels` for images anchored inside column A cells.
+     *
+     * @param array $placements [['rowIdx0' => int, 'colIdx0' => int, 'mediaId' => string, 'width' => int, 'height' => int, 'name' => string], ...]
+     * @param array $mediaFiles ['mediaId' => ['filename' => 'image1.jpg', ...]]
+     * @return array ['xml' => string, 'rels' => string]
+     */
+    function xlsxBuildDrawingXml($placements, $mediaFiles) {
+        $emuPerPx = 9525;
+        $cellW = 124; // ~Col width 17 in pixels
+        $cellH = 104; // ~Row height 78pt in pixels
+        $maxW = 110;
+        $maxH = 92;
+
+        $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
+        $xml .= '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">';
+
+        $rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
+        $rels .= '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+
+        $ridMap = [];
+        $ridCounter = 1;
+        $picId = 1;
+
+        foreach ($placements as $pl) {
+            $mId = $pl['mediaId'];
+            if (!isset($mediaFiles[$mId])) {
+                continue;
+            }
+            if (!isset($ridMap[$mId])) {
+                $rId = 'rId' . $ridCounter++;
+                $ridMap[$mId] = $rId;
+                $target = '../media/' . $mediaFiles[$mId]['filename'];
+                $rels .= "<Relationship Id=\"{$rId}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"{$target}\"/>";
+            } else {
+                $rId = $ridMap[$mId];
+            }
+
+            $origW = max(1, (int)$pl['width']);
+            $origH = max(1, (int)$pl['height']);
+            $scale = min($maxW / $origW, $maxH / $origH);
+            $drawW = max(1, (int)round($origW * $scale));
+            $drawH = max(1, (int)round($origH * $scale));
+
+            $colOffPx = max(2, (int)floor(($cellW - $drawW) / 2));
+            $rowOffPx = max(2, (int)floor(($cellH - $drawH) / 2));
+
+            $fromColOff = $colOffPx * $emuPerPx;
+            $fromRowOff = $rowOffPx * $emuPerPx;
+            $toColOff = ($colOffPx + $drawW) * $emuPerPx;
+            $toRowOff = ($rowOffPx + $drawH) * $emuPerPx;
+
+            $col = (int)$pl['colIdx0'];
+            $row = (int)$pl['rowIdx0'];
+            $picName = xlsxXmlEscape($pl['name'] ?? ('Bag_' . $picId));
+
+            $xml .= '<xdr:twoCellAnchor editAs="oneCell">';
+            $xml .= "<xdr:from><xdr:col>{$col}</xdr:col><xdr:colOff>{$fromColOff}</xdr:colOff><xdr:row>{$row}</xdr:row><xdr:rowOff>{$fromRowOff}</xdr:rowOff></xdr:from>";
+            $xml .= "<xdr:to><xdr:col>{$col}</xdr:col><xdr:colOff>{$toColOff}</xdr:colOff><xdr:row>{$row}</xdr:row><xdr:rowOff>{$toRowOff}</xdr:rowOff></xdr:to>";
+            $xml .= '<xdr:pic>';
+            $xml .= "<xdr:nvPicPr><xdr:cNvPr id=\"{$picId}\" name=\"{$picName}\"/><xdr:cNvPicPr><a:picLocks noChangeAspect=\"1\"/></xdr:cNvPicPr></xdr:nvPicPr>";
+            $xml .= "<xdr:blipFill><a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"{$rId}\"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>";
+            $xml .= '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>';
+            $xml .= '</xdr:pic>';
+            $xml .= '<xdr:clientData/>';
+            $xml .= '</xdr:twoCellAnchor>';
+            $picId++;
+        }
+
+        $xml .= '</xdr:wsDr>';
+        $rels .= '</Relationships>';
+
+        return ['xml' => $xml, 'rels' => $rels];
+    }
+}
+
+if (!function_exists('buildProductsExcelBackupXlsx')) {
+    /**
+     * Build the full Products Backup .xlsx binary with embedded bag photos.
+     *
+     * Sheets:
+     * 1. Products (with main bag image embedded in Column A)
+     * 2. Color Variants (with each color variant bag image embedded in Column A)
+     * 3. Categories & Summary
+     *
+     * @param array $products Normalized products list
+     * @param array $categories Categories list
+     * @param array $meta ['exportedAtLocal' => string, 'exportedBy' => string]
+     * @param string $projectRoot Absolute path to project root
+     * @return array ['bytes' => string, 'stats' => array]
+     */
+    function buildProductsExcelBackupXlsx($products, $categories, $meta, $projectRoot) {
+        $imageCache = [];
+        $mediaFiles = []; // key (source string or hash) => ['filename' => ..., 'ext' => ..., 'bytes' => ..., 'width' => ..., 'height' => ...]
+        $mediaCounter = 1;
+        $usedExts = [];
+
+        $registerMedia = static function ($imgSrc) use ($projectRoot, &$imageCache, &$mediaFiles, &$mediaCounter, &$usedExts) {
+            $img = prepareProductImageForXlsx($imgSrc, $projectRoot, $imageCache);
+            if (!$img) {
+                return null;
+            }
+            $hashKey = md5($img['bytes']);
+            if (!isset($mediaFiles[$hashKey])) {
+                $ext = $img['ext'];
+                $usedExts[$ext] = true;
+                $mediaFiles[$hashKey] = [
+                    'filename' => 'image' . $mediaCounter++ . '.' . $ext,
+                    'ext'      => $ext,
+                    'bytes'    => $img['bytes'],
+                    'width'    => $img['width'],
+                    'height'   => $img['height'],
+                ];
+            }
+            return $hashKey;
+        };
+
+        // ------------------------------------------------------------------
+        // SHEET 1: PRODUCTS (with main bag image in Column A)
+        // ------------------------------------------------------------------
+        $s1Cols = [
+            ['width' => 17],  // A: Bag Photo
+            ['width' => 23],  // B: Product ID
+            ['width' => 22],  // C: Product Code
+            ['width' => 26],  // D: Name (En)
+            ['width' => 30],  // E: Name (Mm)
+            ['width' => 16],  // F: Category
+            ['width' => 20],  // G: Category (Mm)
+            ['width' => 14],  // H: Price (Ks)
+            ['width' => 16],  // I: Original Price (Ks)
+            ['width' => 17],  // J: Wholesale Price (Ks)
+            ['width' => 16],  // K: Brand / Badge
+            ['width' => 13],  // L: Out Of Stock
+            ['width' => 13],  // M: Is Promotion
+            ['width' => 15],  // N: Promo End Date
+            ['width' => 22],  // O: Material
+            ['width' => 18],  // P: Dimensions
+            ['width' => 36],  // Q: Colors & Codes
+            ['width' => 42],  // R: Image Path / URL
+            ['width' => 36],  // S: Description (En)
+            ['width' => 40],  // T: Description (Mm)
+            ['width' => 10],  // U: Rating
+            ['width' => 13],  // V: Reviews Count
+        ];
+
+        $s1Headers = [
+            'Bag Photo (ပုံ)', 'Product ID', 'Product Code', 'Name (En)', 'Name (Mm)',
+            'Category', 'Category (Mm)', 'Price (Ks)', 'Original Price (Ks)', 'Wholesale Price (Ks)',
+            'Brand / Badge', 'Out Of Stock', 'Is Promotion', 'Promo End Date',
+            'Material', 'Dimensions', 'Colors & Codes', 'Image Path / URL',
+            'Description (En)', 'Description (Mm)', 'Rating', 'Reviews Count'
+        ];
+
+        $s1Rows = [];
+        $s1Rows[] = [
+            'height' => 28,
+            'cells'  => array_map(static function ($h) {
+                return ['type' => 's', 'value' => $h, 'style' => 1];
+            }, $s1Headers)
+        ];
+
+        $s1Placements = [];
+        $s2Placements = [];
+
+        // ------------------------------------------------------------------
+        // SHEET 2: COLOR VARIANTS (with each color bag photo in Column A)
+        // ------------------------------------------------------------------
+        $s2Cols = [
+            ['width' => 17], // A: Color Bag Photo
+            ['width' => 23], // B: Product ID
+            ['width' => 18], // C: Product Code
+            ['width' => 30], // D: Product Name (Mm)
+            ['width' => 20], // E: Color Name
+            ['width' => 18], // F: Color Code
+            ['width' => 12], // G: Hex Color
+            ['width' => 46], // H: Color Image Path / URL
+        ];
+        $s2Headers = [
+            'Color Photo (ပုံ)', 'Product ID', 'Product Code', 'Product Name (Mm)',
+            'Color Name', 'Color Code', 'Hex Color', 'Color Image Path / URL'
+        ];
+        $s2Rows = [];
+        $s2Rows[] = [
+            'height' => 28,
+            'cells'  => array_map(static function ($h) {
+                return ['type' => 's', 'value' => $h, 'style' => 1];
+            }, $s2Headers)
+        ];
+
+        $colorVariantCount = 0;
+
+        foreach ($products as $pIdx => $p) {
+            $rowIdx0 = $pIdx + 1;
+            $colors = is_array($p['colors'] ?? null) ? $p['colors'] : [];
+            $colorsSummary = implode(' | ', array_map(static function ($c) {
+                $name = (string)($c['name'] ?? '');
+                $code = !empty($c['code']) ? ' [' . $c['code'] . ']' : '';
+                $hex = !empty($c['hex']) ? ' (' . $c['hex'] . ')' : '';
+                return $name . $code . $hex;
+            }, $colors));
+
+            $mainImgSrc = (string)($p['image'] ?? '');
+            $mainMediaKey = $registerMedia($mainImgSrc);
+            $photoPlaceholder = $mainMediaKey ? '' : '(No Image)';
+
+            if ($mainMediaKey) {
+                $s1Placements[] = [
+                    'rowIdx0' => $rowIdx0,
+                    'colIdx0' => 0,
+                    'mediaId' => $mainMediaKey,
+                    'width'   => $mediaFiles[$mainMediaKey]['width'],
+                    'height'  => $mediaFiles[$mainMediaKey]['height'],
+                    'name'    => 'Product_' . ($p['productCode'] ?: $p['id']),
+                ];
+            }
+
+            $rowStyle = ($pIdx % 2 === 1) ? 3 : 0;
+            $numStyle = ($pIdx % 2 === 1) ? 4 : 2;
+            $ctrStyle = ($pIdx % 2 === 1) ? 6 : 5;
+
+            $s1Rows[] = [
+                'height' => 78,
+                'cells'  => [
+                    ['type' => 's', 'value' => $photoPlaceholder, 'style' => $ctrStyle],
+                    ['type' => 's', 'value' => $p['id'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['productCode'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['nameEn'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['nameMm'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['category'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['categoryMm'] ?? '', 'style' => $rowStyle],
+                    ['type' => 'n', 'value' => (int)($p['price'] ?? 0), 'style' => $numStyle],
+                    ['type' => ($p['originalPrice'] !== null && $p['originalPrice'] !== '') ? 'n' : 's', 'value' => ($p['originalPrice'] !== null && $p['originalPrice'] !== '') ? (int)$p['originalPrice'] : '', 'style' => $numStyle],
+                    ['type' => ($p['wholesalePrice'] !== null && $p['wholesalePrice'] !== '') ? 'n' : 's', 'value' => ($p['wholesalePrice'] !== null && $p['wholesalePrice'] !== '') ? (int)$p['wholesalePrice'] : '', 'style' => $numStyle],
+                    ['type' => 's', 'value' => $p['badge'] ?? '', 'style' => $ctrStyle],
+                    ['type' => 's', 'value' => !empty($p['outOfStock']) ? 'YES' : 'NO', 'style' => $ctrStyle],
+                    ['type' => 's', 'value' => !empty($p['isPromotion']) ? 'YES' : 'NO', 'style' => $ctrStyle],
+                    ['type' => 's', 'value' => $p['promotionEndDate'] ?? '', 'style' => $ctrStyle],
+                    ['type' => 's', 'value' => $p['material'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['dimensions'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $colorsSummary, 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $mainImgSrc, 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['descriptionEn'] ?? '', 'style' => $rowStyle],
+                    ['type' => 's', 'value' => $p['descriptionMm'] ?? '', 'style' => $rowStyle],
+                    ['type' => 'n', 'value' => (float)($p['rating'] ?? 5.0), 'style' => $ctrStyle],
+                    ['type' => 'n', 'value' => (int)($p['reviewsCount'] ?? 0), 'style' => $ctrStyle],
+                ]
+            ];
+
+            // Color Variants rows
+            foreach ($colors as $cIdx => $c) {
+                $cRowIdx0 = count($s2Rows);
+                $cImgSrc = trim((string)($c['image'] ?? '')) ?: $mainImgSrc;
+                $cMediaKey = $registerMedia($cImgSrc);
+                $cPlaceholder = $cMediaKey ? '' : '(No Image)';
+
+                if ($cMediaKey) {
+                    $s2Placements[] = [
+                        'rowIdx0' => $cRowIdx0,
+                        'colIdx0' => 0,
+                        'mediaId' => $cMediaKey,
+                        'width'   => $mediaFiles[$cMediaKey]['width'],
+                        'height'  => $mediaFiles[$cMediaKey]['height'],
+                        'name'    => 'Color_' . ($c['code'] ?? $p['id'] . '_' . $cIdx),
+                    ];
+                }
+
+                $cRowStyle = ($colorVariantCount % 2 === 1) ? 3 : 0;
+                $cCtrStyle = ($colorVariantCount % 2 === 1) ? 6 : 5;
+
+                $s2Rows[] = [
+                    'height' => 78,
+                    'cells'  => [
+                        ['type' => 's', 'value' => $cPlaceholder, 'style' => $cCtrStyle],
+                        ['type' => 's', 'value' => $p['id'] ?? '', 'style' => $cRowStyle],
+                        ['type' => 's', 'value' => $p['productCode'] ?? '', 'style' => $cRowStyle],
+                        ['type' => 's', 'value' => $p['nameMm'] ?: ($p['nameEn'] ?? ''), 'style' => $cRowStyle],
+                        ['type' => 's', 'value' => $c['name'] ?? '', 'style' => $cRowStyle],
+                        ['type' => 's', 'value' => $c['code'] ?? '', 'style' => $cCtrStyle],
+                        ['type' => 's', 'value' => $c['hex'] ?? '', 'style' => $cCtrStyle],
+                        ['type' => 's', 'value' => $cImgSrc, 'style' => $cRowStyle],
+                    ]
+                ];
+                $colorVariantCount++;
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // SHEET 3: CATEGORIES & SUMMARY
+        // ------------------------------------------------------------------
+        $s3Cols = [
+            ['width' => 28],
+            ['width' => 36],
+            ['width' => 32],
+            ['width' => 14],
+        ];
+        $s3Rows = [
+            [
+                'height' => 28,
+                'cells'  => [
+                    ['type' => 's', 'value' => 'Backup Field', 'style' => 1],
+                    ['type' => 's', 'value' => 'Value', 'style' => 1],
+                    ['type' => 's', 'value' => '', 'style' => 1],
+                    ['type' => 's', 'value' => '', 'style' => 1],
+                ]
+            ],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Shop Name', 'style' => 0], ['type' => 's', 'value' => 'Pont Pont Handbag Shop (ပုံ့ပုံ့ အိတ်ဆိုင်)', 'style' => 0]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Exported At (MMT)', 'style' => 3], ['type' => 's', 'value' => $meta['exportedAtLocal'] ?? gmdate('Y-m-d H:i:s'), 'style' => 3]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Exported By', 'style' => 0], ['type' => 's', 'value' => $meta['exportedBy'] ?? 'admin', 'style' => 0]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Total Products', 'style' => 3], ['type' => 'n', 'value' => count($products), 'style' => 4]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Total Color Variants', 'style' => 0], ['type' => 'n', 'value' => $colorVariantCount, 'style' => 2]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Embedded Bag Images (Unique)', 'style' => 3], ['type' => 'n', 'value' => count($mediaFiles), 'style' => 4]]],
+            ['height' => 22, 'cells' => [['type' => 's', 'value' => 'Total Categories', 'style' => 0], ['type' => 'n', 'value' => count($categories), 'style' => 2]]],
+            ['height' => 16, 'cells' => []],
+            [
+                'height' => 26,
+                'cells'  => [
+                    ['type' => 's', 'value' => 'Category ID', 'style' => 1],
+                    ['type' => 's', 'value' => 'Category Label (En)', 'style' => 1],
+                    ['type' => 's', 'value' => 'Category Label (Mm)', 'style' => 1],
+                    ['type' => 's', 'value' => 'Sort Order', 'style' => 1],
+                ]
+            ],
+        ];
+        foreach ($categories as $cIdx => $cat) {
+            $st = ($cIdx % 2 === 1) ? 3 : 0;
+            $nst = ($cIdx % 2 === 1) ? 6 : 5;
+            $s3Rows[] = [
+                'height' => 22,
+                'cells'  => [
+                    ['type' => 's', 'value' => $cat['id'] ?? '', 'style' => $st],
+                    ['type' => 's', 'value' => $cat['labelEn'] ?? '', 'style' => $st],
+                    ['type' => 's', 'value' => $cat['labelMm'] ?? '', 'style' => $st],
+                    ['type' => 'n', 'value' => (int)($cat['sortOrder'] ?? $cIdx), 'style' => $nst],
+                ]
+            ];
+        }
+
+        // ------------------------------------------------------------------
+        // BUILD OPENXML PACKAGE FILES
+        // ------------------------------------------------------------------
+        $hasD1 = !empty($s1Placements);
+        $hasD2 = !empty($s2Placements);
+
+        $s1LastRow = max(1, count($s1Rows));
+        $s2LastRow = max(1, count($s2Rows));
+
+        $entries = [];
+
+        // 1. _rels/.rels
+        $entries['_rels/.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '</Relationships>';
+
+        // 2. xl/workbook.xml & xl/_rels/workbook.xml.rels
+        $entries['xl/workbook.xml'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets>'
+            . '<sheet name="Products" sheetId="1" r:id="rId1"/>'
+            . '<sheet name="Color Variants" sheetId="2" r:id="rId2"/>'
+            . '<sheet name="Categories &amp; Summary" sheetId="3" r:id="rId3"/>'
+            . '</sheets>'
+            . '</workbook>';
+
+        $entries['xl/_rels/workbook.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
+            . '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>'
+            . '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '</Relationships>';
+
+        // 3. xl/styles.xml
+        // cellXfs:
+        // 0: default text (wrap, valign center, thin border)
+        // 1: header (bold white on #1C1917, center/center, wrap, thin border)
+        // 2: number #,##0 (right, valign center, thin border)
+        // 3: zebra text (#FAFAF9 fill, wrap, valign center, thin border)
+        // 4: zebra number #,##0 (#FAFAF9 fill, right, valign center, thin border)
+        // 5: centered text (center/center, wrap, thin border)
+        // 6: zebra centered text (#FAFAF9 fill, center/center, wrap, thin border)
+        $entries['xl/styles.xml'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
+            . '<fonts count="2">'
+            . '<font><sz val="10"/><name val="Calibri"/><color rgb="FF1C1917"/></font>'
+            . '<font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>'
+            . '</fonts>'
+            . '<fills count="4">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF1C1917"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFAFAF9"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border>'
+            . '<left style="thin"><color rgb="FFE7E5E4"/></left>'
+            . '<right style="thin"><color rgb="FFE7E5E4"/></right>'
+            . '<top style="thin"><color rgb="FFE7E5E4"/></top>'
+            . '<bottom style="thin"><color rgb="FFE7E5E4"/></bottom>'
+            . '<diagonal/></border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="7">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '</cellXfs>'
+            . '</styleSheet>';
+
+        // 4. Worksheets
+        $entries['xl/worksheets/sheet1.xml'] = xlsxBuildWorksheetXml($s1Cols, $s1Rows, $hasD1, "A1:V{$s1LastRow}");
+        $entries['xl/worksheets/sheet2.xml'] = xlsxBuildWorksheetXml($s2Cols, $s2Rows, $hasD2, "A1:H{$s2LastRow}");
+        $entries['xl/worksheets/sheet3.xml'] = xlsxBuildWorksheetXml($s3Cols, $s3Rows, false, null);
+
+        // 5. Drawings & Media
+        if ($hasD1) {
+            $entries['xl/worksheets/_rels/sheet1.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'
+                . '</Relationships>';
+            $d1 = xlsxBuildDrawingXml($s1Placements, $mediaFiles);
+            $entries['xl/drawings/drawing1.xml'] = $d1['xml'];
+            $entries['xl/drawings/_rels/drawing1.xml.rels'] = $d1['rels'];
+        }
+
+        if ($hasD2) {
+            $entries['xl/worksheets/_rels/sheet2.xml.rels'] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing2.xml"/>'
+                . '</Relationships>';
+            $d2 = xlsxBuildDrawingXml($s2Placements, $mediaFiles);
+            $entries['xl/drawings/drawing2.xml'] = $d2['xml'];
+            $entries['xl/drawings/_rels/drawing2.xml.rels'] = $d2['rels'];
+        }
+
+        foreach ($mediaFiles as $m) {
+            $entries['xl/media/' . $m['filename']] = $m['bytes'];
+        }
+
+        // 6. [Content_Types].xml
+        $ctXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n"
+            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            . '<Default Extension="xml" ContentType="application/xml"/>';
+        $mimeByExt = [
+            'jpg'  => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png'  => 'image/png',
+            'gif'  => 'image/gif',
+        ];
+        foreach (array_keys($usedExts) as $ext) {
+            if (isset($mimeByExt[$ext])) {
+                $ctXml .= "<Default Extension=\"{$ext}\" ContentType=\"{$mimeByExt[$ext]}\"/>";
+            }
+        }
+        $ctXml .= '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+        if ($hasD1) {
+            $ctXml .= '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+        }
+        if ($hasD2) {
+            $ctXml .= '<Override PartName="/xl/drawings/drawing2.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+        }
+        $ctXml .= '</Types>';
+        $entries['[Content_Types].xml'] = $ctXml;
+
+        $xlsxBytes = xlsxPackZip($entries);
+
+        return [
+            'bytes' => $xlsxBytes,
+            'stats' => [
+                'products'       => count($products),
+                'colorVariants'  => $colorVariantCount,
+                'uniqueImages'   => count($mediaFiles),
+                'categories'     => count($categories),
+            ]
+        ];
+    }
+}

@@ -636,8 +636,8 @@ require_once __DIR__ . '/config/db.php';
                         <button type="button" id="btnBackupProductsJson" onclick="downloadProductsBackupJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
                             <i data-lucide="database-backup" class="w-4 h-4"></i> Backup (JSON)
                         </button>
-                        <button type="button" id="btnExportProductsCsv" onclick="exportProductsCSV()" class="bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
-                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel (CSV)
+                        <button type="button" id="btnExportProductsExcel" onclick="exportProductsExcel()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel (.xlsx + ပုံများ)
                         </button>
                         <button type="button" onclick="openProductsRestoreModal()" class="bg-stone-800 hover:bg-stone-900 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
                             <i data-lucide="upload" class="w-4 h-4"></i> Restore (JSON)
@@ -652,7 +652,7 @@ require_once __DIR__ . '/config/db.php';
                 <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-900">
                     <div class="flex items-center gap-2">
                         <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                        <span><strong>Products Backup စနစ်:</strong> JSON Backup ဖြင့် ပစ္စည်းအချက်အလက်အားလုံး (အရောင်၊ ID Code၊ ပုံ URL၊ ဈေးနှုန်း၊ Promotion နှင့် Categories) ကို သိမ်းဆည်းပြီး ပြန်လည် Restore လုပ်နိုင်ပါသည်။</span>
+                        <span><strong>Products Backup စနစ်:</strong> <strong>Excel (.xlsx + ပုံများ)</strong> ဖြင့် အိတ်ပုံများ (ပင်မပုံ + အရောင်အလိုက်ပုံများ) အားလုံးကို Excel ဇယားထဲတွင် တစ်ပါတည်း ထည့်သွင်း Backup ထုတ်နိုင်ပြီး၊ <strong>JSON Backup</strong> ဖြင့် Restore ပြန်တင်နိုင်ပါသည်။</span>
                     </div>
                     <span id="lastProductsBackupLabel" class="font-bold text-emerald-700 whitespace-nowrap">နောက်ဆုံး Backup: မဆွဲရသေးပါ</span>
                 </div>
@@ -6189,6 +6189,50 @@ Store Information:
                 str = "'" + str;
             }
             return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        async function exportProductsExcel() {
+            const btn = document.getElementById('btnExportProductsExcel');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Excel + ပုံများ ထုတ်နေသည်...`;
+                lucide.createIcons();
+            }
+            try {
+                const res = await fetch('api/export_products_excel.php', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                const contentType = res.headers.get('content-type') || '';
+                if (!res.ok || contentType.includes('application/json')) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || `HTTP ${res.status} Excel Export မအောင်မြင်ပါ။`);
+                }
+
+                const blob = await res.blob();
+                const prodCount = Number(res.headers.get('X-Backup-Products-Count') || (shopData.products || []).length);
+                const colorCount = Number(res.headers.get('X-Backup-Colors-Count') || 0);
+                const imgCount = Number(res.headers.get('X-Backup-Images-Count') || 0);
+
+                const disp = res.headers.get('content-disposition') || '';
+                const match = disp.match(/filename="?([^";]+)"?/i);
+                const stamp = new Date().toISOString().split('T')[0];
+                const filename = match ? match[1] : `pontpont_products_backup_${stamp}.xlsx`;
+
+                triggerBlobDownload(blob, filename);
+                saveLastProductsBackupMeta(prodCount);
+                alert(`✅ Excel Backup (.xlsx + အိတ်ပုံများ) အောင်မြင်စွာ Download ဆွဲပြီးပါပြီ!\n\n📦 ကုန်ပစ္စည်း: ${prodCount} မျိုး\n🎨 အရောင်ခွဲ: ${colorCount} ခု\n🖼️ Excel ထဲသို့ ထည့်သွင်းထားသော အိတ်ပုံ: ${imgCount} ပုံ\n📄 ဖိုင်အမည်: ${filename}`);
+            } catch (err) {
+                alert('Excel Backup ထုတ်ရာတွင် အမှားဖြစ်ပွားပါသည်: ' + (err.message || err));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    lucide.createIcons();
+                }
+            }
         }
 
         async function exportProductsCSV() {
