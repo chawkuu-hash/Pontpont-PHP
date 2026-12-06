@@ -819,11 +819,12 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             ['width' => 20], // E: Color Name
             ['width' => 18], // F: Color Code
             ['width' => 12], // G: Hex Color
-            ['width' => 46], // H: Color Image Path / URL
+            ['width' => 15], // H: Stock Status
+            ['width' => 46], // I: Color Image Path / URL
         ];
         $s2Headers = [
             'Color Photo (ပုံ)', 'Product ID', 'Product Code', 'Product Name (Mm)',
-            'Color Name', 'Color Code', 'Hex Color', 'Color Image Path / URL'
+            'Color Name', 'Color Code', 'Hex Color', 'Stock Status', 'Color Image Path / URL'
         ];
         $s2Rows = [];
         $s2Rows[] = [
@@ -842,7 +843,8 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
                 $name = (string)($c['name'] ?? '');
                 $code = !empty($c['code']) ? ' [' . $c['code'] . ']' : '';
                 $hex = !empty($c['hex']) ? ' (' . $c['hex'] . ')' : '';
-                return $name . $code . $hex;
+                $oos = !empty($c['outOfStock']) ? ' [OUT OF STOCK]' : '';
+                return $name . $code . $hex . $oos;
             }, $colors));
 
             $mainImgSrc = (string)($p['image'] ?? '');
@@ -1008,6 +1010,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
                         ['type' => 's', 'value' => $c['name'] ?? '', 'style' => $cRowStyle],
                         ['type' => 's', 'value' => $c['code'] ?? '', 'style' => $cCtrStyle],
                         ['type' => 's', 'value' => $c['hex'] ?? '', 'style' => $cCtrStyle],
+                        ['type' => 's', 'value' => !empty($c['outOfStock']) ? 'OUT OF STOCK' : 'In Stock', 'style' => $cCtrStyle],
                         ['type' => 's', 'value' => $cImgSrc, 'style' => $cRowStyle],
                     ]
                 ];
@@ -1164,7 +1167,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
 
         // 4. Worksheets
         $entries['xl/worksheets/sheet1.xml'] = xlsxBuildWorksheetXml($s1Cols, $s1Rows, $hasD1, "A1:W{$s1LastRow}", $s1Hyperlinks, 'rId1');
-        $entries['xl/worksheets/sheet2.xml'] = xlsxBuildWorksheetXml($s2Cols, $s2Rows, $hasD2, "A1:H{$s2LastRow}");
+        $entries['xl/worksheets/sheet2.xml'] = xlsxBuildWorksheetXml($s2Cols, $s2Rows, $hasD2, "A1:I{$s2LastRow}");
         $entries['xl/worksheets/sheet3.xml'] = xlsxBuildWorksheetXml($s3VidCols, $s3VidRows, $hasD3, "A1:H{$s3LastRow}", $s3Hyperlinks, 'rId1');
         $entries['xl/worksheets/sheet4.xml'] = xlsxBuildWorksheetXml($s4Cols, $s4Rows, false, null);
 

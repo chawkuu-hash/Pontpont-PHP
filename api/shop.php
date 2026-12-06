@@ -1213,6 +1213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $selColorName = mb_substr((string)($item['selectedColor'] ?? 'Default'), 0, 40);
                 $matchedColorCode = null;
                 $matchedColorImg = null;
+                $matchedColorOutOfStock = false;
                 if ($product && !empty($product['colorsJson'])) {
                     $prodColorsArr = json_decode($product['colorsJson'], true);
                     if (is_array($prodColorsArr)) {
@@ -1220,10 +1221,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             if (strcasecmp(trim((string)($pc['name'] ?? '')), trim($selColorName)) === 0) {
                                 if (!empty($pc['code'])) $matchedColorCode = trim((string)$pc['code']);
                                 if (!empty($pc['image'])) $matchedColorImg = trim((string)$pc['image']);
+                                if (!empty($pc['outOfStock'])) $matchedColorOutOfStock = true;
                                 break;
                             }
                         }
                     }
+                }
+
+                if ($matchedColorOutOfStock) {
+                    $pdo->rollBack();
+                    http_response_code(400);
+                    $pName = $product['nameMm'] ?: $product['nameEn'];
+                    echo json_encode([
+                        'ok' => false,
+                        'error' => "{$pName} (အရောင်: {$selColorName}) သည် လက်ရှိ ပစ္စည်းပြတ် (Out of Stock) ဖြစ်နေပါသည်"
+                    ], JSON_UNESCAPED_UNICODE);
+                    exit;
                 }
 
                 $verifiedItems[] = [
@@ -1779,7 +1792,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!preg_match('/^#[0-9A-Fa-f]{3,8}$/', $hex)) {
                 $hex = '#9C5B34';
             }
-            $item = ['name' => mb_substr($name, 0, 50), 'hex' => $hex];
+            $item = ['name' => mb_substr($name, 0, 50), 'hex' => $hex, 'outOfStock' => !empty($c['outOfStock'])];
             if ($code !== '') {
                 $item['code'] = mb_substr($code, 0, 50);
             }
@@ -1858,6 +1871,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $rating = !empty($p['rating']) ? (float)$p['rating'] : 5.0;
         $reviewsCount = !empty($p['reviewsCount']) ? (int)$p['reviewsCount'] : 1;
         $outOfStock = !empty($p['outOfStock']) ? 1 : 0;
+        if (!empty($normalizedColors)) {
+            $allColorsOut = true;
+            foreach ($normalizedColors as $nc) {
+                if (empty($nc['outOfStock'])) {
+                    $allColorsOut = false;
+                    break;
+                }
+            }
+            if ($allColorsOut) {
+                $outOfStock = 1;
+            }
+        }
         $isPromotion = !empty($p['isPromotion']) ? 1 : 0;
         $rawPromoDate = trim((string)($p['promotionEndDate'] ?? ''));
         $promotionEndDate = ($isPromotion && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawPromoDate)) ? $rawPromoDate : null;
@@ -1911,6 +1936,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $rating = !empty($p['rating']) ? (float)$p['rating'] : 5.0;
             $reviewsCount = !empty($p['reviewsCount']) ? (int)$p['reviewsCount'] : 1;
             $outOfStock = !empty($p['outOfStock']) ? 1 : 0;
+            if (!empty($normalizedColors)) {
+                $allColorsOut = true;
+                foreach ($normalizedColors as $nc) {
+                    if (empty($nc['outOfStock'])) {
+                        $allColorsOut = false;
+                        break;
+                    }
+                }
+                if ($allColorsOut) {
+                    $outOfStock = 1;
+                }
+            }
             $isPromotion = !empty($p['isPromotion']) ? 1 : 0;
             $rawPromoDate = trim((string)($p['promotionEndDate'] ?? ''));
             $promotionEndDate = ($isPromotion && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawPromoDate)) ? $rawPromoDate : null;
@@ -1943,6 +1980,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($productId) {
             $upd = $pdo->prepare("UPDATE products SET outOfStock = ?, stock = ? WHERE id = ?");
             $upd->execute([$outOfStock, $stock, $productId]);
+        }
+        echo json_encode([
+            'ok' => true,
+            'db' => buildScopedResponse($pdo, $sessionUser)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 8c. TOGGLE_COLOR_OUT_OF_STOCK (Per-color Out of Stock quick toggle)
+    if ($action === 'TOGGLE_COLOR_OUT_OF_STOCK') {
+        $productId = trim((string)($body['productId'] ?? ''));
+        $colorIndex = isset($body['colorIndex']) ? (int)$body['colorIndex'] : -1;
+        $colorName = trim((string)($body['colorName'] ?? ''));
+        $colorOut = !empty($body['outOfStock']);
+
+        if ($productId !== '') {
+            $pStmt = $pdo->prepare("SELECT id, colorsJson, outOfStock FROM products WHERE id = ? LIMIT 1");
+            $pStmt->execute([$productId]);
+            $prodRow = $pStmt->fetch(PDO::FETCH_ASSOC);
+            if ($prodRow) {
+                $colorsArr = json_decode((string)($prodRow['colorsJson'] ?? '[]'), true);
+                if (is_array($colorsArr) && !empty($colorsArr)) {
+                    $updatedAny = false;
+                    foreach ($colorsArr as $idx => &$clr) {
+                        if (!is_array($clr)) continue;
+                        $matchIdx = ($colorIndex >= 0 && $idx === $colorIndex);
+                        $matchName = ($colorName !== '' && strcasecmp(trim((string)($clr['name'] ?? '')), $colorName) === 0);
+                        if ($matchIdx || $matchName) {
+                            $clr['outOfStock'] = $colorOut;
+                            $updatedAny = true;
+                            if ($matchIdx) break;
+                        }
+                    }
+                    unset($clr);
+
+                    if ($updatedAny) {
+                        $allOut = true;
+                        foreach ($colorsArr as $clr) {
+                            if (empty($clr['outOfStock'])) {
+                                $allOut = false;
+                                break;
+                            }
+                        }
+                        $prodOut = $allOut ? 1 : ($colorOut ? (int)$prodRow['outOfStock'] : 0);
+                        $prodStock = $prodOut ? 0 : 1;
+                        $upd = $pdo->prepare("UPDATE products SET colorsJson = ?, outOfStock = ?, stock = ? WHERE id = ?");
+                        $upd->execute([json_encode($colorsArr, JSON_UNESCAPED_UNICODE), $prodOut, $prodStock, $productId]);
+                    }
+                }
+            }
         }
         echo json_encode([
             'ok' => true,
@@ -2252,7 +2339,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($cName === '') continue;
                     $cHex = trim((string)($c['hex'] ?? '#9C5B34'));
                     if (!preg_match('/^#[0-9A-Fa-f]{3,8}$/', $cHex)) $cHex = '#9C5B34';
-                    $cItem = ['name' => $cName, 'hex' => $cHex];
+                    $cItem = ['name' => $cName, 'hex' => $cHex, 'outOfStock' => !empty($c['outOfStock'])];
                     $cCode = mb_substr(trim((string)($c['code'] ?? '')), 0, 50);
                     if ($cCode !== '') $cItem['code'] = $cCode;
                     $cImg = trim((string)($c['image'] ?? ''));

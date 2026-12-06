@@ -144,7 +144,11 @@ if (!function_exists('buildLiveShopContextForAI')) {
                     if (is_array($colorsArr)) {
                         foreach ($colorsArr as $c) {
                             if (!empty($c['name'])) {
-                                $colorNames[] = !empty($c['code']) ? "{$c['name']} [ID: {$c['code']}]" : $c['name'];
+                                $cLabel = !empty($c['code']) ? "{$c['name']} [ID: {$c['code']}]" : $c['name'];
+                                if (!empty($c['outOfStock'])) {
+                                    $cLabel .= ' (OUT OF STOCK)';
+                                }
+                                $colorNames[] = $cLabel;
                             }
                         }
                     }

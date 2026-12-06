@@ -2931,7 +2931,7 @@ require_once __DIR__ . '/config/db.php';
                 const mainCodeVal = document.getElementById('pFormProductCode') ? document.getElementById('pFormProductCode').value.trim() : '';
                 const seedImg = (productColorVariants.length === 0 && mainImgVal) ? mainImgVal : '';
                 const seedCode = (productColorVariants.length === 0 && mainCodeVal) ? mainCodeVal : '';
-                productColorVariants.push({ name, hex, code: seedCode, image: seedImg });
+                productColorVariants.push({ name, hex, code: seedCode, image: seedImg, outOfStock: false });
             }
             renderColorVariantsManager();
         }
@@ -2954,7 +2954,7 @@ require_once __DIR__ . '/config/db.php';
             const mainCodeVal = document.getElementById('pFormProductCode') ? document.getElementById('pFormProductCode').value.trim() : '';
             const seedImg = (productColorVariants.length === 0 && mainImgVal) ? mainImgVal : '';
             const seedCode = (productColorVariants.length === 0 && mainCodeVal) ? mainCodeVal : '';
-            productColorVariants.push({ name, hex, code: seedCode, image: seedImg });
+            productColorVariants.push({ name, hex, code: seedCode, image: seedImg, outOfStock: false });
             if (nameInput) nameInput.value = '';
             renderColorVariantsManager();
         }
@@ -2967,6 +2967,10 @@ require_once __DIR__ . '/config/db.php';
         function updateColorVariantField(idx, field, val) {
             if (!productColorVariants[idx]) return;
             productColorVariants[idx][field] = val;
+            if (field === 'outOfStock') {
+                renderColorVariantsManager();
+                return;
+            }
             if (field === 'image' || field === 'code') {
                 updateColorVariantStatusOnly();
                 if (field === 'image') {
@@ -2994,6 +2998,7 @@ require_once __DIR__ . '/config/db.php';
             const total = productColorVariants.length;
             const filledImgs = productColorVariants.filter(c => (c.image || '').trim() !== '').length;
             const filledCodes = productColorVariants.filter(c => (c.code || '').trim() !== '').length;
+            const outCount = productColorVariants.filter(c => Boolean(c.outOfStock)).length;
 
             if (mainBlock && mainInput) {
                 if (total > 0) {
@@ -3014,7 +3019,8 @@ require_once __DIR__ . '/config/db.php';
                 statusEl.innerText = 'အရောင် မရွေးရသေးပါ (ID Code ၁ ခု + ပုံ ၁ ပုံသာ ထည့်မည်)';
                 statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-200 text-stone-700';
             } else if (filledImgs === total && filledCodes === total) {
-                statusEl.innerText = `✓ အရောင် ${total} ရောင် → ID ${filledCodes}/${total} | ပုံ ${filledImgs}/${total} ပြည့်စုံပါပြီ`;
+                const oosSuffix = outCount > 0 ? ` • Out of Stock: ${outCount} ရောင်` : '';
+                statusEl.innerText = `✓ အရောင် ${total} ရောင် → ID ${filledCodes}/${total} | ပုံ ${filledImgs}/${total} ပြည့်စုံပါပြီ${oosSuffix}`;
                 statusEl.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
             } else {
                 statusEl.innerText = `⚠️ အရောင် ${total} ရောင် → ID ${filledCodes}/${total} | ပုံ ${filledImgs}/${total}`;
@@ -3046,23 +3052,31 @@ require_once __DIR__ . '/config/db.php';
                     listEl.innerHTML = productColorVariants.map((c, idx) => {
                         const hasImg = Boolean((c.image || '').trim());
                         const hasCode = Boolean((c.code || '').trim());
+                        const isColorOut = Boolean(c.outOfStock);
                         const rowOk = hasImg && hasCode;
+                        const rowBorder = isColorOut
+                            ? 'border-red-300 bg-red-50/40'
+                            : (rowOk ? 'border-emerald-200 bg-white' : 'border-amber-300 bg-amber-50/30');
                         return `
-                            <div class="p-2.5 rounded-2xl bg-white border ${rowOk ? 'border-emerald-200' : 'border-amber-300 bg-amber-50/30'} flex flex-col lg:flex-row lg:items-center gap-2.5">
+                            <div class="p-2.5 rounded-2xl border ${rowBorder} flex flex-col lg:flex-row lg:items-center gap-2.5">
                                 <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
                                     <span class="w-5 h-5 rounded-full bg-stone-900 text-white text-[10px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
                                     <input type="color" value="${escapeHtml(c.hex || '#9C5B34')}" oninput="updateColorVariantField(${idx}, 'hex', this.value)" class="w-8 h-8 p-0.5 rounded-lg border border-stone-300 cursor-pointer shrink-0">
-                                    <input type="text" value="${escapeHtml(c.name)}" oninput="updateColorVariantField(${idx}, 'name', this.value)" placeholder="အရောင်အမည်" class="w-32 px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold">
+                                    <input type="text" value="${escapeHtml(c.name)}" oninput="updateColorVariantField(${idx}, 'name', this.value)" placeholder="အရောင်အမည်" class="w-32 px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold ${isColorOut ? 'line-through text-stone-400' : ''}">
                                     <input type="text" id="colorVariantCodeInput_${idx}" value="${escapeHtml(c.code || '')}" oninput="updateColorVariantField(${idx}, 'code', this.value)" placeholder="ID Code ${idx + 1} *" class="w-28 px-2.5 py-1.5 rounded-xl border ${hasCode ? 'border-stone-300' : 'border-amber-400 bg-amber-50'} text-xs font-mono font-bold">
                                 </div>
-                                <div class="flex items-center gap-2 flex-1 min-w-0">
-                                    <img id="colorVariantPreview_${idx}" src="${escapeHtml(c.image || '')}" class="w-11 h-11 rounded-xl object-cover border border-stone-200 shrink-0 ${hasImg ? '' : 'hidden'}" alt="${escapeHtml(c.name)}">
+                                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-1 min-w-0">
+                                    <img id="colorVariantPreview_${idx}" src="${escapeHtml(c.image || '')}" class="w-11 h-11 rounded-xl object-cover border border-stone-200 shrink-0 ${hasImg ? '' : 'hidden'} ${isColorOut ? 'opacity-50 grayscale' : ''}" alt="${escapeHtml(c.name)}">
                                     <div id="colorVariantPlaceholder_${idx}" class="w-11 h-11 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50 text-amber-700 text-[9px] font-bold flex items-center justify-center text-center leading-tight shrink-0 ${hasImg ? 'hidden' : ''}">ပုံလို</div>
-                                    <input type="text" id="colorVariantImgInput_${idx}" value="${escapeHtml(c.image || '')}" oninput="updateColorVariantField(${idx}, 'image', this.value)" placeholder="ပုံ ${idx + 1} URL (သို့) Upload နှိပ်ပါ *" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs">
+                                    <input type="text" id="colorVariantImgInput_${idx}" value="${escapeHtml(c.image || '')}" oninput="updateColorVariantField(${idx}, 'image', this.value)" placeholder="ပုံ ${idx + 1} URL (သို့) Upload နှိပ်ပါ *" class="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs">
                                     <label class="bg-stone-800 hover:bg-stone-900 text-white font-bold px-2.5 py-1.5 rounded-xl text-[11px] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0">
                                         <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                                         <span>Upload ပုံ</span>
                                         <input type="file" accept="image/*" class="hidden" onchange="handleColorVariantImageUpload(event, ${idx})">
+                                    </label>
+                                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 select-none transition ${isColorOut ? 'bg-red-100 border-red-300 text-red-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'}" title="ဤအရောင် ပစ္စည်းပြတ်/ရှိ သတ်မှတ်ရန်">
+                                        <input type="checkbox" ${isColorOut ? 'checked' : ''} onchange="updateColorVariantField(${idx}, 'outOfStock', this.checked)" class="w-3.5 h-3.5 accent-red-600 rounded">
+                                        <span>${isColorOut ? 'Out of Stock' : 'In Stock'}</span>
                                     </label>
                                     <button type="button" onclick="removeColorVariant(${idx})" class="px-2 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs shrink-0" title="ဖယ်ရှားမည်">&times;</button>
                                 </div>
@@ -3254,7 +3268,8 @@ require_once __DIR__ . '/config/db.php';
                     name: c.name || `Color ${idx + 1}`,
                     hex: c.hex || '#9C5B34',
                     code: c.code || (idx === 0 ? (p.productCode ? String(p.productCode).split(',')[0].trim() : '') : ''),
-                    image: c.image || (idx === 0 ? (p.image || '') : '')
+                    image: c.image || (idx === 0 ? (p.image || '') : ''),
+                    outOfStock: Boolean(c.outOfStock)
                 }))
                 : [];
             if (document.getElementById('pFormCustomColorName')) document.getElementById('pFormCustomColorName').value = '';
@@ -3319,7 +3334,8 @@ require_once __DIR__ . '/config/db.php';
                     name: c.name.trim(),
                     hex: c.hex || '#9C5B34',
                     code: c.code.trim(),
-                    image: c.image.trim()
+                    image: c.image.trim(),
+                    outOfStock: Boolean(c.outOfStock)
                 }));
                 finalMainImage = finalColors[0].image;
                 finalProductCode = finalColors.map(c => c.code).join(', ').slice(0, 100);
@@ -3346,7 +3362,7 @@ require_once __DIR__ . '/config/db.php';
                 price: finalPrice,
                 wholesalePrice: null,
                 originalPrice: finalOriginalPrice,
-                outOfStock: document.getElementById('pFormOutOfStock').checked,
+                outOfStock: document.getElementById('pFormOutOfStock').checked || (finalColors.length > 0 && finalColors.every(c => Boolean(c.outOfStock))),
                 isPromotion: isPromoChecked,
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
                 badge: document.getElementById('pFormBadge').value || null,
@@ -3386,6 +3402,19 @@ require_once __DIR__ . '/config/db.php';
                 loadData();
             } catch (err) {
                 alert('အခြေအနေ ပြောင်းလဲမှု မအောင်မြင်ပါ: ' + err);
+            }
+        }
+
+        async function toggleColorOutOfStock(productId, colorIndex, outOfStock) {
+            try {
+                await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'TOGGLE_COLOR_OUT_OF_STOCK', productId, colorIndex, outOfStock })
+                });
+                loadData();
+            } catch (err) {
+                alert('အရောင် Stock အခြေအနေ ပြောင်းလဲမှု မအောင်မြင်ပါ: ' + err);
             }
         }
 
@@ -3571,7 +3600,10 @@ require_once __DIR__ . '/config/db.php';
                                 <span class="bg-stone-100 text-stone-800 px-2 py-0.5 rounded text-[10px] font-bold">${escapeHtml(p.category)}</span>
                             </span>
                             <span>ဈေးနှုန်း: <strong class="text-amber-700">${p.price.toLocaleString()} Ks</strong>${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="text-stone-400 line-through text-[11px]">${p.originalPrice.toLocaleString()} Ks</span>` : ''}</span>
-                            ${(p.colors && p.colors.length > 0 && !(p.colors.length === 1 && String(p.colors[0].name || '').toLowerCase() === 'default')) ? `<span class="inline-flex items-center gap-1.5 flex-wrap bg-stone-50 border border-stone-200 px-2 py-0.5 rounded-full text-[10px]">${p.colors.map(c => `<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex || '#9C5B34')}" title="${escapeHtml(c.name)}"></span>${c.code ? `<span class="font-mono font-bold text-stone-700">${escapeHtml(c.code)}</span>` : ''}</span>`).join('')}<span>(${p.colors.length} ရောင်)</span></span>` : ''}
+                            ${(p.colors && p.colors.length > 0 && !(p.colors.length === 1 && String(p.colors[0].name || '').toLowerCase() === 'default')) ? `<span class="inline-flex items-center gap-1.5 flex-wrap bg-stone-50 border border-stone-200 px-2 py-1 rounded-xl text-[10px]">${p.colors.map((c, cIdx) => {
+                                const cOut = Boolean(c.outOfStock);
+                                return `<button type="button" onclick="toggleColorOutOfStock('${escapeHtml(p.id)}', ${cIdx}, ${!cOut})" title="${escapeHtml(c.name)} — နှိပ်၍ ${cOut ? 'In Stock' : 'Out of Stock'} ပြောင်းမည်" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border transition ${cOut ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-stone-200 text-stone-700 hover:border-amber-400'}"><span class="w-2.5 h-2.5 rounded-full border border-black/20 ${cOut ? 'opacity-45' : ''}" style="background-color:${escapeHtml(c.hex || '#9C5B34')}"></span>${c.code ? `<span class="font-mono font-bold ${cOut ? 'line-through' : ''}">${escapeHtml(c.code)}</span>` : `<span class="${cOut ? 'line-through' : ''}">${escapeHtml(c.name)}</span>`}${cOut ? `<span class="text-[9px] font-black text-red-600">Out</span>` : ''}</button>`;
+                            }).join('')}<span>(${p.colors.length} ရောင်)</span></span>` : ''}
                             ${p.salesCount > 0 ? `<span>ရောင်းရ: <strong class="text-stone-900">${p.salesCount} လုံး</strong></span>` : ''}
                             ${p.outOfStock
                                 ? `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded-full text-[10px] font-black">Out of Stock (ပစ္စည်းပြတ်)</span>`

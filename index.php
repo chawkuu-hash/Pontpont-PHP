@@ -3384,16 +3384,53 @@ $seo = buildStorefrontSeoContext($pdo, [
             return catId || '';
         }
 
+        function isWholeProductOutOfStock(p) {
+            if (!p) return false;
+            if (Boolean(p.outOfStock)) return true;
+            const cols = Array.isArray(p.colors) ? p.colors : [];
+            return cols.length > 0 && cols.every(c => Boolean(c && c.outOfStock));
+        }
+
+        function isProductColorOutOfStock(p, colorName) {
+            if (!p) return false;
+            if (isWholeProductOutOfStock(p)) return true;
+            const cols = Array.isArray(p.colors) ? p.colors : [];
+            if (!cols.length || !colorName) return false;
+            const target = String(colorName).trim().toLowerCase();
+            const matched = cols.find(c => String(c.name || '').trim().toLowerCase() === target);
+            return Boolean(matched && matched.outOfStock);
+        }
+
+        function getFirstAvailableColor(p) {
+            const cols = (p && Array.isArray(p.colors)) ? p.colors : [];
+            if (!cols.length) return null;
+            return cols.find(c => !c.outOfStock) || cols[0];
+        }
+
         function buildProductCard(p, options = {}) {
             const card = document.createElement('div');
             card.className = 'group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between';
 
             const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
-            const colorsDots = (p.colors || []).map((c, idx) => `
-                <button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${idx === 0 ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}"></button>
-            `).join('');
+            const colorsArr = Array.isArray(p.colors) ? p.colors : [];
+            const defaultColorObj = getFirstAvailableColor(p);
+            const defaultColorIdx = defaultColorObj ? Math.max(0, colorsArr.indexOf(defaultColorObj)) : 0;
+            if (defaultColorObj) {
+                card.dataset.activeColor = defaultColorObj.name;
+            }
 
-            const isOutOfStock = Boolean(p.outOfStock);
+            const colorsDots = colorsArr.map((c, idx) => {
+                const cOut = Boolean(p.outOfStock || c.outOfStock);
+                const isActive = idx === defaultColorIdx;
+                const borderCls = isActive
+                    ? (cOut ? 'border-red-600 ring-2 ring-red-400/50' : 'border-amber-600 ring-2 ring-amber-400/50')
+                    : (cOut ? 'border-red-300 opacity-50' : 'border-stone-300');
+                return `<button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="relative w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${borderCls} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}${cOut ? ' (Out of Stock)' : ''}">${cOut ? '<span class="absolute inset-0 flex items-center justify-center"><span class="w-full h-[1.5px] bg-red-600 rotate-45 block"></span></span>' : ''}</button>`;
+            }).join('');
+
+            const isOutOfStock = isProductColorOutOfStock(p, defaultColorObj ? defaultColorObj.name : null);
+            const initialImg = (defaultColorObj && defaultColorObj.image) ? defaultColorObj.image : p.image;
+            const initialCode = (defaultColorObj && defaultColorObj.code) ? defaultColorObj.code : p.productCode;
             const hasDiscount = p.originalPrice && p.originalPrice > p.price;
             const discountPct = hasDiscount ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100) : 0;
             const rankTag = options.rankLabel
@@ -3411,10 +3448,10 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <div>
                     <!-- Image Container -->
                     <div class="card-media-box relative h-80 sm:h-[340px] lg:h-[380px] xl:h-[400px] w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
-                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-2 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                        <img src="${escapeHtml(initialImg)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-2 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${hoverVideoUrl ? `<video class="card-hover-video absolute inset-0 w-full h-full object-contain p-2 bg-stone-50 opacity-0 pointer-events-none transition-opacity duration-300" muted loop playsinline preload="none" data-hover-video-src="${escapeHtml(hoverVideoUrl)}"></video>` : ''}
                         ${rankTag}
-                        ${isOutOfStock ? `<span class="absolute top-3 right-3 bg-red-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>` : ''}
+                        <span class="card-oos-badge ${isOutOfStock ? '' : 'hidden'} absolute top-3 right-3 bg-red-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>
                         ${hoverVideoUrl ? `
                             <button type="button" onclick="toggleCardHoverVideo(event, this)" class="card-video-badge absolute bottom-3 left-3 z-10 bg-stone-900/80 hover:bg-stone-900 text-white backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold flex items-center gap-1 shadow-md transition">
                                 <i data-lucide="play-circle" class="w-3.5 h-3.5 text-amber-400"></i>
@@ -3434,7 +3471,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                         </div>
                         <div>
                             <div class="flex items-center gap-1.5">
-                                ${(Array.isArray(p.colors) && p.colors[0] && p.colors[0].code ? p.colors[0].code : p.productCode) ? `<span class="card-product-code text-[10px] sm:text-[11px] font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml((Array.isArray(p.colors) && p.colors[0] && p.colors[0].code) ? p.colors[0].code : p.productCode)}</span>` : ''}
+                                ${initialCode ? `<span class="card-product-code text-[10px] sm:text-[11px] font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml(initialCode)}</span>` : ''}
                                 <h3 class="font-extrabold text-stone-900 text-base sm:text-lg line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
                             </div>
                             <p class="text-xs sm:text-sm text-stone-500 line-clamp-1 font-medium mt-0.5">${escapeHtml(subTitle)}</p>
@@ -3455,14 +3492,14 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </div>
 
                 <!-- Footer Action -->
-                <div class="p-4 sm:p-5 pt-0">
+                <div class="card-footer-action p-4 sm:p-5 pt-0">
                     ${isOutOfStock ? `
                         <button disabled class="w-full py-3 px-4 rounded-xl bg-stone-200 text-stone-500 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-not-allowed">
                             <i data-lucide="ban" class="w-4 h-4"></i>
                             <span class="truncate">${escapeHtml(t('product.outOfStock'))}</span>
                         </button>
                     ` : `
-                    <button onclick="quickAddToCart('${escapeHtml(p.id)}')" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
+                    <button onclick="quickAddToCart('${escapeHtml(p.id)}', this)" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
                             <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400 shrink-0"></i>
                             <span class="truncate">${escapeHtml(t('product.addToCart'))}</span>
                         </button>
@@ -3560,7 +3597,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             const tagHtml = options.tagText
                 ? `<span class="absolute top-1.5 left-1.5 ${options.tagClass || 'bg-amber-500 text-stone-950'} font-black text-[9px] px-1.5 py-0.5 rounded-full leading-none shadow-xs">${escapeHtml(options.tagText)}</span>`
                 : '';
-            const isOutOfStock = Boolean(p.outOfStock);
+            const isOutOfStock = isWholeProductOutOfStock(p);
             const hoverVideoUrl = p.hoverVideo ? String(p.hoverVideo).trim() : '';
             card.innerHTML = `
                 <div class="card-media-box relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-stone-50 overflow-hidden flex-shrink-0 cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}')">
@@ -3834,17 +3871,44 @@ $seo = buildStorefrontSeoContext($pdo, [
             if (!card) return;
             stopCardHoverVideo(card);
             card.dataset.activeColor = c.name;
+            const colorOos = isProductColorOutOfStock(p, c.name);
+
             const imgEl = card.querySelector('.card-main-img');
-            if (imgEl && c.image) {
-                imgEl.src = c.image;
+            if (imgEl) {
+                if (c.image) imgEl.src = c.image;
+                imgEl.classList.toggle('opacity-65', colorOos);
+                imgEl.classList.toggle('grayscale-[25%]', colorOos);
+            }
+            const oosBadge = card.querySelector('.card-oos-badge');
+            if (oosBadge) {
+                oosBadge.classList.toggle('hidden', !colorOos);
             }
             const codeEl = card.querySelector('.card-product-code');
             if (codeEl && (c.code || p.productCode)) {
                 codeEl.innerText = c.code || p.productCode;
             }
+            const footerAction = card.querySelector('.card-footer-action');
+            if (footerAction) {
+                footerAction.innerHTML = colorOos
+                    ? `<button disabled class="w-full py-3 px-4 rounded-xl bg-stone-200 text-stone-500 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-not-allowed">
+                            <i data-lucide="ban" class="w-4 h-4"></i>
+                            <span class="truncate">${escapeHtml(t('product.outOfStock'))}</span>
+                       </button>`
+                    : `<button onclick="quickAddToCart('${escapeHtml(p.id)}', this)" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
+                            <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                            <span class="truncate">${escapeHtml(t('product.addToCart'))}</span>
+                       </button>`;
+                if (window.lucide) lucide.createIcons();
+            }
+
             const siblings = btnEl.parentElement ? Array.from(btnEl.parentElement.querySelectorAll('button')) : [];
             siblings.forEach((b, i) => {
-                b.className = `w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${i === colorIdx ? 'border-amber-600 ring-2 ring-amber-400/50' : 'border-stone-300'} inline-block transition hover:scale-110`;
+                const sibColor = p.colors[i];
+                const sibOut = Boolean(p.outOfStock || (sibColor && sibColor.outOfStock));
+                const ringCls = (i === colorIdx)
+                    ? (sibOut ? 'border-red-600 ring-2 ring-red-400/50' : 'border-amber-600 ring-2 ring-amber-400/50')
+                    : (sibOut ? 'border-red-300 opacity-50' : 'border-stone-300');
+                b.className = `relative w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${ringCls} inline-block transition hover:scale-110`;
             });
         }
 
@@ -3855,7 +3919,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             selectedProductForModal = p;
             const colorsArr = Array.isArray(p.colors) ? p.colors : [];
             const matchedInitial = initialColorName ? colorsArr.find(c => c.name === initialColorName) : null;
-            const activeColorObj = matchedInitial || colorsArr[0] || null;
+            const activeColorObj = matchedInitial || getFirstAvailableColor(p) || colorsArr[0] || null;
             selectedColorForModal = activeColorObj ? activeColorObj.name : 'Default';
 
             const modalImg = document.getElementById('modalProductImage');
@@ -3908,8 +3972,12 @@ $seo = buildStorefrontSeoContext($pdo, [
             const modalStockEl = document.getElementById('modalProductStock');
             const addBtn = document.getElementById('modalAddToCartBtn');
             const buyBtn = document.getElementById('modalBuyNowBtn');
-            if (p.outOfStock) {
-                modalStockEl.innerText = t('product.outOfStockModal');
+            const isActiveColorOut = isProductColorOutOfStock(p, selectedColorForModal);
+            const isWholeOut = isWholeProductOutOfStock(p);
+            if (isActiveColorOut) {
+                modalStockEl.innerText = isWholeOut
+                    ? t('product.outOfStockModal')
+                    : `${t('product.outOfStockModal')} (${selectedColorForModal})`;
                 modalStockEl.className = 'font-bold text-red-600';
                 if (addBtn) {
                     addBtn.disabled = true;
@@ -3954,10 +4022,17 @@ $seo = buildStorefrontSeoContext($pdo, [
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 const isSelected = c.name === selectedColorForModal;
-                btn.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${isSelected ? 'border-amber-600 bg-amber-50 text-amber-950 ring-2 ring-amber-600/20' : 'border-stone-300 bg-white hover:border-stone-400 text-stone-700'}`;
-                btn.innerHTML = c.image
-                    ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" class="w-5 h-5 rounded-md object-cover border border-black/15"><span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex)}"></span> <span>${escapeHtml(c.name)}</span>`
-                    : `<span class="w-3.5 h-3.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex)}"></span> <span>${escapeHtml(c.name)}</span>`;
+                const isColorOut = Boolean(p.outOfStock || c.outOfStock);
+                btn.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition ${
+                    isSelected
+                        ? (isColorOut ? 'border-red-500 bg-red-50 text-red-900 ring-2 ring-red-400/30' : 'border-amber-600 bg-amber-50 text-amber-950 ring-2 ring-amber-600/20')
+                        : (isColorOut ? 'border-red-200 bg-red-50/40 text-stone-500 opacity-75 hover:opacity-100' : 'border-stone-300 bg-white hover:border-stone-400 text-stone-700')
+                }`;
+                const imgThumb = c.image
+                    ? `<img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" class="w-5 h-5 rounded-md object-cover border border-black/15 ${isColorOut ? 'grayscale opacity-65' : ''}"><span class="w-2.5 h-2.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex)}"></span>`
+                    : `<span class="w-3.5 h-3.5 rounded-full border border-black/20" style="background-color:${escapeHtml(c.hex)}"></span>`;
+                const outTag = isColorOut ? `<span class="text-[10px] font-black text-red-600 bg-red-100 px-1.5 py-0.5 rounded">Out</span>` : '';
+                btn.innerHTML = `${imgThumb} <span class="${isColorOut ? 'line-through' : ''}">${escapeHtml(c.name)}</span> ${outTag}`;
                 btn.onclick = () => {
                     openProductModal(productId, c.name);
                 };
@@ -4016,23 +4091,30 @@ $seo = buildStorefrontSeoContext($pdo, [
         }
 
         // Add to Cart
-        function quickAddToCart(productId) {
+        function quickAddToCart(productId, btnEl = null) {
             const p = shopData.products.find(item => item.id === productId);
-            if (!p || p.outOfStock) return;
-            const defaultColor = (p.colors && p.colors[0]) ? p.colors[0].name : 'Default';
-            addToCart(p, defaultColor, 1);
+            if (!p) return;
+            const card = btnEl ? btnEl.closest('.group') : null;
+            const activeColor = card && card.dataset && card.dataset.activeColor ? card.dataset.activeColor : null;
+            const fallbackColorObj = getFirstAvailableColor(p);
+            const chosenColor = activeColor || (fallbackColorObj ? fallbackColorObj.name : 'Default');
+            if (isProductColorOutOfStock(p, chosenColor)) {
+                alert(`${p.nameMm || p.nameEn} (${chosenColor}) သည် လက်ရှိ ပစ္စည်းပြတ် (Out of Stock) ဖြစ်နေပါသည်`);
+                return;
+            }
+            addToCart(p, chosenColor, 1);
             toggleCartDrawer(true);
         }
 
         function addModalProductToCart() {
-            if (!selectedProductForModal || selectedProductForModal.outOfStock) return;
+            if (!selectedProductForModal || isProductColorOutOfStock(selectedProductForModal, selectedColorForModal)) return;
             addToCart(selectedProductForModal, selectedColorForModal, 1);
             closeProductModal();
             toggleCartDrawer(true);
         }
 
         function buyNowModalProduct() {
-            if (!selectedProductForModal || selectedProductForModal.outOfStock) return;
+            if (!selectedProductForModal || isProductColorOutOfStock(selectedProductForModal, selectedColorForModal)) return;
             addToCart(selectedProductForModal, selectedColorForModal, 1);
             closeProductModal();
             toggleCartDrawer(true);
