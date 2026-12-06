@@ -122,7 +122,7 @@
             'footer.wholesaleTitle': 'လက်ကား မှာယူလိုသူများအတွက်',
             'footer.wholesaleDesc': 'နယ်ဝေးမှ ပြန်လည်ရောင်းချလိုသော လက်ကားမိတ်ဆွေများအတွက် အိတ် (၅) လုံးနှင့်အထက် လက်ကားဈေးနှုန်း သီးသန့်ဖြင့် မန္တလေးမှ နေ့ချင်း ကားဂိတ်တင်ပေးပါသည်။',
             'footer.wholesaleNote': '✨ လက်ကားဈေးနှုန်းများကို အိတ်တစ်ခုချင်းစီတွင် ကြည့်ရှုနိုင်ပါသည်။',
-            'footer.copyright': '© 2026 Pont Pont Handbag Shop (မန္တလေး). All rights reserved.',
+            'footer.copyright': '© 2027 Pont Pont bag Shop (မန္တလေး). All rights reserved.',
             'footer.privacy': 'Privacy Policy',
             'footer.dataDeletion': 'User Data Deletion',
 
@@ -402,7 +402,7 @@
             'footer.wholesaleTitle': 'For Wholesale Buyers',
             'footer.wholesaleDesc': 'Special wholesale prices are available for resellers ordering 5+ bags, with same-day bus gate dispatch from Mandalay across Myanmar.',
             'footer.wholesaleNote': '✨ Check each bag listing for wholesale pricing details.',
-            'footer.copyright': '© 2026 Pont Pont Handbag Shop (Mandalay). All rights reserved.',
+            'footer.copyright': '© 2027 Pont Pont bag Shop (Mandalay). All rights reserved.',
             'footer.privacy': 'Privacy Policy',
             'footer.dataDeletion': 'User Data Deletion',
 

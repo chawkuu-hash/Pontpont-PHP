@@ -1259,11 +1259,11 @@ $seo = buildStorefrontSeoContext($pdo, [
             </div>
 
             <div class="mt-12 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
-                <p data-i18n="footer.copyright">© 2026 Pont Pont Handbag Shop (မန္တလေး). All rights reserved.</p>
+                <p data-i18n="footer.copyright">© 2027 Pont Pont bag Shop (မန္တလေး). All rights reserved.</p>
                 <div class="flex flex-wrap items-center gap-4">
                     <a href="privacy.php" data-i18n="footer.privacy" class="text-stone-400 hover:text-amber-300 transition">Privacy Policy</a>
                     <a href="data-deletion.php" data-i18n="footer.dataDeletion" class="text-stone-400 hover:text-amber-300 transition">User Data Deletion</a>
-                    <span>Designed for Bluehost Web Hosting &amp; Mobile Flutter App</span>
+                    <span>Designed By ZML</span>
                 </div>
             </div>
         </div>
