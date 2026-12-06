@@ -2043,16 +2043,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 9c. RESTORE_PRODUCTS_BACKUP (Restore Products from JSON Backup)
+    // 9c. RESTORE_PRODUCTS_BACKUP (Restore Products from JSON or Full ZIP Backup with Images & Videos)
     if ($action === 'RESTORE_PRODUCTS_BACKUP') {
         $backup = $body['backup'] ?? null;
         $mode = (($body['mode'] ?? 'merge') === 'replace') ? 'replace' : 'merge';
-        $restoreCategories = !isset($body['restoreCategories']) || !empty($body['restoreCategories']);
+        $restoreCategories = !isset($body['restoreCategories']) || (is_string($body['restoreCategories']) ? !in_array(strtolower($body['restoreCategories']), ['0', 'false', ''], true) : !empty($body['restoreCategories']));
 
         if ($mode === 'replace' && ($sessionUser['role'] ?? '') !== 'admin') {
             http_response_code(403);
             echo json_encode(['ok' => false, 'error' => 'Forbidden: Replace All mode requires Main Admin privileges.'], JSON_UNESCAPED_UNICODE);
             exit;
+        }
+
+        $imagesRestored = 0;
+        $videosRestored = 0;
+
+        if (!empty($_FILES['backupZip']) && isset($_FILES['backupZip']['tmp_name'])) {
+            $zipFile = $_FILES['backupZip'];
+            if ($zipFile['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($zipFile['tmp_name'])) {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => 'ZIP Backup ဖိုင် Upload တင်ရာတွင် အမှားဖြစ်ပွားပါသည် (Code: ' . (int)$zipFile['error'] . ')'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            require_once __DIR__ . '/../config/xlsx_helper.php';
+            $prodUploadDir = __DIR__ . '/../assets/uploads/products/';
+            $vidUploadDir = __DIR__ . '/../assets/uploads/videos/';
+            if (!is_dir($prodUploadDir)) @mkdir($prodUploadDir, 0775, true);
+            if (!is_dir($vidUploadDir)) @mkdir($vidUploadDir, 0775, true);
+
+            try {
+                xlsxReadZipEntries($zipFile['tmp_name'], static function ($entryName, $tmpEntryPath) use (&$backup, &$imagesRestored, &$videosRestored, $prodUploadDir, $vidUploadDir) {
+                    $normName = ltrim(str_replace('\\', '/', $entryName), '/');
+                    $base = basename($normName);
+                    if ($base === '' || $base === '.' || $base === '..') {
+                        return;
+                    }
+
+                    if ($normName === 'products_backup.json' || substr($normName, -21) === '/products_backup.json') {
+                        $rawJson = @file_get_contents($tmpEntryPath);
+                        $decoded = json_decode((string)$rawJson, true);
+                        if (is_array($decoded)) {
+                            $backup = $decoded;
+                        }
+                        return;
+                    }
+
+                    $safeBase = preg_replace('/[^a-zA-Z0-9._-]/', '_', $base);
+                    $ext = strtolower(pathinfo($safeBase, PATHINFO_EXTENSION));
+
+                    if ((strpos($normName, 'images/') === 0 || strpos($normName, '/images/') !== false) && in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+                        $bytes = @file_get_contents($tmpEntryPath);
+                        if ($bytes !== false && @getimagesizefromstring($bytes) !== false) {
+                            if (@copy($tmpEntryPath, $prodUploadDir . $safeBase)) {
+                                @chmod($prodUploadDir . $safeBase, 0664);
+                                $imagesRestored++;
+                            }
+                        }
+                        return;
+                    }
+
+                    if ((strpos($normName, 'videos/') === 0 || strpos($normName, '/videos/') !== false) && in_array($ext, ['mp4', 'webm', 'mov'], true)) {
+                        $head = @file_get_contents($tmpEntryPath, false, null, 0, 16);
+                        $validVid = false;
+                        if ($head !== false && strlen($head) >= 8) {
+                            if (($ext === 'mp4' || $ext === 'mov') && substr($head, 4, 4) === 'ftyp') {
+                                $validVid = true;
+                            } elseif ($ext === 'webm' && substr($head, 0, 4) === "\x1A\x45\xDF\xA3") {
+                                $validVid = true;
+                            }
+                        }
+                        if ($validVid) {
+                            if (@copy($tmpEntryPath, $vidUploadDir . $safeBase)) {
+                                @chmod($vidUploadDir . $safeBase, 0664);
+                                $videosRestored++;
+                            }
+                        }
+                    }
+                });
+            } catch (\Throwable $ze) {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => 'ZIP ဖိုင် ဖတ်ယူရာတွင် အမှားဖြစ်ပွားပါသည်: ' . $ze->getMessage()], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
         }
 
         if (!is_array($backup) || !isset($backup['products']) || !is_array($backup['products']) || count($backup['products']) === 0) {
@@ -2250,6 +2322,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'skipped'         => $skipped,
                 'totalProcessed'  => $inserted + $updated,
                 'categoriesAdded' => $categoriesAdded,
+                'imagesRestored'  => $imagesRestored,
+                'videosRestored'  => $videosRestored,
                 'mode'            => $mode,
             ],
             'db'      => buildScopedResponse($pdo, $sessionUser)

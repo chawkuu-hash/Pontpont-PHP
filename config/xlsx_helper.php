@@ -179,6 +179,132 @@ if (!function_exists('xlsxPackZip')) {
     }
 }
 
+if (!function_exists('xlsxExtractZipToCallbacks')) {
+    /**
+     * Read entries from a ZIP file and invoke $onEntry($entryName, $tempFilePathOrBytes, $isTempFile)
+     * Uses ZipArchive when available, with a pure-PHP ZIP central-directory parser fallback.
+     */
+    function xlsxReadZipEntries($zipFilePath, callable $onEntry) {
+        if (!is_file($zipFilePath) || !is_readable($zipFilePath)) {
+            throw new RuntimeException('ZIP ဖိုင် ဖတ်ယူ၍ မရပါ။');
+        }
+
+        if (class_exists('ZipArchive')) {
+            $zip = new ZipArchive();
+            if ($zip->open($zipFilePath) === true) {
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $name = $zip->getNameIndex($i);
+                    if ($name === false || substr($name, -1) === '/') {
+                        continue;
+                    }
+                    $stream = $zip->getStream($name);
+                    if ($stream !== false) {
+                        $tmpOut = tempnam(sys_get_temp_dir(), 'pp_unzip_');
+                        $outFh = $tmpOut ? fopen($tmpOut, 'wb') : false;
+                        if ($outFh) {
+                            while (!feof($stream)) {
+                                $buf = fread($stream, 1048576);
+                                if ($buf !== false && $buf !== '') {
+                                    fwrite($outFh, $buf);
+                                }
+                            }
+                            fclose($outFh);
+                            fclose($stream);
+                            try {
+                                $onEntry($name, $tmpOut);
+                            } finally {
+                                @unlink($tmpOut);
+                            }
+                        } else {
+                            fclose($stream);
+                        }
+                    }
+                }
+                $zip->close();
+                return;
+            }
+        }
+
+        // Pure-PHP ZIP reader fallback (Central Directory + Local File Header)
+        $fh = fopen($zipFilePath, 'rb');
+        if ($fh === false) {
+            throw new RuntimeException('ZIP ဖိုင် ဖွင့်၍ မရပါ။');
+        }
+        $fileSize = filesize($zipFilePath);
+        $tailLen = min(65557, $fileSize);
+        fseek($fh, $fileSize - $tailLen);
+        $tail = fread($fh, $tailLen);
+        $eocdPos = strrpos($tail, "\x50\x4b\x05\x06");
+        if ($eocdPos === false) {
+            fclose($fh);
+            throw new RuntimeException('ZIP ဖိုင် Format မမှန်ကန်ပါ။');
+        }
+        $eocd = unpack('Vsig/vdisk/vcdDisk/vdiskEntries/vtotalEntries/VcdSize/VcdOffset/vcommentLen', substr($tail, $eocdPos, 22));
+        $cdOffset = $eocd['cdOffset'];
+        $totalEntries = $eocd['totalEntries'];
+
+        fseek($fh, $cdOffset);
+        $cdData = ($eocd['cdSize'] > 0) ? fread($fh, $eocd['cdSize']) : '';
+        $pos = 0;
+        for ($i = 0; $i < $totalEntries && $pos + 46 <= strlen($cdData); $i++) {
+            $hdr = unpack('Vsig/vverMade/vverNeed/vflag/vmethod/vmtime/vmdate/Vcrc/VcompSize/VuncompSize/vnameLen/vextraLen/vcommentLen/vdisk/vintAttr/VextAttr/VlocalOffset', substr($cdData, $pos, 46));
+            if ($hdr['sig'] !== 0x02014b50) {
+                break;
+            }
+            $pos += 46;
+            $name = substr($cdData, $pos, $hdr['nameLen']);
+            $pos += $hdr['nameLen'] + $hdr['extraLen'] + $hdr['commentLen'];
+            if (substr($name, -1) === '/') {
+                continue;
+            }
+
+            fseek($fh, $hdr['localOffset']);
+            $lh = unpack('Vsig/vver/vflag/vmethod/vmtime/vmdate/Vcrc/VcompSize/VuncompSize/vnameLen/vextraLen', fread($fh, 30));
+            if ($lh['sig'] !== 0x04034b50) {
+                continue;
+            }
+            fseek($fh, $hdr['localOffset'] + 30 + $lh['nameLen'] + $lh['extraLen']);
+
+            $compSize = $hdr['compSize'];
+            $method = $hdr['method'];
+            $tmpOut = tempnam(sys_get_temp_dir(), 'pp_unzip_');
+            if (!$tmpOut) {
+                continue;
+            }
+
+            if ($method === 0) {
+                $outFh = fopen($tmpOut, 'wb');
+                $rem = $compSize;
+                while ($rem > 0 && !feof($fh)) {
+                    $chunk = fread($fh, min(1048576, $rem));
+                    if ($chunk === false || $chunk === '') break;
+                    fwrite($outFh, $chunk);
+                    $rem -= strlen($chunk);
+                }
+                fclose($outFh);
+            } elseif ($method === 8 && function_exists('gzinflate')) {
+                $compBytes = ($compSize > 0) ? fread($fh, $compSize) : '';
+                $raw = ($compBytes !== '') ? @gzinflate($compBytes) : '';
+                if ($raw === false) {
+                    @unlink($tmpOut);
+                    continue;
+                }
+                file_put_contents($tmpOut, $raw);
+            } else {
+                @unlink($tmpOut);
+                continue;
+            }
+
+            try {
+                $onEntry($name, $tmpOut);
+            } finally {
+                @unlink($tmpOut);
+            }
+        }
+        fclose($fh);
+    }
+}
+
 if (!function_exists('prepareProductImageForXlsx')) {
     /**
      * Load, validate, and optimize a product/color image into Excel-compatible bytes (jpg/png/gif).
@@ -551,13 +677,35 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
      * @param string $projectRoot Absolute path to project root
      * @return array ['bytes' => string, 'stats' => array]
      */
-    function buildProductsExcelBackupXlsx($products, $categories, $meta, $projectRoot, $shopBaseUrl = 'https://pontpontbagshop.com') {
+    function buildProductsExcelBackupXlsx($products, $categories, $meta, $projectRoot, $shopBaseUrl = 'https://pontpontbagshop.com', $options = []) {
+        $localMediaLinks = !empty($options['localMediaLinks']);
         $imageCache = [];
         $mediaFiles = []; // key => ['filename' => ..., 'ext' => ..., 'bytes' => ..., 'width' => ..., 'height' => ...]
         $mediaCounter = 1;
-        $videoFiles = []; // realpath => ['archivePath' => ..., 'diskPath' => ..., 'ext' => ...]
+        $rawImageFiles = []; // 'images/<basename>' => absolute disk path
+        $videoFiles = []; // realpath => ['archivePath' => ..., 'diskPath' => ..., 'ext' => ..., 'filename' => ...]
         $videoCounter = 1;
         $usedExts = [];
+
+        $registerRawImageFile = static function ($imgSrc) use ($projectRoot, &$rawImageFiles) {
+            $src = trim((string)$imgSrc);
+            if ($src === '') return;
+            $localCandidate = $src;
+            if (preg_match('#^https?://([^/]+)/(assets/.+)$#i', $src, $um)) {
+                $host = strtolower($um[1]);
+                if (in_array($host, ['pontpontbagshop.com', 'www.pontpontbagshop.com', 'fgk.ije.mybluehost.me'], true)) {
+                    $localCandidate = $um[2];
+                }
+            }
+            if (!preg_match('#^https?://#i', $localCandidate)) {
+                $relPath = strtok(ltrim(str_replace('\\', '/', $localCandidate), '/'), '?');
+                $assetsRoot = realpath($projectRoot . '/assets');
+                $fullPath = realpath($projectRoot . '/' . $relPath);
+                if ($assetsRoot && $fullPath && strpos($fullPath, $assetsRoot . DIRECTORY_SEPARATOR) === 0 && is_file($fullPath)) {
+                    $rawImageFiles['images/' . basename($fullPath)] = $fullPath;
+                }
+            }
+        };
 
         $registerMedia = static function ($imgSrc) use ($projectRoot, &$imageCache, &$mediaFiles, &$mediaCounter, &$usedExts) {
             $img = prepareProductImageForXlsx($imgSrc, $projectRoot, $imageCache);
@@ -698,6 +846,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             }, $colors));
 
             $mainImgSrc = (string)($p['image'] ?? '');
+            $registerRawImageFile($mainImgSrc);
             $mainMediaKey = $registerMedia($mainImgSrc);
             $photoPlaceholder = $mainMediaKey ? '' : '(No Image)';
 
@@ -722,6 +871,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             $s1VideoCellStyle = $rowStyle;
             $s1VideoCellVal = $rawHoverVideo;
             if ($videoMeta) {
+                $localRelVideoPath = null;
                 if (!empty($videoMeta['diskPath'])) {
                     $realVid = realpath($videoMeta['diskPath']) ?: $videoMeta['diskPath'];
                     if (!isset($videoFiles[$realVid])) {
@@ -730,18 +880,24 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
                         $archiveName = 'video_' . $videoCounter++ . '_' . $videoMeta['filename'];
                         $videoFiles[$realVid] = [
                             'archivePath' => 'xl/media/videos/' . $archiveName,
+                            'zipRelPath'  => 'videos/' . $videoMeta['filename'],
                             'diskPath'    => $videoMeta['diskPath'],
+                            'filename'    => $videoMeta['filename'],
                             'ext'         => $vExt,
                             'size'        => $videoMeta['size'],
                         ];
                     }
+                    $localRelVideoPath = $videoFiles[$realVid]['zipRelPath'];
                 }
-                if (!empty($videoMeta['liveUrl'])) {
+                $linkTarget = ($localMediaLinks && $localRelVideoPath) ? $localRelVideoPath : ($videoMeta['liveUrl'] ?? '');
+                if ($linkTarget !== '') {
                     $rId = 'rId' . $s1RelCounter++;
                     $s1Hyperlinks[] = ['ref' => 'S' . ($rowIdx0 + 1), 'rId' => $rId];
-                    $s1ExternalRels[$rId] = $videoMeta['liveUrl'];
+                    $s1ExternalRels[$rId] = $linkTarget;
                     $s1VideoCellStyle = $linkStyle;
-                    $s1VideoCellVal = $videoMeta['liveUrl'];
+                    $s1VideoCellVal = ($localMediaLinks && $localRelVideoPath)
+                        ? ('▶ ' . $localRelVideoPath)
+                        : $linkTarget;
                 }
 
                 // Also add row to Sheet 3 (Hover Videos)
@@ -762,11 +918,11 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
 
                 $vLinkRId = 'rId' . $s3RelCounter++;
                 $s3Hyperlinks[] = ['ref' => 'E' . ($vRowIdx0 + 1), 'rId' => $vLinkRId];
-                $s3ExternalRels[$vLinkRId] = $videoMeta['liveUrl'];
+                $s3ExternalRels[$vLinkRId] = $linkTarget ?: $videoMeta['liveUrl'];
 
                 $realVidKey = !empty($videoMeta['diskPath']) ? (realpath($videoMeta['diskPath']) ?: $videoMeta['diskPath']) : null;
                 $embeddedPath = ($realVidKey && isset($videoFiles[$realVidKey]))
-                    ? $videoFiles[$realVidKey]['archivePath']
+                    ? ($localMediaLinks ? $videoFiles[$realVidKey]['zipRelPath'] : $videoFiles[$realVidKey]['archivePath'])
                     : '(External Video URL)';
                 $sizeStr = '-';
                 if (!empty($videoMeta['size'])) {
@@ -824,6 +980,7 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             foreach ($colors as $cIdx => $c) {
                 $cRowIdx0 = count($s2Rows);
                 $cImgSrc = trim((string)($c['image'] ?? '')) ?: $mainImgSrc;
+                $registerRawImageFile($cImgSrc);
                 $cMediaKey = $registerMedia($cImgSrc);
                 $cPlaceholder = $cMediaKey ? '' : '(No Image)';
 
@@ -1109,11 +1266,17 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
         $tmpZipPath = xlsxPackZipToFile($entries, $fileEntries);
 
         return [
-            'filePath' => $tmpZipPath,
-            'stats'    => [
+            'filePath'      => $tmpZipPath,
+            'rawImageFiles' => $rawImageFiles,
+            'rawVideoFiles' => array_reduce($videoFiles, static function ($acc, $vf) {
+                $acc[$vf['zipRelPath']] = $vf['diskPath'];
+                return $acc;
+            }, []),
+            'stats'         => [
                 'products'           => count($products),
                 'colorVariants'      => $colorVariantCount,
                 'uniqueImages'       => count($mediaFiles),
+                'rawImagesCount'     => count($rawImageFiles),
                 'hoverVideoProducts' => $hoverVideoProductCount,
                 'uniqueVideos'       => count($videoFiles),
                 'categories'         => count($categories),

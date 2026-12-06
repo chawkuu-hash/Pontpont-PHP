@@ -633,14 +633,17 @@ require_once __DIR__ . '/config/db.php';
                         <p class="text-xs text-stone-500">ပစ္စည်းအသစ်ထည့်သွင်းခြင်း၊ ဈေးနှုန်းနှင့် ပစ္စည်းအခြေအနေ (Out of Stock) စီမံခြင်း</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <button type="button" id="btnBackupProductsJson" onclick="downloadProductsBackupJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
-                            <i data-lucide="database-backup" class="w-4 h-4"></i> Backup (JSON)
+                        <button type="button" id="btnBackupProductsFullZip" onclick="downloadFullProductsBackupZip()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="archive" class="w-4 h-4"></i> Full Backup (.zip = Excel + ပုံ/Video)
                         </button>
                         <button type="button" id="btnExportProductsExcel" onclick="exportProductsExcel()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
-                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel (.xlsx + ပုံ/Video)
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Excel (.xlsx)
+                        </button>
+                        <button type="button" id="btnBackupProductsJson" onclick="downloadProductsBackupJSON()" class="bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i data-lucide="database-backup" class="w-4 h-4"></i> Backup (JSON)
                         </button>
                         <button type="button" onclick="openProductsRestoreModal()" class="bg-stone-800 hover:bg-stone-900 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
-                            <i data-lucide="upload" class="w-4 h-4"></i> Restore (JSON)
+                            <i data-lucide="upload" class="w-4 h-4"></i> Restore (.zip / .json)
                         </button>
                         <button onclick="openProductForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20">
                             <i data-lucide="plus" class="w-4 h-4"></i> ပစ္စည်းအသစ် ထည့်မည်
@@ -652,7 +655,7 @@ require_once __DIR__ . '/config/db.php';
                 <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-900">
                     <div class="flex items-center gap-2">
                         <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                        <span><strong>Products Backup စနစ်:</strong> <strong>Excel (.xlsx + ပုံ/Video)</strong> ဖြင့် အိတ်ပုံများ (ပင်မပုံ + အရောင်အလိုက်ပုံများ) နှင့် Hover Video ဖိုင်/Link များအားလုံးကို Excel ထဲတွင် တစ်ပါတည်း ထည့်သွင်း Backup ထုတ်နိုင်ပြီး၊ <strong>JSON Backup</strong> ဖြင့် Restore ပြန်တင်နိုင်ပါသည်။</span>
+                        <span><strong>Products Backup စနစ်:</strong> <strong>Full Backup (.zip)</strong> ဖြင့် Excel (`.xlsx`) + မူရင်းအိတ်ပုံဖိုင်များ (`images/`) + Video ဖိုင်အပြည့်အစုံ (`videos/`) + JSON Backup တို့ကို တစ်ပေါင်းတည်း သိမ်းဆည်းပြီး <strong>Restore (.zip / .json)</strong> ဖြင့် ပြန်တင်နိုင်ပါသည်။</span>
                     </div>
                     <span id="lastProductsBackupLabel" class="font-bold text-emerald-700 whitespace-nowrap">နောက်ဆုံး Backup: မဆွဲရသေးပါ</span>
                 </div>
@@ -2139,7 +2142,7 @@ require_once __DIR__ . '/config/db.php';
                     </div>
                     <div>
                         <h4 class="font-black text-sm text-stone-900">Products Backup ပြန်တင်ခြင်း (Restore)</h4>
-                        <p class="text-[11px] text-stone-500">သိမ်းဆည်းထားသော `.json` Backup ဖိုင်မှ ကုန်ပစ္စည်းများ ပြန်လည်ထည့်သွင်းမည်</p>
+                        <p class="text-[11px] text-stone-500">သိမ်းဆည်းထားသော `.zip` (Full Backup + ပုံ/Video) သို့မဟုတ် `.json` ဖိုင်မှ ပြန်လည်ထည့်သွင်းမည်</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeProductsRestoreModal()" class="text-stone-400 hover:text-stone-700 p-1">
@@ -2149,8 +2152,8 @@ require_once __DIR__ . '/config/db.php';
 
             <div class="space-y-3">
                 <div>
-                    <label class="block font-bold text-stone-800 mb-1.5">1. Backup JSON ဖိုင် ရွေးချယ်ပါ (.json)</label>
-                    <input type="file" id="restoreProductsFileInput" accept=".json,application/json" onchange="handleRestoreFileSelect(event)" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 bg-stone-50 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-600 file:text-white hover:file:bg-amber-700 cursor-pointer">
+                    <label class="block font-bold text-stone-800 mb-1.5">1. Backup ဖိုင် ရွေးချယ်ပါ (.zip သို့မဟုတ် .json)</label>
+                    <input type="file" id="restoreProductsFileInput" accept=".zip,.json,application/zip,application/json" onchange="handleRestoreFileSelect(event)" class="w-full px-3 py-2.5 rounded-xl border border-stone-300 bg-stone-50 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-600 file:text-white hover:file:bg-amber-700 cursor-pointer">
                 </div>
 
                 <!-- Parsed Preview -->
@@ -6215,6 +6218,7 @@ Store Information:
         // ===================================================================
         const LAST_PRODUCTS_BACKUP_KEY = 'pontpont_last_products_backup';
         let parsedRestoreBackupPayload = null;
+        let parsedRestoreZipFile = null;
 
         function updateLastProductsBackupLabel() {
             const labelEl = document.getElementById('lastProductsBackupLabel');
@@ -6300,6 +6304,51 @@ Store Information:
                 str = "'" + str;
             }
             return `"${str.replace(/"/g, '""')}"`;
+        }
+
+        async function downloadFullProductsBackupZip() {
+            const btn = document.getElementById('btnBackupProductsFullZip');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Full Backup (.zip) ထုတ်နေသည်...`;
+                lucide.createIcons();
+            }
+            try {
+                const res = await fetch('api/export_products_excel.php?mode=zip', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                const contentType = res.headers.get('content-type') || '';
+                if (!res.ok || contentType.includes('application/json')) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || `HTTP ${res.status} Full Backup မအောင်မြင်ပါ။`);
+                }
+
+                const blob = await res.blob();
+                const prodCount = Number(res.headers.get('X-Backup-Products-Count') || (shopData.products || []).length);
+                const colorCount = Number(res.headers.get('X-Backup-Colors-Count') || 0);
+                const imgCount = Number(res.headers.get('X-Backup-Images-Count') || 0);
+                const vidCount = Number(res.headers.get('X-Backup-Videos-Count') || 0);
+
+                const disp = res.headers.get('content-disposition') || '';
+                const match = disp.match(/filename="?([^";]+)"?/i);
+                const stamp = new Date().toISOString().split('T')[0];
+                const filename = match ? match[1] : `pontpont_products_full_backup_${stamp}.zip`;
+
+                triggerBlobDownload(blob, filename);
+                saveLastProductsBackupMeta(prodCount);
+                alert(`✅ Full Backup Package (.zip) အောင်မြင်စွာ Download ဆွဲပြီးပါပြီ!\n\n📦 ကုန်ပစ္စည်း: ${prodCount} မျိုး (Excel + JSON ပါဝင်)\n🎨 အရောင်ခွဲ: ${colorCount} ခု\n🖼️ မူရင်းအိတ်ပုံ (images/): ${imgCount} ပုံ\n🎬 Video ဖိုင်အပြည့်အစုံ (videos/): ${vidCount} ဖိုင်\n📄 ဖိုင်အမည်: ${filename}\n\n💡 ZIP ကို ဖြည်ပြီး Excel ဖွင့်ပါက Video များကို Offline ဖြင့် တိုက်ရိုက် နှိပ်ဖွင့်ကြည့်နိုင်ပါသည်။`);
+            } catch (err) {
+                alert('Full Backup (.zip) ထုတ်ရာတွင် အမှားဖြစ်ပွားပါသည်: ' + (err.message || err));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    lucide.createIcons();
+                }
+            }
         }
 
         async function exportProductsExcel() {
@@ -6440,6 +6489,7 @@ Store Information:
 
         function openProductsRestoreModal() {
             parsedRestoreBackupPayload = null;
+            parsedRestoreZipFile = null;
             const fileInput = document.getElementById('restoreProductsFileInput');
             if (fileInput) fileInput.value = '';
             const preview = document.getElementById('restorePreviewBox');
@@ -6493,6 +6543,7 @@ Store Information:
         async function handleRestoreFileSelect(e) {
             const file = e.target.files && e.target.files[0];
             parsedRestoreBackupPayload = null;
+            parsedRestoreZipFile = null;
             const preview = document.getElementById('restorePreviewBox');
             const btn = document.getElementById('btnExecuteProductRestore');
             const statusBox = document.getElementById('restoreStatusBox');
@@ -6501,6 +6552,19 @@ Store Information:
 
             if (!file) {
                 if (preview) preview.classList.add('hidden');
+                return;
+            }
+
+            if (file.name.toLowerCase().endsWith('.zip') || file.type === 'application/zip' || file.type === 'application/x-zip-compressed') {
+                parsedRestoreZipFile = file;
+                const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                document.getElementById('restorePreviewCount').innerText = 'Full Backup (.zip)';
+                document.getElementById('restorePreviewMeta').innerText =
+                    `ဖိုင်: ${file.name} (${sizeMb} MB) • Excel + JSON + ပုံများ + Video များ ပါဝင်သော Full Backup`;
+                document.getElementById('restorePreviewSample').innerText =
+                    `Restore နှိပ်ပါက products_backup.json နှင့်တကွ images/ နှင့် videos/ ဖိုင်များကို Server ပေါ်သို့ ပြန်လည်ထည့်သွင်းပေးပါမည်။`;
+                if (preview) preview.classList.remove('hidden');
+                if (btn) btn.disabled = false;
                 return;
             }
 
@@ -6539,8 +6603,8 @@ Store Information:
         }
 
         async function executeProductsRestore() {
-            if (!parsedRestoreBackupPayload) {
-                showRestoreStatus('Backup JSON ဖိုင်ကို ဦးစွာ ရွေးချယ်ပါ။', true);
+            if (!parsedRestoreBackupPayload && !parsedRestoreZipFile) {
+                showRestoreStatus('Backup (.zip သို့မဟုတ် .json) ဖိုင်ကို ဦးစွာ ရွေးချယ်ပါ။', true);
                 return;
             }
             const modeEl = document.querySelector('input[name="restoreMode"]:checked');
@@ -6565,17 +6629,30 @@ Store Information:
             lucide.createIcons();
 
             try {
-                const res = await fetch('api/shop.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'RESTORE_PRODUCTS_BACKUP',
-                        mode,
-                        restoreCategories,
-                        backup: parsedRestoreBackupPayload
-                    })
-                });
-                const data = await res.json();
+                let res;
+                if (parsedRestoreZipFile) {
+                    const fd = new FormData();
+                    fd.append('action', 'RESTORE_PRODUCTS_BACKUP');
+                    fd.append('mode', mode);
+                    fd.append('restoreCategories', restoreCategories ? '1' : '0');
+                    fd.append('backupZip', parsedRestoreZipFile);
+                    res = await fetch('api/shop.php', {
+                        method: 'POST',
+                        body: fd
+                    });
+                } else {
+                    res = await fetch('api/shop.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'RESTORE_PRODUCTS_BACKUP',
+                            mode,
+                            restoreCategories,
+                            backup: parsedRestoreBackupPayload
+                        })
+                    });
+                }
+                const data = await safeParseJsonResponse(res);
                 if (!res.ok || !data.ok) {
                     throw new Error(data.error || 'Restore မအောင်မြင်ပါ။');
                 }
@@ -6587,7 +6664,10 @@ Store Information:
                 }
 
                 const s = data.summary || {};
-                showRestoreStatus(`✅ Restore အောင်မြင်ပါသည်! အသစ်ထည့်: ${s.inserted || 0} မျိုး • Update: ${s.updated || 0} မျိုး • Categories အသစ်: ${s.categoriesAdded || 0} ခု`, false);
+                const mediaNote = (s.imagesRestored || s.videosRestored)
+                    ? ` • ပုံ Restore: ${s.imagesRestored || 0} ပုံ • Video Restore: ${s.videosRestored || 0} ဖိုင်`
+                    : '';
+                showRestoreStatus(`✅ Restore အောင်မြင်ပါသည်! အသစ်ထည့်: ${s.inserted || 0} မျိုး • Update: ${s.updated || 0} မျိုး • Categories အသစ်: ${s.categoriesAdded || 0} ခု${mediaNote}`, false);
             } catch (err) {
                 showRestoreStatus('Restore မအောင်မြင်ပါ: ' + (err.message || err), true);
             } finally {

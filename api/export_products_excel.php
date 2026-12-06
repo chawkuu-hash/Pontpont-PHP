@@ -84,7 +84,7 @@ try {
         $isOutOfStock = isset($p['outOfStock']) ? ((int)$p['outOfStock'] === 1) : ((int)($p['stock'] ?? 1) <= 0);
         $backupProducts[] = [
             'id'               => (string)$p['id'],
-            'productCode'      => !empty($p['productCode']) ? (string)$p['productCode'] : '',
+            'productCode'      => !empty($p['productCode']) ? (string)$p['productCode'] : null,
             'nameEn'           => (string)($p['nameEn'] ?? ''),
             'nameMm'           => (string)($p['nameMm'] ?? ''),
             'category'         => (string)($p['category'] ?? ''),
@@ -93,42 +93,121 @@ try {
             'originalPrice'    => $p['originalPrice'] !== null ? (int)$p['originalPrice'] : null,
             'wholesalePrice'   => $p['wholesalePrice'] !== null ? (int)$p['wholesalePrice'] : null,
             'image'            => (string)($p['image'] ?? ''),
-            'hoverVideo'       => !empty($p['hoverVideo']) ? (string)$p['hoverVideo'] : '',
+            'hoverVideo'       => !empty($p['hoverVideo']) ? (string)$p['hoverVideo'] : null,
             'colors'           => $colors,
-            'badge'            => !empty($p['badge']) ? (string)$p['badge'] : '',
+            'badge'            => !empty($p['badge']) ? (string)$p['badge'] : null,
             'rating'           => (float)($p['rating'] ?? 5.0),
             'reviewsCount'     => (int)($p['reviewsCount'] ?? 1),
+            'stock'            => $isOutOfStock ? 0 : 1,
             'outOfStock'       => $isOutOfStock,
             'isPromotion'      => !empty($p['isPromotion']),
-            'promotionEndDate' => !empty($p['promotionEndDate']) ? (string)$p['promotionEndDate'] : '',
+            'promotionEndDate' => !empty($p['promotionEndDate']) ? (string)$p['promotionEndDate'] : null,
             'material'         => (string)($p['material'] ?? ''),
             'dimensions'       => (string)($p['dimensions'] ?? ''),
             'descriptionEn'    => (string)($p['descriptionEn'] ?? ''),
             'descriptionMm'    => (string)($p['descriptionMm'] ?? ''),
+            'sortOrder'        => (int)($p['sortOrder'] ?? 0),
         ];
     }
 
     if (empty($backupProducts)) {
         http_response_code(400);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => false, 'error' => 'Excel Export ထုတ်ရန် ကုန်ပစ္စည်း မရှိသေးပါ။'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'error' => 'Backup ထုတ်ရန် ကုန်ပစ္စည်း မရှိသေးပါ။'], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
     $catStmt = $pdo->query("SELECT id, labelEn, labelMm, sortOrder FROM categories ORDER BY sortOrder ASC");
     $backupCategories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
 
+    $productBadges = [];
+    try {
+        $badgeStmt = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'product_badges' LIMIT 1");
+        $badgeStmt->execute();
+        $badgeVal = $badgeStmt->fetchColumn();
+        if ($badgeVal) {
+            $decodedBadges = json_decode((string)$badgeVal, true);
+            if (is_array($decodedBadges)) {
+                $productBadges = array_values(array_filter(array_map('strval', $decodedBadges)));
+            }
+        }
+    } catch (\Throwable $e) {}
+
     $mmNow = time() + 23400; // UTC+6:30 Myanmar Time
+    $stamp = gmdate('Y-m-d', $mmNow);
     $meta = [
         'exportedAtLocal' => gmdate('Y-m-d H:i:s', $mmNow) . ' +06:30',
         'exportedBy'      => (string)($sessionUser['email'] ?? 'admin'),
     ];
 
+    $mode = strtolower(trim((string)($_GET['mode'] ?? ($_POST['mode'] ?? 'xlsx'))));
     $shopBaseUrl = function_exists('getShopBaseUrl') ? getShopBaseUrl($pdo) : 'https://pontpontbagshop.com';
+
+    if ($mode === 'zip') {
+        $xlsx = buildProductsExcelBackupXlsx($backupProducts, $backupCategories, $meta, __DIR__ . '/..', $shopBaseUrl, [
+            'localMediaLinks' => true
+        ]);
+        $xlsxPath = $xlsx['filePath'];
+        $stats = $xlsx['stats'];
+        $xlsxEntryName = "pontpont_products_backup_{$stamp}.xlsx";
+
+        $jsonBackupPayload = [
+            'backupType'      => 'pontpont_products_backup',
+            'schemaVersion'   => 2,
+            'exportedAt'      => gmdate('Y-m-d\TH:i:s\Z'),
+            'exportedAtLocal' => $meta['exportedAtLocal'],
+            'exportedBy'      => $meta['exportedBy'],
+            'productCount'    => count($backupProducts),
+            'categoryCount'   => count($backupCategories),
+            'categories'      => $backupCategories,
+            'productBadges'   => $productBadges,
+            'products'        => $backupProducts,
+        ];
+
+        $readmeText = "Pont Pont Handbag Shop - Full Products Backup Package\r\n"
+            . "Exported At: {$meta['exportedAtLocal']}\r\n"
+            . "Products: {$stats['products']} | Color Variants: {$stats['colorVariants']} | Images: {$stats['rawImagesCount']} | Videos: {$stats['uniqueVideos']}\r\n\r\n"
+            . "Contents:\r\n"
+            . "1. {$xlsxEntryName} - Excel file with embedded bag photos & offline video links (extract ZIP first so Excel opens videos/ files locally)\r\n"
+            . "2. videos/ - All full product mouse-over video files (.mp4 / .webm / .mov)\r\n"
+            . "3. images/ - All original product & color variant image files\r\n"
+            . "4. products_backup.json - Full database JSON backup\r\n\r\n"
+            . "Restore: Upload this entire .zip file in Admin Dashboard > Products > Restore (.zip / .json) to restore all products, categories, images, and videos.\r\n";
+
+        $zipStringEntries = [
+            'products_backup.json' => json_encode($jsonBackupPayload, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT),
+            'README_BACKUP.txt'    => $readmeText,
+        ];
+        $zipFileEntries = array_merge(
+            [$xlsxEntryName => $xlsxPath],
+            $xlsx['rawImageFiles'] ?? [],
+            $xlsx['rawVideoFiles'] ?? []
+        );
+
+        $fullZipPath = xlsxPackZipToFile($zipStringEntries, $zipFileEntries);
+        @unlink($xlsxPath);
+
+        $zipFilename = "pontpont_products_full_backup_{$stamp}.zip";
+        $zipSize = (int)filesize($fullZipPath);
+
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="' . $zipFilename . '"');
+        header('Content-Length: ' . $zipSize);
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('X-Content-Type-Options: nosniff');
+        header('X-Backup-Products-Count: ' . (int)$stats['products']);
+        header('X-Backup-Colors-Count: ' . (int)$stats['colorVariants']);
+        header('X-Backup-Images-Count: ' . (int)($stats['rawImagesCount'] ?? $stats['uniqueImages']));
+        header('X-Backup-Videos-Count: ' . (int)($stats['uniqueVideos'] ?? 0));
+
+        readfile($fullZipPath);
+        @unlink($fullZipPath);
+        exit;
+    }
+
     $xlsx = buildProductsExcelBackupXlsx($backupProducts, $backupCategories, $meta, __DIR__ . '/..', $shopBaseUrl);
     $filePath = $xlsx['filePath'];
     $stats = $xlsx['stats'];
-    $stamp = gmdate('Y-m-d', $mmNow);
     $filename = "pontpont_products_backup_{$stamp}.xlsx";
     $fileSize = (int)filesize($filePath);
 
