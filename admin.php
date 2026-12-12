@@ -1755,6 +1755,60 @@ require_once __DIR__ . '/config/db.php';
                         </div>
                     </div>
 
+                    <!-- Make.com AI Webhook Integration -->
+                    <div class="bg-gradient-to-br from-violet-50 to-purple-50/40 border border-violet-200 rounded-3xl p-5 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-violet-200/60 pb-3">
+                            <div>
+                                <h4 class="text-sm font-black text-violet-950 flex items-center gap-2">
+                                    <i data-lucide="workflow" class="w-4 h-4 text-violet-600"></i>
+                                    ⚡ Make.com AI Webhook ချိတ်ဆက်မှု (Website AI Chatbot API)
+                                </h4>
+                                <p class="text-[11px] text-violet-700 mt-0.5">Make.com Scenario (HTTP Request Module) မှ Website AI Chatbot ကို တိုက်ရိုက် ချိတ်ဆက်မေးမြန်းနိုင်ပါသည်</p>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer shrink-0 bg-white px-3 py-1.5 rounded-xl border border-violet-200 shadow-xs">
+                                <input type="checkbox" id="adminMakeAiEnabled" checked class="w-4 h-4 accent-violet-600 rounded">
+                                <span class="text-xs font-bold text-violet-900">Make.com AI ဖွင့်ထားမည်</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                            <div class="bg-white p-3.5 rounded-2xl border border-violet-100">
+                                <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">Make.com Webhook URL (POST)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="adminMakeWebhookUrl" readonly class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 bg-stone-50 text-[11px]" value="https://pontpontbagshop.com/api/webhook_make.php">
+                                    <button type="button" onclick="copyMakeWebhookUrl()" class="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-xl font-bold flex items-center gap-1.5 transition shrink-0">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                                    </button>
+                                </div>
+                                <span class="text-[11px] text-stone-400 block mt-1.5">Make.com &gt; HTTP &gt; Make a request (Method: <code>POST</code>, Body type: <code>Raw / JSON</code>) တွင် ထည့်ပါ</span>
+                            </div>
+
+                            <div class="bg-white p-3.5 rounded-2xl border border-violet-100">
+                                <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">Webhook Secret Token (Optional လုံခြုံရေးကုဒ်)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="adminMakeWebhookSecret" placeholder="အလွတ်ထားပါက Secret မလိုဘဲ တိုက်ရိုက်သုံးနိုင်သည်" class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 text-[11px]">
+                                    <button type="button" onclick="generateMakeWebhookSecret()" class="px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-xl font-bold shrink-0 transition">
+                                        Generate
+                                    </button>
+                                </div>
+                                <span class="text-[11px] text-stone-400 block mt-1.5">ထည့်ထားပါက Make.com Header <code>X-Webhook-Secret</code> တွင် တူညီအောင် ထည့်ပေးရပါမည်</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-2xl border border-violet-100 space-y-2 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-[11px] text-stone-600">
+                                    <b>JSON Body ဥပမာ:</b> <code class="bg-stone-100 px-2 py-0.5 rounded">{"message": "ဘေးလွယ်အိတ် ဈေးဘယ်လောက်လဲ", "sessionId": "make-user-1", "userName": "Customer"}</code>
+                                </div>
+                                <button type="button" onclick="testMakeWebhook()" id="btnTestMakeWebhook" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition shrink-0 shadow-xs">
+                                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                    <span id="btnTestMakeWebhookText">Make.com Webhook စမ်းသပ်မည်</span>
+                                </button>
+                            </div>
+                            <div id="makeWebhookTestResult" class="hidden mt-2 p-3 rounded-2xl text-xs font-semibold"></div>
+                        </div>
+                    </div>
+
                     <!-- Submit Actions -->
                     <div class="text-right">
                         <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-7 rounded-2xl text-xs transition shadow-lg shadow-emerald-600/30 flex items-center gap-2 ml-auto">
@@ -5611,6 +5665,22 @@ Store Information:
                     : 'https://pontpontbagshop.com';
                 tgWebhookEl.value = origin.replace(/\/+$/, '') + '/api/webhook_telegram.php';
             }
+
+            const makeEnabledEl = document.getElementById('adminMakeAiEnabled');
+            if (makeEnabledEl) {
+                makeEnabledEl.checked = (sets.make_ai_enabled !== '0');
+            }
+            const makeSecretEl = document.getElementById('adminMakeWebhookSecret');
+            if (makeSecretEl) {
+                makeSecretEl.value = sets.make_webhook_secret || '';
+            }
+            const makeWebhookEl = document.getElementById('adminMakeWebhookUrl');
+            if (makeWebhookEl) {
+                const origin = (window.location && window.location.protocol === 'https:')
+                    ? window.location.origin
+                    : 'https://pontpontbagshop.com';
+                makeWebhookEl.value = origin.replace(/\/+$/, '') + '/api/webhook_make.php';
+            }
         }
 
         async function handleSaveChatbot(e) {
@@ -5660,13 +5730,18 @@ Store Information:
                 const tgBotToken = document.getElementById('adminTgBotToken')?.value.trim() || '';
                 const tgWebhookSecret = document.getElementById('adminTgWebhookSecret')?.value.trim() || '';
 
+                const makeAiEnabled = document.getElementById('adminMakeAiEnabled')?.checked ? '1' : '0';
+                const makeWebhookSecret = document.getElementById('adminMakeWebhookSecret')?.value.trim() || '';
+
                 const channelSettings = {
                     facebook_messenger_enabled: fbEnabled,
                     facebook_page_access_token: fbToken,
                     facebook_verify_token: fbVerifyToken,
                     facebook_app_secret: fbAppSecret,
                     telegram_ai_enabled: tgAiEnabled,
-                    telegram_webhook_secret: tgWebhookSecret
+                    telegram_webhook_secret: tgWebhookSecret,
+                    make_ai_enabled: makeAiEnabled,
+                    make_webhook_secret: makeWebhookSecret
                 };
                 if (tgBotToken !== '') {
                     channelSettings.telegram_bot_token = tgBotToken;
@@ -5733,6 +5808,64 @@ Store Information:
 
         function copyTgWebhookUrl() {
             copyAdminInputValue('adminTgWebhookUrl', 'Telegram Webhook URL');
+        }
+
+        function copyMakeWebhookUrl() {
+            copyAdminInputValue('adminMakeWebhookUrl', 'Make.com AI Webhook URL');
+        }
+
+        function generateMakeWebhookSecret() {
+            const el = document.getElementById('adminMakeWebhookSecret');
+            if (!el) return;
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            let token = 'pp_make_';
+            for (let i = 0; i < 24; i++) {
+                token += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            el.value = token;
+        }
+
+        async function testMakeWebhook() {
+            const resultBox = document.getElementById('makeWebhookTestResult');
+            const btn = document.getElementById('btnTestMakeWebhook');
+            const btnText = document.getElementById('btnTestMakeWebhookText');
+            const secret = document.getElementById('adminMakeWebhookSecret')?.value.trim() || '';
+
+            if (btn) btn.disabled = true;
+            if (btnText) btnText.innerText = 'စမ်းသပ်နေသည်...';
+            if (resultBox) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-stone-100 text-stone-700 block';
+                resultBox.innerHTML = 'Make.com AI Webhook သို့ စမ်းသပ်မေးမြန်းနေပါသည်...';
+            }
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (secret) headers['X-Webhook-Secret'] = secret;
+                const res = await fetch('api/webhook_make.php', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        message: 'မင်္ဂလာပါ ဘေးလွယ်အိတ်လေးတွေ ဈေးနှုန်းဘယ်လောက်လဲ',
+                        sessionId: 'make-admin-test',
+                        userName: 'Admin Test',
+                        channel: 'make'
+                    })
+                });
+                const data = await safeParseJsonResponse(res);
+                if (data.ok) {
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900 block';
+                    resultBox.innerHTML = `✓ Make.com Webhook အလုပ်လုပ်ပါသည်! 🎉<br><b>Provider/Model:</b> ${escapeHtml(data.provider || '-')} / ${escapeHtml(data.model || '-')}<br><b>Products Found:</b> ${data.productCount || 0}<br><b>AI Reply:</b> <div class="mt-1 p-2 bg-white rounded-xl border border-emerald-200 font-normal whitespace-pre-wrap">${escapeHtml(data.reply || '')}</div>`;
+                } else {
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                    resultBox.innerHTML = `✗ စမ်းသပ်မှု မအောင်မြင်ပါ: ${escapeHtml(data.error || data.reply || 'Webhook test failed')}`;
+                }
+            } catch (err) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                resultBox.innerHTML = `✗ Error: ${escapeHtml(err.message || err)}`;
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = 'Make.com Webhook စမ်းသပ်မည်';
+            }
         }
 
         async function setupTelegramWebhook() {

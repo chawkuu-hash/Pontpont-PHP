@@ -570,7 +570,7 @@ function buildScopedResponse($pdo, $sessionUser) {
     try {
         $setStmt = $pdo->query("SELECT `key`, `value` FROM settings");
         while ($sRow = $setStmt->fetch()) {
-            if (!$isMainAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'telegram_webhook_secret', 'facebook_page_access_token', 'facebook_app_secret'])) {
+            if (!$isMainAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'telegram_webhook_secret', 'facebook_page_access_token', 'facebook_app_secret', 'make_webhook_secret'])) {
                 continue;
             }
             $settings[$sRow['key']] = $sRow['value'];
@@ -2650,6 +2650,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'shop_name', 'shop_name_mm', 'phone_1', 'phone_2', 'kpay_account',
                 'telegram_bot_token', 'telegram_chat_id', 'telegram_enabled',
                 'telegram_ai_enabled', 'telegram_webhook_secret',
+                'make_ai_enabled', 'make_webhook_secret',
                 'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_secret',
                 'app_version', 'app_min_version', 'app_download_url',
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
