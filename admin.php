@@ -181,6 +181,13 @@ require_once __DIR__ . '/config/db.php';
                     </div>
                     <span id="badgeChatbotStatus" class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">Active</span>
                 </button>
+                <button onclick="switchTab('community')" id="nav-community" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-purple-400"></i>
+                        <span>Community ထိန်းသိမ်းရေး</span>
+                    </div>
+                    <span id="badgeCommReports" class="hidden bg-rose-600 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">0</span>
+                </button>
             </nav>
         </div>
 
@@ -1927,6 +1934,74 @@ require_once __DIR__ . '/config/db.php';
                         </button>
                     </div>
                 </form>
+            </section>
+
+            <!-- ----------------------------------------------------------- -->
+            <!-- 11. COMMUNITY MODERATION PANE -->
+            <!-- ----------------------------------------------------------- -->
+            <section id="pane-community" class="pane space-y-6 hidden">
+                <!-- Moderation Rules & Settings -->
+                <form onsubmit="saveCommunityModerationSettings(event)" class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                            <i data-lucide="shield-alert" class="w-4 h-4 text-purple-600"></i> Community Social Network စည်းကမ်း နှင့် ထိန်းသိမ်းရေး ဆက်တင်များ
+                        </h5>
+                        <button type="button" onclick="loadCommunityModerationData()" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold transition">↻ Refresh</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-stone-50 border border-stone-200 cursor-pointer">
+                            <input type="checkbox" id="setCommEnabled" class="w-4 h-4 accent-purple-600 rounded">
+                            <span class="font-bold text-stone-800">Community Social Network ကို ဖွင့်ထားမည်</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-stone-50 border border-stone-200 cursor-pointer">
+                            <input type="checkbox" id="setCommAllowCreateGroup" class="w-4 h-4 accent-purple-600 rounded">
+                            <span class="font-bold text-stone-800">Customer များ Group Chat အသစ် ဖန်တီးခွင့်ပြုမည်</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1">တားမြစ်ထားသော ရိုင်းစိုင်းသည့် စကားလုံးများ (Blocked Words — ကော်မာ `,` သို့မဟုတ် Line ခြား၍ ထည့်ပါ)</label>
+                        <textarea id="setCommBlockedWords" rows="2" placeholder="ဥပမာ - spam, scam, ရိုင်းစိုင်းသည့်စကားလုံး..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-xs"></textarea>
+                        <span class="text-[11px] text-stone-400">ဤစကားလုံးများ ပါဝင်သည့် မက်ဆေ့ချ်များကို Group Chat နှင့် Private Chat တွင် အလိုအလျောက် ပိတ်ပင်တားမြစ်ပေးပါမည်။</span>
+                    </div>
+                    <div class="text-right">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold shadow-sm transition">
+                            💾 Community ဆက်တင် သိမ်းဆည်းမည်
+                        </button>
+                    </div>
+                </form>
+
+                <!-- User Reports Queue -->
+                <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-3 text-xs">
+                    <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2 border-b pb-3">
+                        <i data-lucide="flag" class="w-4 h-4 text-rose-600"></i> တိုင်ကြားထားသော မက်ဆေ့ချ်များ နှင့် အသုံးပြုသူများ (User Reports)
+                    </h5>
+                    <div id="commAdminReportsList" class="space-y-2.5 max-h-80 overflow-y-auto">
+                        <p class="text-stone-400 italic">Loading reports...</p>
+                    </div>
+                </div>
+
+                <!-- Members Moderation (Ban / Unban / Mute) -->
+                <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-3 text-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-3">
+                        <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4 text-amber-600"></i> အသုံးပြုသူများ ထိန်းချုပ်ရန် (Ban / Mute / Unban Members)
+                        </h5>
+                        <input type="text" id="commModMemberSearch" oninput="renderCommunityModerationMembers()" placeholder="အမည် သို့မဟုတ် Email ဖြင့် ရှာရန်..." class="sm:w-64 px-3 py-1.5 rounded-xl border border-stone-300 text-xs">
+                    </div>
+                    <div id="commAdminMembersList" class="space-y-2 max-h-96 overflow-y-auto">
+                        <p class="text-stone-400 italic">Loading members...</p>
+                    </div>
+                </div>
+
+                <!-- Recent Group Messages Moderation -->
+                <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-3 text-xs">
+                    <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2 border-b pb-3">
+                        <i data-lucide="message-square-warning" class="w-4 h-4 text-stone-700"></i> နောက်ဆုံး Group Chat မက်ဆေ့ချ်များ စစ်ဆေး/ဖျက်ရန်
+                    </h5>
+                    <div id="commAdminMessagesList" class="space-y-2 max-h-80 overflow-y-auto">
+                        <p class="text-stone-400 italic">Loading messages...</p>
+                    </div>
+                </div>
             </section>
         </div>
     </main>

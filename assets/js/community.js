@@ -403,17 +403,30 @@ async function loadActiveMessages(fullReset = false) {
             const div = document.createElement('div');
             div.className = `flex gap-2 ${m.isMine ? 'justify-end' : 'justify-start'}`;
             const roleTag = (m.senderRole === 'admin') ? `<span class="ml-1 px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Admin</span>` : '';
+            const amAdmin = socialState.currentUser && (socialState.currentUser.role === 'admin' || socialState.currentUser.role === 'sale_admin');
+            const adminBtns = (amAdmin && activeChat.type === 'group') ? `
+                <button type="button" onclick="adminInlineDeleteMsg(${m.id})" title="Delete message" class="text-[10px] text-stone-400 hover:text-red-600 ml-1">🗑️</button>
+                ${!m.isMine ? `<button type="button" onclick="adminInlineBanUser('${escapeHtml(m.senderId)}', '${escapeHtml(m.senderName)}')" title="Ban user" class="text-[10px] text-stone-400 hover:text-red-600 ml-0.5">🚫</button>` : ''}
+            ` : '';
+            const reportBtn = !m.isMine ? `<button type="button" onclick="reportMessagePrompt('${escapeHtml(m.senderId)}', ${m.id}, '${escapeHtml(m.message.slice(0, 120))}')" title="Report rude message" class="text-[10px] text-stone-400 hover:text-rose-600 ml-1.5">🚩</button>` : '';
+
             div.innerHTML = m.isMine ? `
                 <div class="max-w-[78%] bg-stone-900 text-white rounded-2xl rounded-br-none px-3.5 py-2.5 shadow-xs text-xs sm:text-sm">
                     <p class="whitespace-pre-wrap break-words">${escapeHtml(m.message)}</p>
-                    <p class="text-[9px] text-stone-400 text-right mt-1">${escapeHtml(formatMsgTime(m.createdAt))}</p>
+                    <div class="flex items-center justify-end gap-1 mt-1">
+                        <span class="text-[9px] text-stone-400">${escapeHtml(formatMsgTime(m.createdAt))}</span>
+                        ${adminBtns}
+                    </div>
                 </div>
             ` : `
                 ${renderAvatarHtml({ name: m.senderName, avatar: m.senderAvatar }, 'w-8 h-8 mt-0.5')}
                 <div class="max-w-[78%] bg-white border border-stone-200 text-stone-800 rounded-2xl rounded-bl-none px-3.5 py-2.5 shadow-xs text-xs sm:text-sm">
                     <p class="text-[11px] font-extrabold text-amber-800 mb-0.5">${escapeHtml(m.senderName)}${roleTag}</p>
                     <p class="whitespace-pre-wrap break-words">${escapeHtml(m.message)}</p>
-                    <p class="text-[9px] text-stone-400 mt-1">${escapeHtml(formatMsgTime(m.createdAt))}</p>
+                    <div class="flex items-center gap-1 mt-1">
+                        <span class="text-[9px] text-stone-400">${escapeHtml(formatMsgTime(m.createdAt))}</span>
+                        ${reportBtn}${adminBtns}
+                    </div>
                 </div>
             `;
             feed.appendChild(div);
@@ -553,11 +566,61 @@ async function inviteFriendToActiveGroup(targetUserId, btnEl) {
     }
 }
 
+async function reportMessagePrompt(targetUserId, messageId, preview) {
+    const reason = prompt('တိုင်ကြားလိုသည့် အကြောင်းပြချက် ထည့်ပါ (ဥပမာ - ရိုင်းစိုင်းသော စကားလုံး / Spam):', 'ရိုင်းစိုင်းသော အပြုအမူ / စကားလုံး');
+    if (reason === null) return;
+    const { data } = await socialApi('REPORT_USER', {
+        targetUserId,
+        messageType: activeChat.type || 'group',
+        messageId,
+        messagePreview: preview,
+        reason: reason.trim() || 'ရိုင်းစိုင်းသော စကားလုံး'
+    });
+    if (data && data.ok) {
+        alert('Admin ထံသို့ တိုင်ကြားပြီးပါပြီ။ ကျေးဇူးတင်ပါသည် 🙏');
+    } else {
+        alert((data && data.error) || 'Report failed');
+    }
+}
+
+async function adminInlineDeleteMsg(messageId) {
+    if (!confirm('ဤမက်ဆေ့ချ်ကို ဖျက်မည်လား?')) return;
+    const { data } = await socialApi('ADMIN_DELETE_GROUP_MESSAGE', { messageId });
+    if (data && data.ok) await loadActiveMessages(true);
+}
+
+async function adminInlineBanUser(targetUserId, name) {
+    const reason = prompt(`"${name}" ကို Community မှ ထုတ်ပယ် (Ban) မည့် အကြောင်းပြချက်:`, 'ရိုင်းစိုင်းသော အပြုအမူ');
+    if (reason === null) return;
+    const deleteMessages = confirm('ထိုသူ ပို့ထားသော Group Chat မက်ဆေ့ချ်များကိုပါ ဖျက်မည်လား?');
+    const { data } = await socialApi('ADMIN_BAN_USER', { targetUserId, ban: true, reason, deleteMessages });
+    if (data && data.ok) {
+        await initCommunity();
+    } else {
+        alert((data && data.error) || 'Ban failed');
+    }
+}
+
 async function initCommunity() {
     try {
         const { status, data } = await socialApi('GET_BOOTSTRAP');
         if (status === 401 || (data && data.authRequired)) {
             showAuthGate();
+            return;
+        }
+        if (status === 403 && data && (data.banned || data.communityDisabled)) {
+            document.getElementById('communityAuthGate').classList.add('hidden');
+            document.getElementById('communityWorkspace').classList.add('hidden');
+            document.getElementById('headerLogoutBtn').classList.remove('hidden');
+            const notice = document.createElement('div');
+            notice.className = 'max-w-md mx-auto my-12 bg-white rounded-3xl border border-red-200 shadow-xl p-6 text-center space-y-3';
+            notice.innerHTML = `
+                <div class="text-3xl">${data.banned ? '🚫' : '🔒'}</div>
+                <h2 class="text-base font-extrabold text-red-700">${escapeHtml(data.error || 'Access Restricted')}</h2>
+                ${data.banReason ? `<p class="text-xs text-stone-600 bg-red-50 p-3 rounded-xl border border-red-100">${escapeHtml(data.banReason)}</p>` : ''}
+                <a href="index.php" class="inline-block px-5 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-bold">ဆိုင်သို့ ပြန်သွားမည်</a>
+            `;
+            document.body.appendChild(notice);
             return;
         }
         if (data && data.ok) {

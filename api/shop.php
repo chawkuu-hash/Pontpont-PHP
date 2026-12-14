@@ -2719,6 +2719,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
                 'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges',
                 'social_box_enabled', 'social_box_title', 'social_box_subtitle', 'social_box_vibers', 'social_box_links',
+                'community_enabled', 'community_allow_create_group', 'community_blocked_words',
                 'seo_title', 'seo_description', 'seo_keywords', 'seo_og_image',
                 'google_site_verification', 'facebook_domain_verification'
             ];

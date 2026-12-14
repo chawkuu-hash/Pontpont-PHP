@@ -195,13 +195,17 @@
                 'theme': ['ဆိုင် Theme ဒီဇိုင်း (Store Theme)', 'စတိုးဆိုင်၏ အရောင်နှင့် Layout ဒီဇိုင်း ပြောင်းလဲခြင်း'],
                 'settings': ['ဆိုင် ဆက်တင်များနှင့် အသိပေးစနစ် (Settings)', 'ဆိုင်အချက်အလက်များနှင့် Telegram အော်ဒါအသိပေးစနစ် ပြင်ဆင်ခြင်း'],
                 'reports': ['အရောင်း စာရင်းချုပ် (Sales Reports)', 'အပတ်စဉ်နှင့် လစဉ် အရောင်းစာရင်း၊ ဘဏ္ဍာရေး အစီရင်ခံစာနှင့် စာရင်းချုပ် ထုတ်ယူခြင်း'],
-                'chatbot': ['AI Chatbot ဆက်တင်များ (AI Assistant)', 'ဖောက်သည်များနှင့် ၂၄ နာရီ စကားပြောဆိုမည့် AI Provider (Gemini / OpenAI / Groq) နှင့် Prompt များကို စီမံခြင်း']
+                'chatbot': ['AI Chatbot ဆက်တင်များ (AI Assistant)', 'ဖောက်သည်များနှင့် ၂၄ နာရီ စကားပြောဆိုမည့် AI Provider (Gemini / OpenAI / Groq) နှင့် Prompt များကို စီမံခြင်း'],
+                'community': ['Community ထိန်းသိမ်းရေး (Moderation)', 'အပျက်သဘောဆောင်သူ၊ ရိုင်းစိုင်းသူများကို Mute/Ban ပြုလုပ်ခြင်းနှင့် တားမြစ်စကားလုံးများ စီမံခြင်း']
             };
             if (titles[tab]) {
                 document.getElementById('pageTitle').innerText = titles[tab][0];
                 document.getElementById('pageSubtitle').innerText = titles[tab][1];
             }
 
+            if (tab === 'community') {
+                loadCommunityModerationData();
+            }
             if (tab === 'chat-history') {
                 loadChatLogs();
             }
@@ -4818,4 +4822,231 @@ Store Information:
                 btn.innerHTML = origHtml;
                 lucide.createIcons();
             }
+        }
+
+        // ===================================================================
+        // COMMUNITY MODERATION (BAN / MUTE / DELETE / BLOCKED WORDS)
+        // ===================================================================
+        let commModData = { members: [], reports: [], recentMessages: [] };
+
+        async function loadCommunityModerationData() {
+            const s = (shopData && shopData.settings) ? shopData.settings : {};
+            const enEl = document.getElementById('setCommEnabled');
+            const crEl = document.getElementById('setCommAllowCreateGroup');
+            const bwEl = document.getElementById('setCommBlockedWords');
+            if (enEl) enEl.checked = (s.community_enabled !== '0');
+            if (crEl) crEl.checked = (s.community_allow_create_group !== '0');
+            if (bwEl) bwEl.value = s.community_blocked_words || '';
+
+            try {
+                const res = await fetch('api/social.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'ADMIN_GET_MODERATION_DATA' })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) return;
+                commModData = {
+                    members: data.members || [],
+                    reports: data.reports || [],
+                    recentMessages: data.recentMessages || []
+                };
+                const openCount = commModData.reports.filter(r => r.status === 'open').length;
+                const badge = document.getElementById('badgeCommReports');
+                if (badge) {
+                    if (openCount > 0) {
+                        badge.innerText = openCount;
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+                renderCommunityModerationReports();
+                renderCommunityModerationMembers();
+                renderCommunityModerationMessages();
+            } catch (err) {
+                console.error('loadCommunityModerationData failed:', err);
+            }
+        }
+
+        async function saveCommunityModerationSettings(e) {
+            e.preventDefault();
+            const settings = {
+                community_enabled: document.getElementById('setCommEnabled')?.checked ? '1' : '0',
+                community_allow_create_group: document.getElementById('setCommAllowCreateGroup')?.checked ? '1' : '0',
+                community_blocked_words: document.getElementById('setCommBlockedWords')?.value.trim() || ''
+            };
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'UPDATE_SETTINGS', settings })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    alert('Community ထိန်းသိမ်းရေး ဆက်တင်များ သိမ်းဆည်းပြီးပါပြီ! ✅');
+                    loadData();
+                } else {
+                    alert(data.error || 'Failed to save');
+                }
+            } catch (err) {
+                alert('Error: ' + err);
+            }
+        }
+
+        function renderCommunityModerationReports() {
+            const box = document.getElementById('commAdminReportsList');
+            if (!box) return;
+            if (commModData.reports.length === 0) {
+                box.innerHTML = `<p class="text-stone-400 italic py-2">တိုင်ကြားချက် (Reports) မရှိသေးပါ။</p>`;
+                return;
+            }
+            box.innerHTML = commModData.reports.map(r => {
+                const isOpen = r.status === 'open';
+                return `
+                    <div class="p-3 rounded-2xl border ${isOpen ? 'bg-rose-50/70 border-rose-200' : 'bg-stone-50 border-stone-200 opacity-75'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOpen ? 'bg-rose-600 text-white' : 'bg-stone-300 text-stone-700'}">${escapeHtml(r.status)}</span>
+                                <span class="font-extrabold text-stone-900">${escapeHtml(r.targetName || r.targetUserId)}</span>
+                                <span class="text-stone-500">← Reported by ${escapeHtml(r.reporterName || r.reporterId)}</span>
+                            </div>
+                            <p class="text-stone-700 font-semibold">အကြောင်းပြချက်: ${escapeHtml(r.reason)}</p>
+                            ${r.messagePreview ? `<p class="text-[11px] bg-white px-2.5 py-1 rounded-lg border border-stone-200 text-stone-600 truncate">"${escapeHtml(r.messagePreview)}"</p>` : ''}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            ${r.messageId && r.messageType === 'group' ? `<button type="button" onclick="adminDeleteCommunityMessage(${Number(r.messageId)})" class="px-2.5 py-1 rounded-lg bg-white border border-stone-300 hover:bg-red-50 text-red-700 font-bold">🗑️ Msg ဖျက်</button>` : ''}
+                            <button type="button" onclick="adminMuteCommunityUser('${escapeHtml(r.targetUserId)}', 24, '${escapeHtml(r.targetName || '')}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">🔇 Mute 24h</button>
+                            <button type="button" onclick="adminBanCommunityUser('${escapeHtml(r.targetUserId)}', true, '${escapeHtml(r.targetName || '')}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold">🚫 Ban</button>
+                            ${isOpen ? `<button type="button" onclick="adminResolveCommunityReport(${Number(r.id)}, 'dismissed')" class="px-2.5 py-1 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold">Dismiss</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCommunityModerationMembers() {
+            const box = document.getElementById('commAdminMembersList');
+            if (!box) return;
+            const q = (document.getElementById('commModMemberSearch')?.value || '').trim().toLowerCase();
+            const list = commModData.members.filter(m => !q || (m.name || '').toLowerCase().includes(q) || (m.email || '').toLowerCase().includes(q));
+            if (list.length === 0) {
+                box.innerHTML = `<p class="text-stone-400 italic py-2">အသုံးပြုသူ မတွေ့ရှိပါ။</p>`;
+                return;
+            }
+            box.innerHTML = list.map(m => {
+                const isMain = m.role === 'admin';
+                return `
+                    <div class="p-3 rounded-2xl border ${m.isBanned ? 'bg-red-50/60 border-red-200' : 'bg-stone-50 border-stone-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-extrabold text-stone-900">${escapeHtml(m.name)}</span>
+                                <span class="text-[11px] text-stone-500 font-mono">(${escapeHtml(m.email)})</span>
+                                ${isMain ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Admin</span>` : ''}
+                                ${m.isBanned ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">🚫 Banned</span>` : ''}
+                                ${m.isMuted ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">🔇 Muted</span>` : ''}
+                                ${m.online && !m.isBanned ? `<span class="text-[10px] text-emerald-600 font-bold">● Online</span>` : ''}
+                            </div>
+                            ${m.isBanned && m.banReason ? `<p class="text-[11px] text-red-700 mt-0.5">Ban Reason: ${escapeHtml(m.banReason)}</p>` : ''}
+                        </div>
+                        ${isMain ? `<span class="text-[11px] text-stone-400 italic">Protected</span>` : `
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                ${m.isMuted
+                                    ? `<button type="button" onclick="adminMuteCommunityUser('${escapeHtml(m.id)}', 0, '${escapeHtml(m.name)}')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold">🔊 Unmute</button>`
+                                    : `<button type="button" onclick="adminMuteCommunityUser('${escapeHtml(m.id)}', 24, '${escapeHtml(m.name)}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold">🔇 Mute 24h</button>`
+                                }
+                                ${m.isBanned
+                                    ? `<button type="button" onclick="adminBanCommunityUser('${escapeHtml(m.id)}', false, '${escapeHtml(m.name)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">✓ Unban</button>`
+                                    : `<button type="button" onclick="adminBanCommunityUser('${escapeHtml(m.id)}', true, '${escapeHtml(m.name)}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold">🚫 Ban (ထုတ်ပယ်)</button>`
+                                }
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCommunityModerationMessages() {
+            const box = document.getElementById('commAdminMessagesList');
+            if (!box) return;
+            if (commModData.recentMessages.length === 0) {
+                box.innerHTML = `<p class="text-stone-400 italic py-2">Group Chat မက်ဆေ့ချ် မရှိသေးပါ။</p>`;
+                return;
+            }
+            box.innerHTML = commModData.recentMessages.map(m => `
+                <div class="p-2.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-stone-700">
+                            ${escapeHtml(m.senderName || m.senderId)}
+                            <span class="text-stone-400 font-normal">in ${escapeHtml(m.groupName || m.groupId)}</span>
+                        </p>
+                        <p class="text-xs text-stone-900 truncate mt-0.5">${escapeHtml(m.message)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="adminDeleteCommunityMessage(${Number(m.id)})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-red-700 border border-stone-300 font-bold">🗑️ ဖျက်</button>
+                        <button type="button" onclick="adminBanCommunityUser('${escapeHtml(m.senderId)}', true, '${escapeHtml(m.senderName || '')}')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold">🚫 Ban</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function adminBanCommunityUser(targetUserId, ban, name) {
+            let reason = '';
+            let deleteMessages = false;
+            if (ban) {
+                const input = prompt(`"${name || targetUserId}" ကို Community မှ ထုတ်ပယ် (Ban) မည့် အကြောင်းပြချက် ထည့်ပါ:`, 'ရိုင်းစိုင်းသော အပြုအမူ / စည်းကမ်းချိုးဖောက်မှု');
+                if (input === null) return;
+                reason = input.trim() || 'စည်းကမ်းချိုးဖောက်မှုကြောင့် ထုတ်ပယ်သည်';
+                deleteMessages = confirm('ထိုသူ ပို့ထားသော Group Chat မက်ဆေ့ချ်များကိုပါ အကုန်ဖျက်ပစ်မည်လား?');
+            } else {
+                if (!confirm(`"${name || targetUserId}" ကို Ban ဖြုတ်ပြီး ပြန်လည်ခွင့်ပြုမည်လား?`)) return;
+            }
+            const res = await fetch('api/social.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'ADMIN_BAN_USER', targetUserId, ban, reason, deleteMessages })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                loadCommunityModerationData();
+            } else {
+                alert(data.error || 'Action failed');
+            }
+        }
+
+        async function adminMuteCommunityUser(targetUserId, durationHours, name) {
+            const label = durationHours > 0 ? `${durationHours} နာရီ စကားပြောခွင့် ပိတ် (Mute)` : 'Mute ပြန်ဖွင့်';
+            if (!confirm(`"${name || targetUserId}" ကို ${label} မည်လား?`)) return;
+            const res = await fetch('api/social.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'ADMIN_MUTE_USER', targetUserId, durationHours })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                loadCommunityModerationData();
+            } else {
+                alert(data.error || 'Action failed');
+            }
+        }
+
+        async function adminDeleteCommunityMessage(messageId) {
+            if (!confirm('ဤမက်ဆေ့ချ်ကို ဖျက်ပစ်မည်လား?')) return;
+            const res = await fetch('api/social.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'ADMIN_DELETE_GROUP_MESSAGE', messageId })
+            });
+            const data = await res.json();
+            if (data.ok) loadCommunityModerationData();
+        }
+
+        async function adminResolveCommunityReport(reportId, status) {
+            const res = await fetch('api/social.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'ADMIN_RESOLVE_REPORT', reportId, status })
+            });
+            const data = await res.json();
+            if (data.ok) loadCommunityModerationData();
         }

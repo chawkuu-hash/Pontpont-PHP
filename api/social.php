@@ -33,7 +33,62 @@ if (!$sessionUser) {
 }
 
 $meId = (string)$sessionUser['id'];
+$isAdmin = in_array((string)($sessionUser['role'] ?? ''), ['admin', 'sale_admin'], true);
 $nowIso = gmdate('c');
+
+// Load community settings
+$commSettings = [
+    'community_enabled' => '1',
+    'community_allow_create_group' => '1',
+    'community_blocked_words' => '',
+];
+try {
+    $csStmt = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('community_enabled', 'community_allow_create_group', 'community_blocked_words')");
+    while ($csRow = $csStmt->fetch()) {
+        $commSettings[$csRow['key']] = (string)$csRow['value'];
+    }
+} catch (\Throwable $e) {}
+
+if ($commSettings['community_enabled'] === '0' && !$isAdmin && strpos($action, 'ADMIN_') !== 0) {
+    http_response_code(403);
+    echo json_encode([
+        'ok' => false,
+        'communityDisabled' => true,
+        'error' => 'Community Social Network ကို Admin မှ ယာယီ ပိတ်ထားပါသည်။'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if (!empty($sessionUser['isBanned']) && !$isAdmin) {
+    http_response_code(403);
+    echo json_encode([
+        'ok' => false,
+        'banned' => true,
+        'banReason' => (string)($sessionUser['banReason'] ?? 'စည်းကမ်းချိုးဖောက်မှုကြောင့် ထုတ်ပယ်ထားပါသည်။'),
+        'error' => 'သင့်အကောင့်ကို Community မှ ထုတ်ပယ် (Ban) ထားပါသည်။'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function checkCanUserSendMessage($pdo, $sessionUser, $commSettings, $msg) {
+    $mutedUntil = (string)($sessionUser['mutedUntil'] ?? '');
+    if ($mutedUntil !== '' && strtotime($mutedUntil) > time()) {
+        $minsLeft = max(1, (int)ceil((strtotime($mutedUntil) - time()) / 60));
+        return 'သင့်အကောင့်ကို Admin မှ ယာယီ စကားပြောခွင့် ပိတ်ထားပါသည် (' . $minsLeft . ' မိနစ် ကျန်သေးသည်)။';
+    }
+    $rawWords = trim((string)($commSettings['community_blocked_words'] ?? ''));
+    if ($rawWords !== '') {
+        $words = preg_split('/[\r\n,]+/', $rawWords);
+        $lowerMsg = mb_strtolower($msg, 'UTF-8');
+        foreach ($words as $w) {
+            $w = trim($w);
+            if ($w !== '' && mb_stripos($lowerMsg, mb_strtolower($w, 'UTF-8'), 0, 'UTF-8') !== false) {
+                return 'ရိုင်းစိုင်းသော သို့မဟုတ် တားမြစ်ထားသော စကားလုံး ပါဝင်နေပါသည်။';
+            }
+        }
+    }
+    return null;
+}
 
 // Update caller's online presence timestamp
 try {
@@ -90,8 +145,8 @@ function buildSocialBootstrap($pdo, $sessionUser) {
         $insMem->execute([$gid, $meId, gmdate('c')]);
     }
 
-    // Load all users (public fields only)
-    $allUsers = $pdo->query("SELECT id, name, avatar, role, lastActiveAt FROM users ORDER BY name ASC")->fetchAll();
+    // Load all non-banned users (public fields only)
+    $allUsers = $pdo->query("SELECT id, name, avatar, role, lastActiveAt, isBanned FROM users WHERE isBanned = 0 ORDER BY name ASC")->fetchAll();
     $usersById = [];
     foreach ($allUsers as $u) {
         $usersById[(string)$u['id']] = $u;
@@ -271,6 +326,11 @@ if ($action === 'REMOVE_FRIEND') {
 
 // 5. CREATE_GROUP
 if ($action === 'CREATE_GROUP') {
+    if ($commSettings['community_allow_create_group'] === '0' && !$isAdmin) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Admin မှ Group အသစ် ဖန်တီးခွင့်ကို ပိတ်ထားပါသည်။'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     $name = mb_substr(trim((string)($body['name'] ?? '')), 0, 100);
     $desc = mb_substr(trim((string)($body['description'] ?? '')), 0, 300);
     $memberIds = is_array($body['memberIds'] ?? null) ? $body['memberIds'] : [];
@@ -389,6 +449,12 @@ if ($action === 'SEND_GROUP_MESSAGE') {
         echo json_encode(['ok' => false, 'error' => 'မက်ဆေ့ချ် စာသား ထည့်ပါ။'], JSON_UNESCAPED_UNICODE);
         exit;
     }
+    $blockErr = checkCanUserSendMessage($pdo, $sessionUser, $commSettings, $msg);
+    if ($blockErr !== null) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => $blockErr], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     $grp = ensureUserInGroup($pdo, $groupId, $meId);
     if (!$grp) {
         http_response_code(403);
@@ -469,6 +535,12 @@ if ($action === 'SEND_PRIVATE_MESSAGE') {
         echo json_encode(['ok' => false, 'error' => 'မက်ဆေ့ချ် စာသား ထည့်ပါ။'], JSON_UNESCAPED_UNICODE);
         exit;
     }
+    $blockErr = checkCanUserSendMessage($pdo, $sessionUser, $commSettings, $msg);
+    if ($blockErr !== null) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => $blockErr], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     if (!areUsersFriends($pdo, $meId, $friendId)) {
         http_response_code(403);
         echo json_encode(['ok' => false, 'error' => 'သူငယ်ချင်း (Friend) ဖြစ်ပြီးမှသာ Private Chat ပို့နိုင်ပါသည်။'], JSON_UNESCAPED_UNICODE);
@@ -480,6 +552,162 @@ if ($action === 'SEND_PRIVATE_MESSAGE') {
 
     echo json_encode(['ok' => true, 'id' => (int)$pdo->lastInsertId()], JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+// 11. REPORT_USER (Customer/Member can report rude messages or users)
+if ($action === 'REPORT_USER') {
+    $targetUserId = trim((string)($body['targetUserId'] ?? ''));
+    $messageType = in_array($body['messageType'] ?? '', ['group', 'private', 'user'], true) ? $body['messageType'] : 'group';
+    $messageId = !empty($body['messageId']) ? (int)$body['messageId'] : null;
+    $messagePreview = mb_substr(trim((string)($body['messagePreview'] ?? '')), 0, 300);
+    $reason = mb_substr(trim((string)($body['reason'] ?? 'ရိုင်းစိုင်းသော အပြုအမူ / စကားလုံး')), 0, 250);
+
+    if ($targetUserId === '' || $targetUserId === $meId) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Invalid report target.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $pdo->prepare("INSERT INTO social_reports (reporterId, targetUserId, messageType, messageId, messagePreview, reason, status, createdAt) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)")
+        ->execute([$meId, $targetUserId, $messageType, $messageId, $messagePreview, $reason, $nowIso]);
+
+    echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// ===================================================================
+// ADMIN MODERATION ENDPOINTS
+// ===================================================================
+if (strpos($action, 'ADMIN_') === 0) {
+    if (!$isAdmin) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Admin access required.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'ADMIN_GET_MODERATION_DATA') {
+        $members = $pdo->query("
+            SELECT u.id, u.name, u.email, u.role, u.avatar, u.lastActiveAt, u.isBanned, u.banReason, u.bannedAt, u.mutedUntil,
+                   (SELECT COUNT(*) FROM social_group_messages gm WHERE gm.senderId = u.id) AS groupMsgCount
+            FROM users u
+            ORDER BY u.isBanned DESC, u.lastActiveAt DESC, u.name ASC
+        ")->fetchAll();
+
+        $reports = $pdo->query("
+            SELECT r.*, rep.name AS reporterName, tgt.name AS targetName, tgt.isBanned AS targetIsBanned, tgt.mutedUntil AS targetMutedUntil
+            FROM social_reports r
+            LEFT JOIN users rep ON rep.id = r.reporterId
+            LEFT JOIN users tgt ON tgt.id = r.targetUserId
+            ORDER BY (r.status = 'open') DESC, r.id DESC
+            LIMIT 80
+        ")->fetchAll();
+
+        $recentMsgs = $pdo->query("
+            SELECT m.id, m.groupId, m.senderId, m.message, m.createdAt, u.name AS senderName, u.isBanned AS senderIsBanned, g.name AS groupName
+            FROM social_group_messages m
+            LEFT JOIN users u ON u.id = m.senderId
+            LEFT JOIN social_groups g ON g.id = m.groupId
+            ORDER BY m.id DESC
+            LIMIT 50
+        ")->fetchAll();
+
+        echo json_encode([
+            'ok' => true,
+            'members' => array_map(function($m) {
+                $m['online'] = isUserOnline($m['lastActiveAt'] ?? null);
+                $m['isBanned'] = !empty($m['isBanned']);
+                $m['isMuted'] = !empty($m['mutedUntil']) && strtotime((string)$m['mutedUntil']) > time();
+                $m['groupMsgCount'] = (int)$m['groupMsgCount'];
+                return $m;
+            }, $members),
+            'reports' => $reports,
+            'recentMessages' => $recentMsgs,
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'ADMIN_BAN_USER') {
+        $targetId = trim((string)($body['targetUserId'] ?? ''));
+        $ban = !empty($body['ban']);
+        $reason = mb_substr(trim((string)($body['reason'] ?? 'စည်းကမ်းချိုးဖောက်မှု / ရိုင်းစိုင်းမှုကြောင့် ထုတ်ပယ်သည်')), 0, 250);
+        $deleteMessages = !empty($body['deleteMessages']);
+
+        if ($targetId === '' || $targetId === $meId) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Cannot ban yourself or empty user.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $chk = $pdo->prepare("SELECT role FROM users WHERE id = ? LIMIT 1");
+        $chk->execute([$targetId]);
+        $tUser = $chk->fetch();
+        if (!$tUser || $tUser['role'] === 'admin') {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Cannot ban a main admin account.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if ($ban) {
+            $pdo->prepare("UPDATE users SET isBanned = 1, banReason = ?, bannedAt = ? WHERE id = ?")
+                ->execute([$reason, $nowIso, $targetId]);
+            $pdo->prepare("DELETE FROM social_group_members WHERE userId = ?")->execute([$targetId]);
+            $pdo->prepare("DELETE FROM social_friendships WHERE requesterId = ? OR addresseeId = ?")->execute([$targetId, $targetId]);
+            if ($deleteMessages) {
+                $pdo->prepare("DELETE FROM social_group_messages WHERE senderId = ?")->execute([$targetId]);
+            }
+            $pdo->prepare("UPDATE social_reports SET status = 'resolved' WHERE targetUserId = ? AND status = 'open'")->execute([$targetId]);
+        } else {
+            $pdo->prepare("UPDATE users SET isBanned = 0, banReason = NULL, bannedAt = NULL, mutedUntil = NULL WHERE id = ?")
+                ->execute([$targetId]);
+        }
+
+        echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'ADMIN_MUTE_USER') {
+        $targetId = trim((string)($body['targetUserId'] ?? ''));
+        $hours = (int)($body['durationHours'] ?? 24);
+        if ($targetId === '' || $targetId === $meId) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Invalid target user.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $mutedUntil = ($hours > 0) ? gmdate('c', time() + ($hours * 3600)) : null;
+        $pdo->prepare("UPDATE users SET mutedUntil = ? WHERE id = ?")->execute([$mutedUntil, $targetId]);
+        echo json_encode(['ok' => true, 'mutedUntil' => $mutedUntil], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'ADMIN_DELETE_GROUP_MESSAGE') {
+        $msgId = (int)($body['messageId'] ?? 0);
+        if ($msgId > 0) {
+            $pdo->prepare("DELETE FROM social_group_messages WHERE id = ?")->execute([$msgId]);
+            $pdo->prepare("UPDATE social_reports SET status = 'resolved' WHERE messageId = ? AND status = 'open'")->execute([$msgId]);
+        }
+        echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'ADMIN_KICK_FROM_GROUP') {
+        $groupId = trim((string)($body['groupId'] ?? ''));
+        $targetId = trim((string)($body['targetUserId'] ?? ''));
+        if ($groupId !== '' && $targetId !== '') {
+            $pdo->prepare("DELETE FROM social_group_members WHERE groupId = ? AND userId = ?")->execute([$groupId, $targetId]);
+        }
+        echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    if ($action === 'ADMIN_RESOLVE_REPORT') {
+        $reportId = (int)($body['reportId'] ?? 0);
+        $status = in_array($body['status'] ?? '', ['resolved', 'dismissed'], true) ? $body['status'] : 'resolved';
+        if ($reportId > 0) {
+            $pdo->prepare("UPDATE social_reports SET status = ? WHERE id = ?")->execute([$status, $reportId]);
+        }
+        echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }
 
 http_response_code(400);

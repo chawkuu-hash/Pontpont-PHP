@@ -73,6 +73,22 @@ function ensureSchemaUpdated($pdo) {
         if (!$colLastActive->fetch()) {
             $pdo->exec("ALTER TABLE `users` ADD COLUMN `lastActiveAt` VARCHAR(40) DEFAULT NULL AFTER `avatar`");
         }
+        $colIsBanned = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'isBanned'");
+        if (!$colIsBanned->fetch()) {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `isBanned` TINYINT(1) NOT NULL DEFAULT 0 AFTER `lastActiveAt`");
+        }
+        $colBanReason = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'banReason'");
+        if (!$colBanReason->fetch()) {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `banReason` VARCHAR(255) DEFAULT NULL AFTER `isBanned`");
+        }
+        $colBannedAt = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'bannedAt'");
+        if (!$colBannedAt->fetch()) {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `bannedAt` VARCHAR(40) DEFAULT NULL AFTER `banReason`");
+        }
+        $colMutedUntil = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'mutedUntil'");
+        if (!$colMutedUntil->fetch()) {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `mutedUntil` VARCHAR(40) DEFAULT NULL AFTER `bannedAt`");
+        }
 
         // 1c. Ensure productCode, outOfStock and isPromotion columns exist in products table
         $colProdCode = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'productCode'");
@@ -307,6 +323,19 @@ function ensureSchemaUpdated($pdo) {
           `createdAt` VARCHAR(40) NOT NULL,
           INDEX `idx_spm_pair` (`senderId`, `receiverId`, `id`),
           INDEX `idx_spm_recv` (`receiverId`, `isRead`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `social_reports` (
+          `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `reporterId` VARCHAR(50) NOT NULL,
+          `targetUserId` VARCHAR(50) NOT NULL,
+          `messageType` VARCHAR(20) NOT NULL DEFAULT 'group',
+          `messageId` INT DEFAULT NULL,
+          `messagePreview` TEXT DEFAULT NULL,
+          `reason` VARCHAR(255) NOT NULL,
+          `status` VARCHAR(20) NOT NULL DEFAULT 'open',
+          `createdAt` VARCHAR(40) NOT NULL,
+          INDEX `idx_srep_status` (`status`, `id`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
         $grpCount = (int)$pdo->query("SELECT COUNT(*) FROM `social_groups`")->fetchColumn();
