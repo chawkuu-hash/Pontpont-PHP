@@ -385,7 +385,7 @@ body.theme-charles-keith #sideMenuLangSwitcher button[aria-pressed="true"] {
     color: #ffffff !important;
 }
 .christmas-global-bg {
-    background-image: url('assets/images/christmas_village_bg.webp');
+    background-image: url('../images/christmas_village_bg.webp');
     background-position: center center;
     background-repeat: no-repeat;
     background-size: cover;
