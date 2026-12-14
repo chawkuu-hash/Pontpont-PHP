@@ -88,6 +88,10 @@ function ensureSchemaUpdated($pdo) {
         if (!$colPromoEnd->fetch()) {
             $pdo->exec("ALTER TABLE `products` ADD COLUMN `promotionEndDate` VARCHAR(30) DEFAULT NULL AFTER `isPromotion`");
         }
+        $colHidePrice = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'hidePrice'");
+        if (!$colHidePrice->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `hidePrice` TINYINT(1) NOT NULL DEFAULT 0 AFTER `promotionEndDate`");
+        }
         $colHoverVideo = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'hoverVideo'");
         if (!$colHoverVideo->fetch()) {
             $pdo->exec("ALTER TABLE `products` ADD COLUMN `hoverVideo` VARCHAR(500) DEFAULT NULL AFTER `image`");

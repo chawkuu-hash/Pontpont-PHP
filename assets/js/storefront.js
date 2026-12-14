@@ -1566,15 +1566,24 @@
                         </div>
 
                         <div class="pt-1">
-                            <div class="flex items-baseline gap-2 flex-wrap">
-                                <span class="text-lg sm:text-xl font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
-                                ${p.originalPrice ? `<span class="text-xs sm:text-sm text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
-                            </div>
-                            ${p.wholesalePrice ? `
-                                <div class="text-[11px] sm:text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md inline-block mt-1.5">
-                                    ${escapeHtml(t('product.wholesaleBadge', { price: p.wholesalePrice.toLocaleString() }))}
+                            ${p.hidePrice ? (() => {
+                                const cPhone = getPrimaryShopPhone();
+                                const cTel = String(cPhone || '').replace(/[^0-9+]/g, '');
+                                return `
+                                    <div class="text-xs sm:text-sm font-extrabold text-amber-800">စျေးနှုန်းမေးရန်</div>
+                                    <a href="tel:${escapeHtml(cTel)}" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-xs sm:text-sm font-mono font-black text-stone-900 hover:text-amber-700 hover:underline mt-0.5">📞 ${escapeHtml(cPhone)}</a>
+                                `;
+                            })() : `
+                                <div class="flex items-baseline gap-2 flex-wrap">
+                                    <span class="text-lg sm:text-xl font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
+                                    ${p.originalPrice ? `<span class="text-xs sm:text-sm text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
                                 </div>
-                            ` : ''}
+                                ${p.wholesalePrice ? `
+                                    <div class="text-[11px] sm:text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md inline-block mt-1.5">
+                                        ${escapeHtml(t('product.wholesaleBadge', { price: p.wholesalePrice.toLocaleString() }))}
+                                    </div>
+                                ` : ''}
+                            `}
                         </div>
                     </div>
                 </div>
@@ -1697,11 +1706,23 @@
                 <div class="flex-1 min-w-0 cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
                     <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm truncate group-hover:text-amber-700 transition">${escapeHtml(p.nameEn)}</h3>
                     <p class="text-[11px] sm:text-xs text-stone-500 truncate mt-0.5">${escapeHtml(subTitle)}</p>
-                    <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                        <span class="text-sm sm:text-base font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
-                        ${options.showOriginal && p.originalPrice ? `<span class="text-[11px] text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
-                        ${options.extraPill || ''}
-                    </div>
+                    ${p.hidePrice ? (() => {
+                        const cPhone = getPrimaryShopPhone();
+                        const cTel = String(cPhone || '').replace(/[^0-9+]/g, '');
+                        return `
+                            <div class="mt-1">
+                                <div class="text-[11px] sm:text-xs font-extrabold text-amber-800">စျေးနှုန်းမေးရန်</div>
+                                <a href="tel:${escapeHtml(cTel)}" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-xs font-mono font-black text-stone-900 hover:text-amber-700 hover:underline">📞 ${escapeHtml(cPhone)}</a>
+                                ${options.extraPill ? `<div class="mt-1">${options.extraPill}</div>` : ''}
+                            </div>
+                        `;
+                    })() : `
+                        <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                            <span class="text-sm sm:text-base font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
+                            ${options.showOriginal && p.originalPrice ? `<span class="text-[11px] text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
+                            ${options.extraPill || ''}
+                        </div>
+                    `}
                 </div>
                 ${isOutOfStock
                     ? `<span class="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg flex-shrink-0">Out</span>`
@@ -2058,8 +2079,19 @@
                 modalNameMmEl.innerText = p.nameMm || '';
                 modalNameMmEl.classList.toggle('hidden', lang === 'en' && !p.nameMm);
             }
-            document.getElementById('modalProductPrice').innerText = p.price.toLocaleString() + ' Ks';
-            document.getElementById('modalProductOriginalPrice').innerText = p.originalPrice ? (p.originalPrice.toLocaleString() + ' Ks') : '';
+            const modalPriceEl = document.getElementById('modalProductPrice');
+            const modalOrigEl = document.getElementById('modalProductOriginalPrice');
+            if (p.hidePrice) {
+                const cPhone = getPrimaryShopPhone();
+                const cTel = String(cPhone || '').replace(/[^0-9+]/g, '');
+                if (modalPriceEl) {
+                    modalPriceEl.innerHTML = `<span class="text-base sm:text-lg font-extrabold text-amber-800">စျေးနှုန်းမေးရန်</span> <a href="tel:${escapeHtml(cTel)}" class="inline-flex items-center gap-1 text-base sm:text-lg font-mono font-black text-stone-900 hover:text-amber-700 underline ml-1">📞 ${escapeHtml(cPhone)}</a>`;
+                }
+                if (modalOrigEl) modalOrigEl.innerText = '';
+            } else {
+                if (modalPriceEl) modalPriceEl.innerText = p.price.toLocaleString() + ' Ks';
+                if (modalOrigEl) modalOrigEl.innerText = p.originalPrice ? (p.originalPrice.toLocaleString() + ' Ks') : '';
+            }
             document.getElementById('modalProductMaterial').innerText = p.material;
             document.getElementById('modalProductDimensions').innerText = p.dimensions;
             const modalStockEl = document.getElementById('modalProductStock');
@@ -4279,11 +4311,17 @@ Store Information:
                                         <h5 class="font-bold text-stone-900 text-xs truncate cursor-pointer hover:text-amber-700 transition" onclick="openProductModal('${escapeHtml(p.id)}')">
                                             ${escapeHtml((window.pontPontI18n && window.pontPontI18n.getLang() === 'en') ? (p.nameEn || p.nameMm) : (p.nameMm || p.nameEn))}
                                         </h5>
-                                        <div class="flex items-center gap-1.5 mt-0.5">
-                                            <span class="text-amber-700 font-extrabold text-xs">${Number(p.price).toLocaleString()} Ks</span>
-                                            ${p.originalPrice ? `<span class="text-stone-400 line-through text-[10px]">${Number(p.originalPrice).toLocaleString()} Ks</span>` : ''}
-                                        </div>
-                                        ${p.wholesalePrice ? `<span class="inline-block mt-0.5 text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded-md">${escapeHtml(t('chat.wholesaleTag', { price: Number(p.wholesalePrice).toLocaleString() }))}</span>` : ''}
+                                        ${p.hidePrice ? (() => {
+                                            const cPhone = getPrimaryShopPhone();
+                                            const cTel = String(cPhone || '').replace(/[^0-9+]/g, '');
+                                            return `<div class="mt-0.5 text-[11px] font-extrabold text-amber-800">စျေးနှုန်းမေးရန် • <a href="tel:${escapeHtml(cTel)}" class="font-mono font-black text-stone-900 underline">📞 ${escapeHtml(cPhone)}</a></div>`;
+                                        })() : `
+                                            <div class="flex items-center gap-1.5 mt-0.5">
+                                                <span class="text-amber-700 font-extrabold text-xs">${Number(p.price).toLocaleString()} Ks</span>
+                                                ${p.originalPrice ? `<span class="text-stone-400 line-through text-[10px]">${Number(p.originalPrice).toLocaleString()} Ks</span>` : ''}
+                                            </div>
+                                            ${p.wholesalePrice ? `<span class="inline-block mt-0.5 text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded-md">${escapeHtml(t('chat.wholesaleTag', { price: Number(p.wholesalePrice).toLocaleString() }))}</span>` : ''}
+                                        `}
                                     </div>
                                     <div class="flex items-center gap-1 shrink-0">
                                         ${p.hoverVideo ? `

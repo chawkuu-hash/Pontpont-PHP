@@ -514,6 +514,7 @@ function buildScopedResponse($pdo, $sessionUser) {
             'outOfStock'       => $isOutOfStock,
             'isPromotion'      => !empty($p['isPromotion']),
             'promotionEndDate' => !empty($p['promotionEndDate']) ? (string)$p['promotionEndDate'] : null,
+            'hidePrice'        => !empty($p['hidePrice']),
             'isOnPromotion'    => $isPromotion,
             'salesCount'     => (int)($salesCounts[(string)$p['id']] ?? 0),
             'stock'          => $isOutOfStock ? 0 : 1,
@@ -1942,17 +1943,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $isPromotion = !empty($p['isPromotion']) ? 1 : 0;
         $rawPromoDate = trim((string)($p['promotionEndDate'] ?? ''));
         $promotionEndDate = ($isPromotion && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawPromoDate)) ? $rawPromoDate : null;
+        $hidePrice = !empty($p['hidePrice']) ? 1 : 0;
         $stock = $outOfStock ? 0 : 1;
         $material = trim($p['material'] ?? 'High-Grade PU Leather');
         $dimensions = trim($p['dimensions'] ?? 'Standard');
         $descriptionEn = trim($p['descriptionEn'] ?? '');
         $descriptionMm = trim($p['descriptionMm'] ?? '');
 
-        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
         $insProd->execute([
             $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
             $wholesalePrice, $image, $hoverVideo, $colorsJson, $badge, $rating, $reviewsCount,
-            $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions, $descriptionEn, $descriptionMm
+            $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm
         ]);
 
         echo json_encode([
@@ -2007,17 +2009,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $isPromotion = !empty($p['isPromotion']) ? 1 : 0;
             $rawPromoDate = trim((string)($p['promotionEndDate'] ?? ''));
             $promotionEndDate = ($isPromotion && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawPromoDate)) ? $rawPromoDate : null;
+            $hidePrice = !empty($p['hidePrice']) ? 1 : 0;
             $stock = $outOfStock ? 0 : 1;
             $material = trim($p['material'] ?? '');
             $dimensions = trim($p['dimensions'] ?? '');
             $descriptionEn = trim($p['descriptionEn'] ?? '');
             $descriptionMm = trim($p['descriptionMm'] ?? '');
 
-            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, originalPrice = ?, wholesalePrice = ?, image = ?, hoverVideo = ?, colorsJson = ?, badge = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ? WHERE id = ?");
+            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, originalPrice = ?, wholesalePrice = ?, image = ?, hoverVideo = ?, colorsJson = ?, badge = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, hidePrice = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ? WHERE id = ?");
             $updProd->execute([
                 $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
                 $wholesalePrice, $image, $hoverVideo, $colorsJson, $badge, $rating, $reviewsCount,
-                $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions, $descriptionEn, $descriptionMm, $id
+                $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm, $id
             ]);
         }
 
@@ -2135,6 +2138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'outOfStock'       => $isOutOfStock,
                 'isPromotion'      => !empty($p['isPromotion']),
                 'promotionEndDate' => !empty($p['promotionEndDate']) ? (string)$p['promotionEndDate'] : null,
+                'hidePrice'        => !empty($p['hidePrice']),
                 'material'         => (string)($p['material'] ?? ''),
                 'dimensions'       => (string)($p['dimensions'] ?? ''),
                 'descriptionEn'    => (string)($p['descriptionEn'] ?? ''),
@@ -2335,8 +2339,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $upsert = $pdo->prepare("
-                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, material, dimensions, descriptionEn, descriptionMm, sortOrder)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, colorsJson, badge, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     productCode = VALUES(productCode),
                     nameEn = VALUES(nameEn),
@@ -2356,6 +2360,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     outOfStock = VALUES(outOfStock),
                     isPromotion = VALUES(isPromotion),
                     promotionEndDate = VALUES(promotionEndDate),
+                    hidePrice = VALUES(hidePrice),
                     material = VALUES(material),
                     dimensions = VALUES(dimensions),
                     descriptionEn = VALUES(descriptionEn),
@@ -2424,6 +2429,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $isPromotion = !empty($rawProd['isPromotion']) ? 1 : 0;
                 $rawPromoDate = trim((string)($rawProd['promotionEndDate'] ?? ''));
                 $promotionEndDate = ($isPromotion && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawPromoDate)) ? $rawPromoDate : null;
+                $hidePrice = !empty($rawProd['hidePrice']) ? 1 : 0;
                 $material = mb_substr(trim((string)($rawProd['material'] ?? '')), 0, 255);
                 $dimensions = mb_substr(trim((string)($rawProd['dimensions'] ?? '')), 0, 100);
                 $descriptionEn = trim((string)($rawProd['descriptionEn'] ?? ''));
@@ -2434,7 +2440,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upsert->execute([
                     $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price, $originalPrice,
                     $wholesalePrice, $image, $hoverVideo, $colorsJson, $badge, $rating, $reviewsCount,
-                    $stock, $outOfStock, $isPromotion, $promotionEndDate, $material, $dimensions,
+                    $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions,
                     $descriptionEn, $descriptionMm, $sortOrder
                 ]);
 

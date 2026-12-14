@@ -699,6 +699,10 @@ require_once __DIR__ . '/config/db.php';
                                 <input type="checkbox" id="pFormIsPromotion" onchange="togglePromotionDatePicker()" class="w-4 h-4 accent-amber-600 rounded">
                                 <span class="font-bold text-amber-900">🔥 Promotion Item စာမျက်နှာတွင် ပြသမည် (Featured Promotion)</span>
                             </label>
+                            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-purple-200 bg-purple-50/70 cursor-pointer hover:bg-purple-100/70 transition select-none">
+                                <input type="checkbox" id="pFormHidePrice" class="w-4 h-4 accent-purple-600 rounded">
+                                <span class="font-bold text-purple-900">🙈 Hide Price (ဈေးနှုန်းဖျောက်ပြီး ဈေးနှုန်းမေးရန် ဖော်ပြမည်)</span>
+                            </label>
                             <div id="pFormPromotionPriceBox" class="hidden flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-300 px-3 py-1.5 rounded-xl">
                                 <label for="pFormPromoPrice" class="font-bold text-amber-900 whitespace-nowrap">🏷️ Promotion ဈေး (MMK):</label>
                                 <input type="number" id="pFormPromoPrice" min="1" placeholder="ဥပမာ - 35000" class="w-36 px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs font-bold text-stone-800">

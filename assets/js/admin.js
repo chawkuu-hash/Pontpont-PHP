@@ -999,6 +999,7 @@
             document.getElementById('pFormPrice').value = '';
             document.getElementById('pFormOutOfStock').checked = false;
             document.getElementById('pFormIsPromotion').checked = false;
+            if (document.getElementById('pFormHidePrice')) document.getElementById('pFormHidePrice').checked = false;
             if (document.getElementById('pFormPromoPrice')) document.getElementById('pFormPromoPrice').value = '';
             document.getElementById('pFormPromotionEndDate').value = '';
             togglePromotionDatePicker();
@@ -1033,6 +1034,7 @@
             document.getElementById('pFormPrice').value = hasPromoDiscount ? p.originalPrice : p.price;
             document.getElementById('pFormOutOfStock').checked = Boolean(p.outOfStock);
             document.getElementById('pFormIsPromotion').checked = Boolean(p.isPromotion || hasPromoDiscount);
+            if (document.getElementById('pFormHidePrice')) document.getElementById('pFormHidePrice').checked = Boolean(p.hidePrice);
             if (document.getElementById('pFormPromoPrice')) {
                 document.getElementById('pFormPromoPrice').value = hasPromoDiscount ? p.price : '';
             }
@@ -1150,6 +1152,7 @@
                 outOfStock: document.getElementById('pFormOutOfStock').checked || (finalColors.length > 0 && finalColors.every(c => Boolean(c.outOfStock))),
                 isPromotion: isPromoChecked,
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
+                hidePrice: Boolean(document.getElementById('pFormHidePrice')?.checked),
                 badge: document.getElementById('pFormBadge').value || null,
                 image: finalMainImage,
                 hoverVideo: (document.getElementById('pFormHoverVideo')?.value.trim() || null),
@@ -1384,7 +1387,7 @@
                                 <span class="text-stone-400">Category:</span>
                                 <span class="bg-stone-100 text-stone-800 px-2 py-0.5 rounded text-[10px] font-bold">${escapeHtml(p.category)}</span>
                             </span>
-                            <span>ဈေးနှုန်း: <strong class="text-amber-700">${p.price.toLocaleString()} Ks</strong>${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="text-stone-400 line-through text-[11px]">${p.originalPrice.toLocaleString()} Ks</span>` : ''}</span>
+                            <span>ဈေးနှုန်း: <strong class="text-amber-700">${p.price.toLocaleString()} Ks</strong>${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="text-stone-400 line-through text-[11px]">${p.originalPrice.toLocaleString()} Ks</span>` : ''}${p.hidePrice ? ` <span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full text-[10px] font-bold ml-1">🙈 Hide Price</span>` : ''}</span>
                             ${(p.colors && p.colors.length > 0 && !(p.colors.length === 1 && String(p.colors[0].name || '').toLowerCase() === 'default')) ? `<span class="inline-flex items-center gap-1.5 flex-wrap bg-stone-50 border border-stone-200 px-2 py-1 rounded-xl text-[10px]">${p.colors.map((c, cIdx) => {
                                 const cOut = Boolean(c.outOfStock);
                                 return `<button type="button" onclick="toggleColorOutOfStock('${escapeHtml(p.id)}', ${cIdx}, ${!cOut})" title="${escapeHtml(c.name)} — နှိပ်၍ ${cOut ? 'In Stock' : 'Out of Stock'} ပြောင်းမည်" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border transition ${cOut ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-stone-200 text-stone-700 hover:border-amber-400'}"><span class="w-2.5 h-2.5 rounded-full border border-black/20 ${cOut ? 'opacity-45' : ''}" style="background-color:${escapeHtml(c.hex || '#9C5B34')}"></span>${c.code ? `<span class="font-mono font-bold ${cOut ? 'line-through' : ''}">${escapeHtml(c.code)}</span>` : `<span class="${cOut ? 'line-through' : ''}">${escapeHtml(c.name)}</span>`}${cOut ? `<span class="text-[9px] font-black text-red-600">Out</span>` : ''}</button>`;
