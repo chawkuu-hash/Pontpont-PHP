@@ -1055,18 +1055,11 @@ $seo = buildStorefrontSeoContext($pdo, [
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
                     <label data-i18n="auth.email" class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Email)</label>
-                    <input type="email" id="loginEmail" required placeholder="admin@pontpont.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <input type="email" id="loginEmail" required placeholder="name@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
                     <label data-i18n="auth.password" class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>
                     <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                </div>
-                <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-[11px] text-amber-900">
-                    <p data-i18n="auth.demoTitle" class="font-bold">🔑 စမ်းသပ်ရန် Demo Accounts:</p>
-                    <div class="flex justify-between mt-1">
-                        <span>Admin: <code>admin@pontpont.com</code></span>
-                        <button type="button" onclick="fillDemo('admin@pontpont.com', 'admin123')" data-i18n="auth.fill" class="text-amber-700 font-bold underline">Fill</button>
-                    </div>
                 </div>
                 <button type="submit" data-i18n="auth.loginBtn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-sm transition shadow-md shadow-amber-600/20">
                     အကောင့်ဝင်မည်
