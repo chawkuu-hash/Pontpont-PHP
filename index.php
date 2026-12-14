@@ -938,6 +938,19 @@ $seo = buildStorefrontSeoContext($pdo, [
         </div>
         <?php endif; ?>
 
+        <!-- Social Media Icons Row (Below Hero Banner) -->
+        <div id="catalogSocialIconsBar" class="hidden bg-white/95 backdrop-blur-xs border border-stone-200 rounded-2xl px-3.5 py-2.5 shadow-xs">
+            <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar">
+                <span class="text-[11px] font-extrabold text-stone-500 whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    ဆက်သွယ်ရန်
+                </span>
+                <div id="catalogSocialIconsList" class="flex items-center gap-2 flex-nowrap sm:flex-wrap">
+                    <!-- Dynamic social media icons injected by renderCatalogSocialBar() -->
+                </div>
+            </div>
+        </div>
+
         <!-- Storefront Menu Bar (Below Hero Banner) -->
         <nav id="heroMenuBar" aria-label="Storefront Menu Bar" class="relative z-30 rounded-2xl bg-white/95 backdrop-blur-md border border-stone-200/80 shadow-xs px-2.5 py-2 sm:px-4 sm:py-2.5">
             <div id="defaultHeroMenuInner" class="flex items-center justify-between gap-2">
@@ -1117,19 +1130,6 @@ $seo = buildStorefrontSeoContext($pdo, [
             </div>
         </section>
         <?php endif; ?>
-
-        <!-- Social Media Icons Row (Above Categories Box) -->
-        <div id="catalogSocialIconsBar" class="hidden bg-white/95 backdrop-blur-xs border border-stone-200 rounded-2xl px-3.5 py-2.5 shadow-xs">
-            <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar">
-                <span class="text-[11px] font-extrabold text-stone-500 whitespace-nowrap shrink-0 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    ဆက်သွယ်ရန်
-                </span>
-                <div id="catalogSocialIconsList" class="flex items-center gap-2 flex-nowrap sm:flex-wrap">
-                    <!-- Dynamic social media icons injected by renderCatalogSocialBar() -->
-                </div>
-            </div>
-        </div>
 
         <!-- Categories Filter Tabs -->
         <div id="catalogSection" class="space-y-4">
