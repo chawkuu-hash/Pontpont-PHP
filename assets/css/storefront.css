@@ -1,0 +1,596 @@
+body {
+    font-family: 'Plus Jakarta Sans', 'Padauk', sans-serif;
+    background-color: var(--theme-bg, #FAF7F2);
+}
+.theme-luxury-gold {
+    --theme-bg: #FAF7F2;
+    --theme-hero: linear-gradient(135deg, #1c1917, #451a03);
+    --theme-accent: #d4a353;
+}
+.theme-rose-paris {
+    --theme-bg: #FFF5F7;
+    --theme-hero: linear-gradient(135deg, #881337, #be185d, #4c0519);
+    --theme-accent: #f43f5e;
+}
+.theme-minimal-noir {
+    --theme-bg: #F4F6F8;
+    --theme-hero: linear-gradient(135deg, #09090b, #064e3b);
+    --theme-accent: #10b981;
+}
+.theme-christmas-snow {
+    --theme-bg: #EAF2FA;
+    --theme-hero: linear-gradient(135deg, #0f172a, #7f1d1d, #451a03);
+    --theme-accent: #38bdf8;
+}
+.theme-charles-keith {
+    --theme-bg: #FFFFFF;
+    --theme-hero: linear-gradient(135deg, #111111, #262626);
+    --theme-accent: #111111;
+    color: #111111;
+}
+/* Charles & Keith Editorial Theme (Monochrome Luxury + Warm Studio Neutrals) */
+body.theme-charles-keith #topAnnouncementBar {
+    background-color: #0a0a0a !important;
+    color: #f5f5f5 !important;
+    border-bottom-color: #262626 !important;
+    letter-spacing: 0.04em;
+}
+body.theme-charles-keith #topAnnouncementBar [data-i18n="top.promoBadge"] {
+    background-color: #ffffff !important;
+    color: #111111 !important;
+    border-radius: 2px !important;
+    letter-spacing: 0.12em;
+}
+body.theme-charles-keith #topAnnouncementBar #topPhoneLink svg,
+body.theme-charles-keith #topAnnouncementBar #topPhoneLink:hover {
+    color: #ffffff !important;
+}
+body.theme-charles-keith header {
+    background-color: rgba(255, 255, 255, 0.98) !important;
+    border-bottom: 1px solid #e5e5e5 !important;
+    box-shadow: none !important;
+}
+body.theme-charles-keith header input#searchInput,
+body.theme-charles-keith header input#mobileSearchInput {
+    border-radius: 2px !important;
+    background-color: #f5f5f5 !important;
+    border: 1px solid #e5e5e5 !important;
+    color: #111111 !important;
+}
+body.theme-charles-keith header input#searchInput:focus,
+body.theme-charles-keith header input#mobileSearchInput:focus {
+    background-color: #ffffff !important;
+    border-color: #111111 !important;
+    --tw-ring-color: #111111 !important;
+}
+body.theme-charles-keith #langSwitcher {
+    border-radius: 2px !important;
+    background-color: #f5f5f5 !important;
+    border-color: #e5e5e5 !important;
+}
+body.theme-charles-keith #langSwitcher button {
+    border-radius: 2px !important;
+}
+body.theme-charles-keith #langSwitcher button[aria-pressed="true"] {
+    background-color: #111111 !important;
+    color: #ffffff !important;
+}
+body.theme-charles-keith header a[href="promotions.php"],
+body.theme-charles-keith header button[onclick*="toggleCartDrawer"] {
+    border-radius: 2px !important;
+    background: #111111 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+body.theme-charles-keith header a[href="promotions.php"]:hover,
+body.theme-charles-keith header button[onclick*="toggleCartDrawer"]:hover {
+    background: #262626 !important;
+}
+body.theme-charles-keith header #cartCountBadge {
+    background-color: #ffffff !important;
+    color: #111111 !important;
+    border-radius: 2px !important;
+}
+body.theme-charles-keith header #userBtn,
+body.theme-charles-keith header a[href="index.php"]:not(#brandHeaderLink) {
+    border-radius: 2px !important;
+    border-color: #d4d4d8 !important;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+}
+body.theme-charles-keith #heroBanner {
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    border: 1px solid #262626 !important;
+}
+body.theme-charles-keith #heroBanner h1 {
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+body.theme-charles-keith #heroBanner .rounded-full {
+    border-radius: 2px !important;
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    color: #f5f5f4 !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+body.theme-charles-keith #heroBanner .rounded-lg,
+body.theme-charles-keith #heroBanner .rounded-xl {
+    border-radius: 2px !important;
+}
+body.theme-charles-keith #heroBanner a[href="promotions.php"] {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+}
+body.theme-charles-keith #heroBanner a[href="promotions.php"]:hover {
+    background: #e5e5e5 !important;
+}
+body.theme-charles-keith #heroBanner .rounded-lg {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #e5e5e5 !important;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+body.theme-charles-keith #heroBanner svg {
+    color: currentColor !important;
+}
+body.theme-charles-keith #heroMenuBar {
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid #e5e5e5 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+body.theme-charles-keith #defaultHeroMenuInner,
+body.theme-charles-keith #menuCategoriesDropdown {
+    display: none !important;
+}
+body.theme-charles-keith #ckHeroMenuInner {
+    display: flex !important;
+}
+@media (min-width: 1024px) {
+    body.theme-charles-keith #ckHeaderNav {
+        display: block !important;
+    }
+}
+body.theme-charles-keith #ckHeroMenuInner .ck-cat-tab {
+    position: relative;
+    padding: 0.7rem 0.25rem;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    color: #52525b;
+    transition: color 0.18s ease, border-color 0.18s ease;
+}
+body.theme-charles-keith #ckHeroMenuInner .ck-cat-tab:hover {
+    color: #111111;
+    border-bottom-color: #a1a1aa;
+}
+body.theme-charles-keith #ckHeroMenuInner .ck-cat-tab.is-active {
+    color: #111111;
+    font-weight: 700;
+    border-bottom-color: #111111;
+}
+body.theme-charles-keith .xmas-section-bar,
+body.theme-charles-keith #bestSellersSection > div:first-child,
+body.theme-charles-keith #homePromotionsSection > div:first-child {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    border-bottom: 1px solid #e5e5e5 !important;
+    border-radius: 0 !important;
+    padding: 0 0 0.75rem 0 !important;
+}
+body.theme-charles-keith .xmas-section-bar h2,
+body.theme-charles-keith #bestSellersSection > div:first-child h2,
+body.theme-charles-keith #homePromotionsSection > div:first-child h2 {
+    color: #111111 !important;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+body.theme-charles-keith #bestSellersSection > div:first-child .w-8,
+body.theme-charles-keith #homePromotionsSection > div:first-child .w-8,
+body.theme-charles-keith #tiktokSection > div:first-child .w-8 {
+    border-radius: 2px !important;
+    background: #111111 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+}
+body.theme-charles-keith .xmas-section-bar svg {
+    color: #111111 !important;
+}
+body.theme-charles-keith #homePromotionsSection > div:first-child a[href="promotions.php"] {
+    border-radius: 2px !important;
+    background: #111111 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+body.theme-charles-keith #sortBy {
+    border-radius: 2px !important;
+    border-color: #d4d4d8 !important;
+}
+body.theme-charles-keith #categoryTabs button {
+    border-radius: 2px !important;
+    letter-spacing: 0.04em;
+}
+body.theme-charles-keith #categoryTabs button.bg-amber-600 {
+    background-color: #111111 !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+body.theme-charles-keith #categoryTabs button.bg-white {
+    border-color: #d4d4d8 !important;
+    color: #27272a !important;
+}
+body.theme-charles-keith #categoryTabs button.bg-white:hover {
+    border-color: #111111 !important;
+}
+body.theme-charles-keith #productsGrid > div,
+body.theme-charles-keith #bestSellersTrack > div > div,
+body.theme-charles-keith #homePromotionsGrid > div,
+body.theme-charles-keith #tiktokVideosGrid > div,
+body.theme-charles-keith #emptyState {
+    border-radius: 2px !important;
+    border: 1px solid #e5e5e5 !important;
+    box-shadow: none !important;
+    background-color: #ffffff !important;
+    transition: border-color 0.2s ease, box-shadow 0.25s ease;
+}
+body.theme-charles-keith #productsGrid > div:hover,
+body.theme-charles-keith #bestSellersTrack > div > div:hover,
+body.theme-charles-keith #homePromotionsGrid > div:hover {
+    border-color: #171717 !important;
+    box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.16) !important;
+}
+body.theme-charles-keith #productsGrid > div > div:first-child > div:first-child,
+body.theme-charles-keith #bestSellersTrack > div > div > div:first-child,
+body.theme-charles-keith #homePromotionsGrid > div > div:first-child {
+    background-color: #f6f5f3 !important;
+    border-radius: 0 !important;
+}
+body.theme-charles-keith #productsGrid > div h3,
+body.theme-charles-keith #bestSellersTrack > div > div h3,
+body.theme-charles-keith #homePromotionsGrid > div h3 {
+    color: #111111 !important;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+body.theme-charles-keith #productsGrid > div .text-amber-900,
+body.theme-charles-keith #bestSellersTrack > div > div .text-amber-900,
+body.theme-charles-keith #homePromotionsGrid > div .text-amber-900 {
+    color: #111111 !important;
+    font-weight: 700;
+}
+body.theme-charles-keith #productsGrid > div .bg-amber-500,
+body.theme-charles-keith #bestSellersTrack > div > div .bg-amber-500 {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #111111 !important;
+    border: 1px solid #d4d4d8 !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    letter-spacing: 0.08em;
+}
+body.theme-charles-keith #productsGrid > div .bg-purple-50 {
+    background-color: #f5f5f4 !important;
+    color: #3f3f46 !important;
+    border: 1px solid #e4e4e7;
+    border-radius: 2px !important;
+}
+body.theme-charles-keith #productsGrid > div button[onclick*="quickAddToCart"] {
+    border-radius: 2px !important;
+    background-color: #111111 !important;
+    color: #ffffff !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    box-shadow: none !important;
+}
+body.theme-charles-keith #productsGrid > div button[onclick*="quickAddToCart"]:hover {
+    background-color: #27272a !important;
+}
+body.theme-charles-keith #productsGrid > div button[onclick*="quickAddToCart"] svg {
+    color: #ffffff !important;
+}
+body.theme-charles-keith #announcementsSliderWrapper {
+    border-radius: 2px !important;
+    background: linear-gradient(135deg, #111111, #262626) !important;
+    border-color: #262626 !important;
+    box-shadow: none !important;
+}
+body.theme-charles-keith #announcementsSliderWrapper .rounded-2xl {
+    border-radius: 2px !important;
+}
+body.theme-charles-keith #announcementsSliderWrapper a[href^="tel:"] {
+    border-radius: 2px !important;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+}
+body.theme-charles-keith #shopFooter {
+    background-color: #0a0a0a !important;
+    border-top-color: #262626 !important;
+}
+body.theme-charles-keith #shopFooter .text-amber-400,
+body.theme-charles-keith #shopFooter .text-amber-300 {
+    color: #e5e5e5 !important;
+}
+body.theme-charles-keith #chatbotToggleBtn {
+    border-radius: 2px !important;
+    background: #111111 !important;
+    background-image: none !important;
+    border-color: #3f3f46 !important;
+}
+body.theme-charles-keith #chatbotWindow,
+body.theme-charles-keith #productModal > div,
+body.theme-charles-keith #authModal > div {
+    border-radius: 2px !important;
+}
+body.theme-charles-keith #chatHeaderDragHandle {
+    background: #111111 !important;
+    background-image: none !important;
+}
+body.theme-charles-keith #modalAddToCartBtn,
+body.theme-charles-keith #cartNextBtn,
+body.theme-charles-keith #cartDrawer button[onclick*="toggleCartDrawer(false); location.reload"],
+body.theme-charles-keith #authModal button[type="submit"],
+body.theme-charles-keith #chatbotWindow button[type="submit"] {
+    border-radius: 2px !important;
+    background-color: #111111 !important;
+    box-shadow: none !important;
+}
+body.theme-charles-keith #modalAddToCartBtn:hover,
+body.theme-charles-keith #cartNextBtn:hover,
+body.theme-charles-keith #authModal button[type="submit"]:hover {
+    background-color: #27272a !important;
+}
+body.theme-charles-keith #leftMenuToggleBtn {
+    border-radius: 2px !important;
+    border-color: #d4d4d8 !important;
+    background-color: #ffffff !important;
+    color: #111111 !important;
+}
+body.theme-charles-keith #leftMenuToggleBtn:hover {
+    border-color: #111111 !important;
+    background-color: #f5f5f5 !important;
+}
+body.theme-charles-keith #sideMenuPanel {
+    border-radius: 0 !important;
+    border-right-color: #e5e5e5 !important;
+}
+body.theme-charles-keith #sideMenuPanel button,
+body.theme-charles-keith #sideMenuPanel a {
+    border-radius: 2px !important;
+}
+body.theme-charles-keith #sideMenuPanel .bg-amber-600 {
+    background-color: #111111 !important;
+    color: #ffffff !important;
+}
+body.theme-charles-keith #sideMenuLangSwitcher button[aria-pressed="true"] {
+    background-color: #111111 !important;
+    color: #ffffff !important;
+}
+.christmas-global-bg {
+    background-image: url('assets/images/christmas_village_bg.webp');
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    opacity: 0.62;
+    filter: saturate(1.04);
+}
+.christmas-bg-veil {
+    background: linear-gradient(180deg, rgba(240, 247, 255, 0.34) 0%, rgba(240, 247, 255, 0.16) 45%, rgba(240, 247, 255, 0.36) 100%);
+}
+body.theme-christmas-snow header {
+    background-color: rgba(255, 255, 255, 0.68) !important;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.72) !important;
+    box-shadow: 0 8px 26px -6px rgba(15, 23, 42, 0.14);
+}
+body.theme-christmas-snow .xmas-section-bar,
+body.theme-christmas-snow #heroMenuBar,
+body.theme-christmas-snow #bestSellersSection > div:first-child,
+body.theme-christmas-snow #homePromotionsSection > div:first-child {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(224, 242, 254, 0.22)) !important;
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(224, 242, 254, 0.22)) !important;
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    padding: 0.65rem 1rem;
+    border-radius: 1.15rem;
+    border: 1px solid rgba(255, 255, 255, 0.58) !important;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.68);
+}
+body.theme-christmas-snow .xmas-section-bar h2,
+body.theme-christmas-snow #bestSellersSection > div:first-child h2,
+body.theme-christmas-snow #homePromotionsSection > div:first-child h2 {
+    color: #0f172a;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
+}
+body.theme-christmas-snow .xmas-section-bar p,
+body.theme-christmas-snow .xmas-section-bar label,
+body.theme-christmas-snow #bestSellersSection > div:first-child p,
+body.theme-christmas-snow #homePromotionsSection > div:first-child p {
+    color: #1e293b;
+}
+body.theme-christmas-snow .xmas-section-bar select,
+body.theme-christmas-snow .xmas-section-bar button,
+body.theme-christmas-snow #heroMenuBar .hero-menu-item:not(.hero-menu-active),
+body.theme-christmas-snow #heroMenuBar #menuCategoriesBtn,
+body.theme-christmas-snow #bestSellersNavControls button,
+body.theme-christmas-snow #categoryTabs button.bg-white {
+    background-color: rgba(255, 255, 255, 0.45) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-color: rgba(255, 255, 255, 0.65) !important;
+    color: #0f172a;
+}
+body.theme-christmas-snow #productsGrid > div,
+body.theme-christmas-snow #tiktokVideosGrid > div,
+body.theme-christmas-snow #bestSellersTrack > div > div,
+body.theme-christmas-snow #homePromotionsGrid > div,
+body.theme-christmas-snow #emptyState {
+    background-color: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-color: rgba(255, 255, 255, 0.75);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.christmas-snow-flake {
+    position: fixed;
+    top: -12vh;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(30, 41, 59, 0.45), 0 0 8px rgba(224, 242, 254, 0.9);
+    user-select: none;
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation-name: xmasSnowFall, xmasSnowSway;
+    animation-timing-function: linear, ease-in-out;
+    animation-iteration-count: infinite, infinite;
+}
+@keyframes xmasSnowFall {
+    0% { transform: translateY(-10vh); opacity: 0; }
+    10% { opacity: var(--flake-opacity, 0.78); }
+    88% { opacity: var(--flake-opacity, 0.78); }
+    100% { transform: translateY(110vh); opacity: 0; }
+}
+@keyframes xmasSnowSway {
+    0%, 100% { margin-left: 0px; }
+    50% { margin-left: var(--flake-sway, 18px); }
+}
+@keyframes xmasTwinkle {
+    0%, 100% {
+        opacity: 0.72;
+        transform: scale(0.92);
+        filter: brightness(0.95);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.26);
+        filter: brightness(1.45);
+    }
+}
+.xmas-twinkle {
+    animation: xmasTwinkle 2.6s ease-in-out infinite;
+}
+.xmas-bulb {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--bulb-core, #fde047) 48%, var(--bulb-edge, #f59e0b) 100%);
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 14px var(--bulb-glow, #fbbf24), 0 0 26px var(--bulb-glow, #fbbf24);
+    will-change: transform, opacity, filter;
+    animation: xmasTwinkle var(--bulb-dur, 2.6s) ease-in-out infinite;
+}
+@media (min-width: 640px) {
+    .xmas-bulb {
+        width: 11px;
+        height: 11px;
+    }
+}
+.xmas-light-wire {
+    position: absolute;
+    inset: 7px;
+    border-radius: 1.25rem;
+    border: 1px dashed rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 0 24px rgba(253, 224, 71, 0.12), 0 0 18px rgba(251, 191, 36, 0.16);
+}
+@media (prefers-reduced-motion: reduce) {
+    .christmas-snow-flake {
+        animation: none !important;
+        display: none;
+    }
+    .xmas-twinkle, .xmas-bulb {
+        animation: none !important;
+    }
+    body.theme-luxury-gold .apple-reveal-item,
+    body.theme-luxury-gold .apple-reveal-text,
+    body.theme-luxury-gold .apple-reveal-media,
+    body.theme-christmas-snow .apple-reveal-item,
+    body.theme-christmas-snow .apple-reveal-text,
+    body.theme-christmas-snow .apple-reveal-media {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+        transition: none !important;
+    }
+}
+/* Apple iPhone Duo Inspired Staggered Scroll & Entrance Reveal */
+body.theme-luxury-gold .apple-reveal-item,
+body.theme-christmas-snow .apple-reveal-item {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0) scale(0.97);
+    filter: blur(4px);
+    transition:
+        opacity 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-delay, 0ms),
+        transform 1.25s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-delay, 0ms),
+        filter 1.15s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-delay, 0ms);
+    will-change: opacity, transform, filter;
+}
+body.theme-luxury-gold .apple-reveal-item.is-revealed,
+body.theme-christmas-snow .apple-reveal-item.is-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+    will-change: auto;
+}
+body.theme-luxury-gold .apple-reveal-text,
+body.theme-christmas-snow .apple-reveal-text {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+    filter: blur(3px);
+    transition:
+        opacity 1.3s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms),
+        transform 1.18s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms),
+        filter 1.1s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-text-delay, 0ms);
+}
+body.theme-luxury-gold .is-revealed .apple-reveal-text,
+body.theme-luxury-gold .apple-reveal-text.is-revealed,
+body.theme-christmas-snow .is-revealed .apple-reveal-text,
+body.theme-christmas-snow .apple-reveal-text.is-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+}
+body.theme-luxury-gold .apple-reveal-media,
+body.theme-christmas-snow .apple-reveal-media {
+    opacity: 0.01;
+    transform: scale(1.08);
+    filter: blur(5px);
+    transition:
+        opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-media-delay, 120ms),
+        transform 1.55s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-media-delay, 120ms),
+        filter 1.25s cubic-bezier(0.16, 1, 0.3, 1) var(--apple-media-delay, 120ms);
+    will-change: opacity, transform, filter;
+}
+body.theme-luxury-gold .is-revealed .apple-reveal-media,
+body.theme-luxury-gold .apple-reveal-media.is-revealed,
+body.theme-christmas-snow .is-revealed .apple-reveal-media,
+body.theme-christmas-snow .apple-reveal-media.is-revealed {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+    will-change: auto;
+}
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

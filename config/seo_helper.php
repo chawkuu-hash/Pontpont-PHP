@@ -108,7 +108,8 @@ function buildStorefrontSeoContext($pdo = null, $options = []) {
 
     $logoRel = trim($settings['shop_logo'] ?? '') ?: 'assets/images/pontpont_logo.jpg';
     $logoAbs = toAbsoluteSeoUrl($logoRel, $baseUrl);
-    $ogImage = toAbsoluteSeoUrl(trim($settings['seo_og_image'] ?? '') ?: $logoRel, $baseUrl);
+    $defaultOgRel = file_exists(__DIR__ . '/../assets/images/og_share_banner.jpg') ? 'assets/images/og_share_banner.jpg' : $logoRel;
+    $ogImage = toAbsoluteSeoUrl(trim($settings['seo_og_image'] ?? '') ?: $defaultOgRel, $baseUrl);
 
     $isPromoPage = !empty($options['isPromoPage']);
     $productId = trim((string)($options['productId'] ?? ''));

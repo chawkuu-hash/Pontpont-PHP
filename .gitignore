@@ -20,3 +20,6 @@ assets/uploads/products/*
 assets/uploads/slips/*
 !assets/uploads/slips/.gitkeep
 
+# Local backup snapshots
+backups/
+

@@ -236,6 +236,60 @@ function sendTelegramOrderAlert($pdo, $order) {
 }
 
 // Helper: Handle secure image uploads (file or base64 data)
+/**
+ * Resize and compress an uploaded image in place when PHP GD is available.
+ */
+function optimizeUploadedImage($filePath, $mime, $maxDim = 1600) {
+    if (!function_exists('imagecreatetruecolor') || !file_exists($filePath)) {
+        return;
+    }
+    $info = @getimagesize($filePath);
+    if (!$info || empty($info[0]) || empty($info[1])) {
+        return;
+    }
+    $w = (int)$info[0];
+    $h = (int)$info[1];
+
+    $src = null;
+    if ($mime === 'image/jpeg' && function_exists('imagecreatefromjpeg')) {
+        $src = @imagecreatefromjpeg($filePath);
+    } elseif ($mime === 'image/png' && function_exists('imagecreatefrompng')) {
+        $src = @imagecreatefrompng($filePath);
+    } elseif ($mime === 'image/webp' && function_exists('imagecreatefromwebp')) {
+        $src = @imagecreatefromwebp($filePath);
+    }
+    if (!$src) {
+        return;
+    }
+
+    $scale = 1.0;
+    if ($w > $maxDim || $h > $maxDim) {
+        $scale = min($maxDim / $w, $maxDim / $h);
+    }
+    $newW = max(1, (int)round($w * $scale));
+    $newH = max(1, (int)round($h * $scale));
+
+    $dst = imagecreatetruecolor($newW, $newH);
+    if ($mime === 'image/png' || $mime === 'image/webp') {
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+        $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+        imagefilledrectangle($dst, 0, 0, $newW, $newH, $transparent);
+    }
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $h);
+
+    if ($mime === 'image/jpeg') {
+        @imagejpeg($dst, $filePath, 82);
+    } elseif ($mime === 'image/png') {
+        @imagepng($dst, $filePath, 6);
+    } elseif ($mime === 'image/webp' && function_exists('imagewebp')) {
+        @imagewebp($dst, $filePath, 82);
+    }
+
+    imagedestroy($src);
+    imagedestroy($dst);
+}
+
 function handleSecureImageUpload($fileOrBase64, $subDir, $prefix = 'img') {
     $uploadDir = __DIR__ . '/../assets/uploads/' . $subDir . '/';
     if (!is_dir($uploadDir)) {
@@ -271,6 +325,7 @@ function handleSecureImageUpload($fileOrBase64, $subDir, $prefix = 'img') {
         $destPath = $uploadDir . $filename;
 
         if (move_uploaded_file($fileOrBase64['tmp_name'], $destPath)) {
+            optimizeUploadedImage($destPath, $mime);
             chmod($destPath, 0664);
             return ['ok' => true, 'url' => 'assets/uploads/' . $subDir . '/' . $filename];
         }
@@ -308,6 +363,7 @@ function handleSecureImageUpload($fileOrBase64, $subDir, $prefix = 'img') {
         $destPath = $uploadDir . $filename;
 
         if (file_put_contents($destPath, $decoded)) {
+            optimizeUploadedImage($destPath, $mime);
             chmod($destPath, 0664);
             return ['ok' => true, 'url' => 'assets/uploads/' . $subDir . '/' . $filename];
         }

@@ -673,6 +673,124 @@ if (!function_exists('sendFacebookSenderAction')) {
 }
 
 /**
+ * Resolve a Facebook Messenger sender's display name (checks local logs first, then Graph API)
+ */
+if (!function_exists('getFacebookSenderName')) {
+    function getFacebookSenderName($psid, $pageAccessToken, $pdo = null) {
+        $psid = trim((string)$psid);
+        $fallback = 'Facebook (' . $psid . ')';
+        if ($psid === '') {
+            return $fallback;
+        }
+
+        // Reuse previously resolved name from ai_chat_logs to avoid extra Graph API calls
+        if ($pdo) {
+            try {
+                $stmt = $pdo->prepare("SELECT `userName` FROM `ai_chat_logs` WHERE `sessionId` = ? AND `userName` IS NOT NULL AND `userName` != '' AND `userName` NOT LIKE 'Facebook (%' ORDER BY `id` DESC LIMIT 1");
+                $stmt->execute(['fb-' . $psid]);
+                $cached = $stmt->fetchColumn();
+                if ($cached && trim((string)$cached) !== '') {
+                    return trim((string)$cached);
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        if (trim((string)$pageAccessToken) === '') {
+            return $fallback;
+        }
+
+        $endpoint = 'https://graph.facebook.com/v19.0/' . rawurlencode($psid) . '?fields=first_name,last_name,name&access_token=' . urlencode($pageAccessToken);
+        $res = makeHttpRequest($endpoint, 'GET', [], null, 6);
+        if ($res['status'] >= 200 && $res['status'] < 300 && !empty($res['body'])) {
+            $data = json_decode($res['body'], true);
+            if (is_array($data)) {
+                $name = trim((string)($data['name'] ?? ''));
+                if ($name === '') {
+                    $name = trim((string)($data['first_name'] ?? '') . ' ' . (string)($data['last_name'] ?? ''));
+                }
+                if ($name !== '') {
+                    return $name;
+                }
+            }
+        }
+        return $fallback;
+    }
+}
+
+/**
+ * Format AI Markdown reply cleanly for Facebook Messenger / Comments (plain text)
+ */
+if (!function_exists('formatFacebookPlainText')) {
+    function formatFacebookPlainText($text) {
+        $plain = (string)$text;
+        $plain = preg_replace('/!\[([^\]]*)\]\([^)]+\)/u', '', $plain);
+        $plain = preg_replace('/\[([^\]]+)\]\(([^)]+)\)/u', '$1 ($2)', $plain);
+        $plain = str_replace(['**', '__', '`'], '', $plain);
+        $plain = preg_replace("/\n{3,}/u", "\n\n", $plain);
+        return trim($plain);
+    }
+}
+
+/**
+ * Split text into UTF-8 safe chunks within Facebook's 2000-character message limit
+ */
+if (!function_exists('splitFacebookMessageChunks')) {
+    function splitFacebookMessageChunks($text, $maxLen = 1850) {
+        $text = trim((string)$text);
+        if ($text === '') {
+            return [];
+        }
+        $hasMb = function_exists('mb_strlen') && function_exists('mb_substr');
+        $strLen = static function ($s) use ($hasMb) {
+            return $hasMb ? mb_strlen($s, 'UTF-8') : strlen($s);
+        };
+        $strSub = static function ($s, $start, $len = null) use ($hasMb) {
+            if ($hasMb) {
+                return $len === null ? mb_substr($s, $start, null, 'UTF-8') : mb_substr($s, $start, $len, 'UTF-8');
+            }
+            return $len === null ? substr($s, $start) : substr($s, $start, $len);
+        };
+        $strRpos = static function ($s, $needle) use ($hasMb) {
+            return $hasMb ? mb_strrpos($s, $needle, 0, 'UTF-8') : strrpos($s, $needle);
+        };
+
+        $chunks = [];
+        $remaining = $text;
+        while ($strLen($remaining) > $maxLen) {
+            $slice = $strSub($remaining, 0, $maxLen);
+            $cut = $strRpos($slice, "\n");
+            if ($cut === false || $cut < (int)($maxLen * 0.4)) {
+                $cut = $strRpos($slice, ' ');
+            }
+            if ($cut === false || $cut < (int)($maxLen * 0.4)) {
+                $cut = $maxLen;
+            }
+            $chunks[] = trim($strSub($remaining, 0, $cut));
+            $remaining = ltrim($strSub($remaining, $cut));
+        }
+        if ($remaining !== '') {
+            $chunks[] = $remaining;
+        }
+        return array_values(array_filter($chunks, static function ($c) { return $c !== ''; }));
+    }
+}
+
+/**
+ * Reply to a Facebook Page Post Comment via Meta Graph API
+ */
+if (!function_exists('replyFacebookComment')) {
+    function replyFacebookComment($commentId, $message, $pageAccessToken) {
+        $endpoint = 'https://graph.facebook.com/v19.0/' . rawurlencode((string)$commentId) . '/comments?access_token=' . urlencode($pageAccessToken);
+        $res = makeHttpRequest($endpoint, 'POST', ['Content-Type' => 'application/json'], ['message' => (string)$message], 15);
+        return [
+            'ok'     => ($res['status'] >= 200 && $res['status'] < 300),
+            'status' => $res['status'],
+            'body'   => json_decode($res['body'] ?? '', true) ?: $res['body']
+        ];
+    }
+}
+
+/**
  * Build Facebook Messenger Generic Template Carousel with Live Product Images & Shop Link
  *
  * @param array $products
@@ -1078,10 +1196,10 @@ if (!function_exists('sendTelegramProductCards')) {
 }
 
 /**
- * Load recent Telegram conversation history from `ai_chat_logs` for multi-turn context
+ * Load recent conversation history from `ai_chat_logs` for multi-turn context (Telegram, Facebook, etc.)
  */
-if (!function_exists('getRecentTelegramChatHistory')) {
-    function getRecentTelegramChatHistory($pdo, $sessionId, $limit = 6) {
+if (!function_exists('getRecentChatHistory')) {
+    function getRecentChatHistory($pdo, $sessionId, $limit = 6) {
         if (!$pdo || $sessionId === '') {
             return [];
         }
@@ -1101,6 +1219,15 @@ if (!function_exists('getRecentTelegramChatHistory')) {
             }
         } catch (\Throwable $e) {}
         return $history;
+    }
+}
+
+/**
+ * Load recent Telegram conversation history from `ai_chat_logs` for multi-turn context
+ */
+if (!function_exists('getRecentTelegramChatHistory')) {
+    function getRecentTelegramChatHistory($pdo, $sessionId, $limit = 6) {
+        return getRecentChatHistory($pdo, $sessionId, $limit);
     }
 }
 

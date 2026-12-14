@@ -166,16 +166,21 @@ if ($method === 'POST') {
             // A. Send typing indicator to let customer know AI is thinking
             sendFacebookSenderAction($senderPsid, 'typing_on', $pageAccessToken);
 
-            // B. Run query through unified AI Chatbot engine (Live MySQL Store Context)
-            $aiResult = processAiChatbotQuery($pdo, $userText);
+            // B. Load recent conversation history & resolve sender name
+            $sessionId = 'fb-' . $senderPsid;
+            $history = getRecentChatHistory($pdo, $sessionId, 6);
+            $senderName = getFacebookSenderName($senderPsid, $pageAccessToken, $pdo);
+
+            // C. Run query through unified AI Chatbot engine (Live MySQL Store Context)
+            $aiResult = processAiChatbotQuery($pdo, $userText, $history);
             $replyText = $aiResult['reply'] ?? 'မင်္ဂလာပါရှင့် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်ရှင့်။ ဘာများ ကူညီပေးရမလဲရှင်။';
             $products = $aiResult['products'] ?? [];
 
             logAiChatTurn($pdo, [
-                'sessionId'   => 'fb-' . $senderPsid,
+                'sessionId'   => $sessionId,
                 'channel'     => 'facebook',
                 'userId'      => $senderPsid,
-                'userName'    => 'Facebook (' . $senderPsid . ')',
+                'userName'    => $senderName,
                 'userEmail'   => null,
                 'userMessage' => $userText,
                 'botReply'    => $replyText,
@@ -183,19 +188,13 @@ if ($method === 'POST') {
                 'model'       => $aiResult['model'] ?? null,
             ]);
 
-            // C. Clean Markdown image syntax from text message so it reads cleanly on Messenger
-            $cleanReplyText = preg_replace('/!\[.*?\]\(.*?\)/u', '', $replyText);
-            $cleanReplyText = trim(preg_replace("/\n{3,}/u", "\n\n", $cleanReplyText));
-
-            // D. Send text response to user (split if > 1900 chars due to FB 2000 char limit)
-            if ($cleanReplyText !== '') {
-                if (mb_strlen($cleanReplyText) > 1900) {
-                    $chunks = str_split($cleanReplyText, 1900);
-                    foreach ($chunks as $chunk) {
-                        sendFacebookTextMessage($senderPsid, $chunk, $pageAccessToken);
-                    }
-                } else {
-                    sendFacebookTextMessage($senderPsid, $cleanReplyText, $pageAccessToken);
+            // D. Clean Markdown syntax so it reads cleanly on Messenger & split safely in UTF-8
+            $cleanReplyText = formatFacebookPlainText($replyText);
+            $chunks = splitFacebookMessageChunks($cleanReplyText, 1850);
+            foreach ($chunks as $chunk) {
+                $sendRes = sendFacebookTextMessage($senderPsid, $chunk, $pageAccessToken);
+                if (empty($sendRes['ok'])) {
+                    error_log('Facebook Messenger send error (' . ($sendRes['status'] ?? 0) . '): ' . json_encode($sendRes['body'] ?? ''));
                 }
             }
 
@@ -204,12 +203,63 @@ if ($method === 'POST') {
             if (!empty($products)) {
                 $carousel = buildFacebookProductCarousel($products, $shopBaseUrl);
                 if ($carousel) {
-                    sendFacebookMessage($senderPsid, $carousel, $pageAccessToken);
+                    $carRes = sendFacebookMessage($senderPsid, $carousel, $pageAccessToken);
+                    if (empty($carRes['ok'])) {
+                        error_log('Facebook Carousel send error (' . ($carRes['status'] ?? 0) . '): ' . json_encode($carRes['body'] ?? ''));
+                    }
                 }
             }
 
             // F. Turn off typing indicator
             sendFacebookSenderAction($senderPsid, 'typing_off', $pageAccessToken);
+        }
+
+        // Handle Facebook Page Post Comments (when 'feed' webhook field is subscribed)
+        foreach ($entry['changes'] ?? [] as $change) {
+            if (($change['field'] ?? '') !== 'feed') {
+                continue;
+            }
+            $val = $change['value'] ?? [];
+            if (($val['item'] ?? '') !== 'comment' || ($val['verb'] ?? '') !== 'add') {
+                continue;
+            }
+            $commentId = trim((string)($val['comment_id'] ?? ''));
+            $commenterId = trim((string)($val['from']['id'] ?? ''));
+            $commentText = trim((string)($val['message'] ?? ''));
+
+            // Ignore empty comments or comments posted by the Page itself (prevent infinite reply loop)
+            if ($commentId === '' || $commentText === '' || ($pageId && $commenterId === (string)$pageId)) {
+                continue;
+            }
+
+            $commenterName = trim((string)($val['from']['name'] ?? ''));
+            if ($commenterName === '') {
+                $commenterName = $commenterId !== '' ? 'Facebook (' . $commenterId . ')' : 'Facebook Commenter';
+            }
+            $commentSessionId = 'fb-comment-' . ($commenterId !== '' ? $commenterId : $commentId);
+
+            $aiResult = processAiChatbotQuery($pdo, $commentText);
+            $replyText = $aiResult['reply'] ?? 'မင်္ဂလာပါရှင့် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်ရှင့်။';
+
+            logAiChatTurn($pdo, [
+                'sessionId'   => $commentSessionId,
+                'channel'     => 'facebook',
+                'userId'      => $commenterId !== '' ? $commenterId : $commentId,
+                'userName'    => $commenterName,
+                'userEmail'   => null,
+                'userMessage' => $commentText,
+                'botReply'    => $replyText,
+                'provider'    => $aiResult['provider'] ?? null,
+                'model'       => $aiResult['model'] ?? null,
+            ]);
+
+            $cleanCommentReply = formatFacebookPlainText($replyText);
+            if ($cleanCommentReply !== '') {
+                $cRes = replyFacebookComment($commentId, $cleanCommentReply, $pageAccessToken);
+                if (empty($cRes['ok'])) {
+                    error_log('Facebook Comment reply error (' . ($cRes['status'] ?? 0) . '): ' . json_encode($cRes['body'] ?? ''));
+                }
+            }
         }
     }
 
