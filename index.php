@@ -938,16 +938,17 @@ $seo = buildStorefrontSeoContext($pdo, [
         </div>
         <?php endif; ?>
 
-        <!-- Social Media Icons Row (Below Hero Banner) -->
-        <div id="catalogSocialIconsBar" class="hidden bg-white/95 backdrop-blur-xs border border-stone-200 rounded-2xl px-3.5 py-2.5 shadow-xs">
-            <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar">
-                <span class="text-[11px] font-extrabold text-stone-500 whitespace-nowrap shrink-0 flex items-center gap-1.5">
+        <!-- Social Media Contact Cards (Below Hero Banner) -->
+        <div id="catalogSocialIconsBar" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-1">
+                <span class="text-xs font-extrabold text-stone-700 flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                     ဆက်သွယ်ရန်
                 </span>
-                <div id="catalogSocialIconsList" class="flex items-center gap-2 flex-nowrap sm:flex-wrap">
-                    <!-- Dynamic social media icons injected by renderCatalogSocialBar() -->
-                </div>
+                <span class="text-[11px] text-stone-400 hidden sm:inline">Viber နှင့် Social Media များမှ တိုက်ရိုက် မေးမြန်းနိုင်ပါသည်</span>
+            </div>
+            <div id="catalogSocialIconsList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                <!-- Dynamic social media contact cards injected by renderCatalogSocialBar() -->
             </div>
         </div>
 
@@ -3424,22 +3425,30 @@ $seo = buildStorefrontSeoContext($pdo, [
             const itemsHtml = [];
             vibers.forEach(v => {
                 const href = sanitizeSafeUrl('viber://chat?number=' + encodeURIComponent(normalizeViberNumber(v.number)));
-                const label = v.label ? `${v.label}: ${v.number}` : `Viber: ${v.number}`;
+                const titleTxt = v.label || 'Viber';
                 itemsHtml.push(`
-                    <a href="${escapeHtml(href)}" title="${escapeHtml(label)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-200 text-xs font-bold whitespace-nowrap transition shadow-2xs">
-                        <span class="w-5 h-5 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0">${getSocialSvgIcon('Viber')}</span>
-                        <span>${escapeHtml(v.label || v.number)}</span>
+                    <a href="${escapeHtml(href)}" title="${escapeHtml(titleTxt + ': ' + v.number)}" class="group rounded-2xl bg-white hover:bg-purple-50/90 border border-purple-200/90 p-2.5 sm:p-3 flex items-center gap-2.5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all min-w-0">
+                        <span class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition">${getSocialSvgIcon('Viber')}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-extrabold text-purple-950 truncate">${escapeHtml(titleTxt)}</p>
+                            <p class="text-[11px] font-mono font-semibold text-purple-700 truncate">${escapeHtml(v.number)}</p>
+                        </div>
+                        <span class="text-xs font-bold text-purple-400 group-hover:text-purple-700 shrink-0">↗</span>
                     </a>
                 `);
             });
             boxLinks.forEach(item => {
                 const meta = getSocialPlatformMeta(item.platform);
                 const href = sanitizeSafeUrl(normalizeSocialUrl(item.platform, item.url));
-                const txt = item.label || item.platform;
+                const titleTxt = item.label || item.platform;
                 itemsHtml.push(`
-                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(txt)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition shadow-2xs ${meta.bg}">
-                        <span class="w-5 h-5 rounded-lg ${meta.badge} flex items-center justify-center shrink-0">${getSocialSvgIcon(item.platform)}</span>
-                        <span>${escapeHtml(txt)}</span>
+                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(titleTxt)}" class="group rounded-2xl border p-2.5 sm:p-3 flex items-center gap-2.5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all min-w-0 ${meta.bg}">
+                        <span class="w-9 h-9 rounded-xl ${meta.badge} flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition">${getSocialSvgIcon(item.platform)}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-extrabold truncate">${escapeHtml(titleTxt)}</p>
+                            <p class="text-[11px] opacity-75 truncate">${escapeHtml(item.platform)}</p>
+                        </div>
+                        <span class="text-xs font-bold opacity-50 group-hover:opacity-100 shrink-0">↗</span>
                     </a>
                 `);
             });
