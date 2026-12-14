@@ -342,15 +342,15 @@ $seo = buildStorefrontSeoContext($pdo, [
         <?php endif; ?>
 
         <!-- Social Media Contact Cards (Below Hero Banner) -->
-        <div id="catalogSocialIconsBar" class="hidden space-y-2.5">
+        <div id="catalogSocialIconsBar" class="hidden space-y-3">
             <div class="flex items-center justify-between gap-2 px-1">
-                <span class="text-xs font-extrabold text-stone-700 flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-sm font-extrabold text-stone-800 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                     ဆက်သွယ်ရန်
                 </span>
-                <span class="text-[11px] text-stone-400 hidden sm:inline">Viber နှင့် Social Media များမှ တိုက်ရိုက် မေးမြန်းနိုင်ပါသည်</span>
+                <span class="text-xs text-stone-500 hidden sm:inline">Viber နှင့် Social Media များမှ တိုက်ရိုက် မေးမြန်းနိုင်ပါသည်</span>
             </div>
-            <div id="catalogSocialIconsList" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <div id="catalogSocialIconsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <!-- Dynamic social media contact cards injected by renderCatalogSocialBar() -->
             </div>
         </div>
