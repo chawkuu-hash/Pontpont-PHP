@@ -184,6 +184,12 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </a>
                 <?php endif; ?>
 
+                <!-- Community Social Network Link -->
+                <a href="community.php" class="px-2 sm:px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-[10px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-purple-600/20" title="Customer Community &amp; Chat">
+                    <i data-lucide="users" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                    <span class="hidden md:inline">Community</span>
+                </a>
+
                 <!-- Admin Dashboard Button (shown when admin logged in) -->
                 <a id="adminBtn" href="admin.php" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs" title="Admin Dashboard">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -385,6 +391,10 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <a href="promotions.php" data-menu-key="promotions" class="hero-menu-item <?php echo $isPromoPage ? 'hero-menu-active bg-gradient-to-r from-rose-600 to-amber-600 text-white shadow-xs' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70'; ?> px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0">
                             <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                             <span data-i18n="menu.promotions">Promotions</span>
+                        </a>
+                        <a href="community.php" data-menu-key="community" class="hero-menu-item bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200/80 px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-purple-600"></i>
+                            <span>Community</span>
                         </a>
                         <button type="button" onclick="navigateHeroMenu('announcements')" data-menu-key="announcements" class="hero-menu-item bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
@@ -733,6 +743,10 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <a href="promotions.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold transition <?php echo $isPromoPage ? 'bg-amber-600 text-white shadow-xs' : 'text-rose-700 bg-rose-50 hover:bg-rose-100'; ?>">
                         <i data-lucide="flame" class="w-4 h-4 shrink-0"></i>
                         <span data-i18n="menu.promotions">Promotions</span>
+                    </a>
+                    <a href="community.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-purple-800 bg-purple-50 hover:bg-purple-100 transition">
+                        <i data-lucide="users" class="w-4 h-4 text-purple-600 shrink-0"></i>
+                        <span>Community (Group &amp; Private Chat)</span>
                     </a>
                     <button type="button" onclick="sideMenuGo('announcements')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-stone-800 hover:bg-stone-100 transition text-left cursor-pointer">
                         <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i>

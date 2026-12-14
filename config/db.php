@@ -69,6 +69,10 @@ function ensureSchemaUpdated($pdo) {
         if (!$colAvatar->fetch()) {
             $pdo->exec("ALTER TABLE `users` ADD COLUMN `avatar` VARCHAR(255) DEFAULT NULL AFTER `address`");
         }
+        $colLastActive = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'lastActiveAt'");
+        if (!$colLastActive->fetch()) {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `lastActiveAt` VARCHAR(40) DEFAULT NULL AFTER `avatar`");
+        }
 
         // 1c. Ensure productCode, outOfStock and isPromotion columns exist in products table
         $colProdCode = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'productCode'");
@@ -254,6 +258,69 @@ function ensureSchemaUpdated($pdo) {
           INDEX `idx_chat_session` (`sessionId`),
           INDEX `idx_chat_created` (`createdAt`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // 7. Social Network & Community Chat Tables
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `social_friendships` (
+          `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `requesterId` VARCHAR(50) NOT NULL,
+          `addresseeId` VARCHAR(50) NOT NULL,
+          `status` VARCHAR(20) NOT NULL DEFAULT 'pending',
+          `createdAt` VARCHAR(40) NOT NULL,
+          `updatedAt` VARCHAR(40) NOT NULL,
+          UNIQUE KEY `uniq_friend_pair` (`requesterId`, `addresseeId`),
+          INDEX `idx_friend_addressee` (`addresseeId`, `status`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `social_groups` (
+          `id` VARCHAR(50) NOT NULL PRIMARY KEY,
+          `name` VARCHAR(120) NOT NULL,
+          `description` TEXT DEFAULT NULL,
+          `createdBy` VARCHAR(50) NOT NULL,
+          `isDefault` TINYINT(1) NOT NULL DEFAULT 0,
+          `createdAt` VARCHAR(40) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `social_group_members` (
+          `groupId` VARCHAR(50) NOT NULL,
+          `userId` VARCHAR(50) NOT NULL,
+          `role` VARCHAR(20) NOT NULL DEFAULT 'member',
+          `joinedAt` VARCHAR(40) NOT NULL,
+          PRIMARY KEY (`groupId`, `userId`),
+          INDEX `idx_sgm_user` (`userId`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `social_group_messages` (
+          `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `groupId` VARCHAR(50) NOT NULL,
+          `senderId` VARCHAR(50) NOT NULL,
+          `message` TEXT NOT NULL,
+          `createdAt` VARCHAR(40) NOT NULL,
+          INDEX `idx_sgmsg_group` (`groupId`, `id`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `social_private_messages` (
+          `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `senderId` VARCHAR(50) NOT NULL,
+          `receiverId` VARCHAR(50) NOT NULL,
+          `message` TEXT NOT NULL,
+          `isRead` TINYINT(1) NOT NULL DEFAULT 0,
+          `createdAt` VARCHAR(40) NOT NULL,
+          INDEX `idx_spm_pair` (`senderId`, `receiverId`, `id`),
+          INDEX `idx_spm_recv` (`receiverId`, `isRead`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        $grpCount = (int)$pdo->query("SELECT COUNT(*) FROM `social_groups`")->fetchColumn();
+        if ($grpCount === 0) {
+            $nowIso = gmdate('c');
+            $pdo->prepare("INSERT IGNORE INTO `social_groups` (`id`, `name`, `description`, `createdBy`, `isDefault`, `createdAt`) VALUES (?, ?, ?, ?, 1, ?)")
+                ->execute([
+                    'grp_pontpont_lounge',
+                    '👜 Pont Pont VIP Lounge (အိတ်ချစ်သူများ)',
+                    'အိတ်ဒီဇိုင်းအသစ်များ၊ review များနှင့် အရောင်းအဝယ် အတွေ့အကြုံများ မျှဝေဆွေးနွေးရာ Group Chat',
+                    'system',
+                    $nowIso
+                ]);
+        }
     } catch (\Throwable $e) {
         // Silently skip if database or tables do not exist yet (e.g. before install)
     }

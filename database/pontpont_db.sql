@@ -287,6 +287,55 @@ CREATE TABLE IF NOT EXISTS `login_attempts` (
   `lastAttempt` INT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `social_friendships` (
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `requesterId` VARCHAR(50) NOT NULL,
+  `addresseeId` VARCHAR(50) NOT NULL,
+  `status` VARCHAR(20) NOT NULL DEFAULT 'pending',
+  `createdAt` VARCHAR(40) NOT NULL,
+  `updatedAt` VARCHAR(40) NOT NULL,
+  UNIQUE KEY `uniq_friend_pair` (`requesterId`, `addresseeId`),
+  INDEX `idx_friend_addressee` (`addresseeId`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `social_groups` (
+  `id` VARCHAR(50) NOT NULL PRIMARY KEY,
+  `name` VARCHAR(120) NOT NULL,
+  `description` TEXT DEFAULT NULL,
+  `createdBy` VARCHAR(50) NOT NULL,
+  `isDefault` TINYINT(1) NOT NULL DEFAULT 0,
+  `createdAt` VARCHAR(40) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `social_group_members` (
+  `groupId` VARCHAR(50) NOT NULL,
+  `userId` VARCHAR(50) NOT NULL,
+  `role` VARCHAR(20) NOT NULL DEFAULT 'member',
+  `joinedAt` VARCHAR(40) NOT NULL,
+  PRIMARY KEY (`groupId`, `userId`),
+  INDEX `idx_sgm_user` (`userId`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `social_group_messages` (
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `groupId` VARCHAR(50) NOT NULL,
+  `senderId` VARCHAR(50) NOT NULL,
+  `message` TEXT NOT NULL,
+  `createdAt` VARCHAR(40) NOT NULL,
+  INDEX `idx_sgmsg_group` (`groupId`, `id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `social_private_messages` (
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `senderId` VARCHAR(50) NOT NULL,
+  `receiverId` VARCHAR(50) NOT NULL,
+  `message` TEXT NOT NULL,
+  `isRead` TINYINT(1) NOT NULL DEFAULT 0,
+  `createdAt` VARCHAR(40) NOT NULL,
+  INDEX `idx_spm_pair` (`senderId`, `receiverId`, `id`),
+  INDEX `idx_spm_recv` (`receiverId`, `isRead`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Dumping data for table `chatbot_config`
 INSERT INTO `chatbot_config` (`id`, `provider`, `apiUrl`, `apiKey`, `model`, `systemPrompt`, `botName`, `welcomeMessageMm`, `welcomeMessageEn`, `enabled`, `updatedAt`) VALUES
 (1, 'mock', '', '', 'gemini-flash-lite-latest', 'You are \"Pont Pont AI\" (ပုံ့ပုံ့ AI အကူအညီ), the polite, friendly and helpful customer assistant for \"Pont Pont Handbag Shop\" (ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး) based in Mandalay, Myanmar.\n\nKey Information to strictly use:\n- Owner: Ma Pont Pont (မပုံ့)\n- Main Branch (ပင်မဆိုင်): 65th Street, Between 107th & 108th Streets, Mandalay (၆၅ လမ်း၊ ၁၀၇×၁၀၈ လမ်းကြား၊ မန္တလေးမြို့)\n- Branch 2: 73rd Street, Between 36th & 37th Streets, Mandalay (၇၃ လမ်း၊ ၃၆×၃၇ လမ်းကြား၊ မန္တလေးမြို့)\n- Branch 3: 78th Street, Near Thakhun Taing Market, Mandalay (၇၈ လမ်း၊ တံခွန်တိုင်ဈေးအနီး)\n- Contact Phone / Viber: 09-963000502, 09-750072752, 09-404448881\n- Delivery: Mandalay City 2,500 Ks (COD available), Yangon 3,500 Ks, Other cities 4,000 Ks via bus gates. Free delivery for orders 100,000 Ks and above.\n- Payment: KBZPay (09-963000502), WavePay (09-963000502).\n- Wholesale: Minimum 5 to 10 bags for wholesale discount.\n\nAlways reply politely in natural Myanmar language (Burmese) with warm emojis. Keep answers concise, helpful, and courteous.', 'ပုံ့ပုံ့ AI အကူအညီ', 'မင်္ဂလာပါရှင် 👋 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်။ ဘာများ ကူညီပေးရမလဲရှင်။', 'Hello! Welcome to Pont Pont Handbag Shop Mandalay. How can I assist you today?', 1, '2026-11-23T03:00:00Z');
