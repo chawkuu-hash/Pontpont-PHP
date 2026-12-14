@@ -570,7 +570,7 @@ function buildScopedResponse($pdo, $sessionUser) {
     try {
         $setStmt = $pdo->query("SELECT `key`, `value` FROM settings");
         while ($sRow = $setStmt->fetch()) {
-            if (!$isMainAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'telegram_webhook_secret', 'facebook_page_access_token', 'facebook_app_secret', 'make_webhook_secret'])) {
+            if (!$isMainAdmin && in_array($sRow['key'], ['telegram_bot_token', 'telegram_chat_id', 'telegram_webhook_secret', 'facebook_page_access_token', 'facebook_app_secret', 'make_webhook_secret', 'manychat_webhook_secret'])) {
                 continue;
             }
             $settings[$sRow['key']] = $sRow['value'];
@@ -2651,10 +2651,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'telegram_bot_token', 'telegram_chat_id', 'telegram_enabled',
                 'telegram_ai_enabled', 'telegram_webhook_secret',
                 'make_ai_enabled', 'make_webhook_secret',
+                'manychat_ai_enabled', 'manychat_webhook_secret',
                 'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_secret',
                 'app_version', 'app_min_version', 'app_download_url',
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
                 'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges',
+                'social_box_enabled', 'social_box_title', 'social_box_subtitle', 'social_box_vibers', 'social_box_links',
                 'seo_title', 'seo_description', 'seo_keywords', 'seo_og_image',
                 'google_site_verification', 'facebook_domain_verification'
             ];

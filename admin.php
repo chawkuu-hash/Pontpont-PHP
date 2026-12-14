@@ -996,6 +996,7 @@ require_once __DIR__ . '/config/db.php';
                             <option value="ALL">Channel အားလုံး</option>
                             <option value="web">🌐 Website Live Chat</option>
                             <option value="facebook">💬 Facebook Messenger</option>
+                            <option value="manychat">🤖 ManyChat</option>
                             <option value="telegram">✈️ Telegram Bot</option>
                         </select>
                         <button type="button" onclick="loadChatLogs(true)" class="px-3.5 py-2.5 bg-stone-900 hover:bg-black text-amber-400 rounded-xl font-bold text-xs flex items-center gap-1.5 transition shrink-0">
@@ -1311,6 +1312,65 @@ require_once __DIR__ . '/config/db.php';
                                 </button>
                             </div>
                             <div id="socialLinksList" class="space-y-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Social Media BOX (Pop-up Contact Box) Settings -->
+                    <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-5 text-xs">
+                        <div class="flex items-center justify-between border-b pb-3">
+                            <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                                <i data-lucide="message-square-heart" class="w-4 h-4 text-purple-600"></i> Social Media BOX (Pop-up Contact Box Setting)
+                            </h5>
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200">Pop-up Widget</span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" id="setSocialBoxEnabled" class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500">
+                            <label for="setSocialBoxEnabled" class="font-bold text-stone-800 cursor-pointer">Website တွင် Social Media Contact Box (Pop-up) ကို ပြသမည်</label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block font-bold mb-1">Box ခေါင်းစဉ် (Title)</label>
+                                <input type="text" id="setSocialBoxTitle" placeholder="ဆက်သွယ်ရန် • Contact Box" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">Box အကြောင်းအရာ (Subtitle)</label>
+                                <input type="text" id="setSocialBoxSubtitle" placeholder="Viber နှင့် Social Media များမှ တိုက်ရိုက် ဆက်သွယ်နိုင်ပါသည်" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                            </div>
+                        </div>
+
+                        <!-- Viber Numbers for Social Media BOX -->
+                        <div class="pt-3 border-t border-stone-100 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <label class="font-bold text-stone-800 block">💜 Viber နံပါတ်များ (Viber Numbers)</label>
+                                    <span class="text-[11px] text-stone-400">Pop-up Box ထဲတွင် တိုက်ရိုက် Viber Chat ဖွင့်ရန်နှင့် နံပါတ် Copy ယူရန် ပြသပေးပါမည်</span>
+                                </div>
+                                <button type="button" onclick="addSocialBoxViberRow()" class="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl font-bold flex items-center gap-1 transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Viber နံပါတ် ထည့်မည်
+                                </button>
+                            </div>
+                            <div id="socialBoxVibersList" class="space-y-2"></div>
+                        </div>
+
+                        <!-- Social Media Links for Social Media BOX -->
+                        <div class="pt-3 border-t border-stone-100 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <label class="font-bold text-stone-800 block">🔗 Social Media Links (Facebook, Messenger, Telegram, TikTok...)</label>
+                                    <span class="text-[11px] text-stone-400">Pop-up Box ထဲတွင် ပြသမည့် Social Media Link များကို စိတ်ကြိုက် ထည့်/ဖျက်နိုင်ပါသည်</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="importFooterSocialsToBox()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 rounded-xl font-bold flex items-center gap-1 transition">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Footer မှ ကူးယူမည်
+                                    </button>
+                                    <button type="button" onclick="addSocialBoxLinkRow()" class="px-3 py-1.5 bg-stone-900 hover:bg-black text-white rounded-xl font-bold flex items-center gap-1 transition">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Link ထည့်မည်
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="socialBoxLinksList" class="space-y-2"></div>
                         </div>
                     </div>
 
@@ -1806,6 +1866,61 @@ require_once __DIR__ . '/config/db.php';
                                 </button>
                             </div>
                             <div id="makeWebhookTestResult" class="hidden mt-2 p-3 rounded-2xl text-xs font-semibold"></div>
+                        </div>
+                    </div>
+
+                    <!-- ManyChat AI Webhook Integration -->
+                    <div class="bg-gradient-to-br from-emerald-50 to-teal-50/40 border border-emerald-200 rounded-3xl p-5 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-200/60 pb-3">
+                            <div>
+                                <h4 class="text-sm font-black text-emerald-950 flex items-center gap-2">
+                                    <i data-lucide="bot" class="w-4 h-4 text-emerald-600"></i>
+                                    🤖 ManyChat AI Webhook ချိတ်ဆက်မှု (Facebook Auto-Reply + Website AI)
+                                </h4>
+                                <p class="text-[11px] text-emerald-700 mt-0.5">ManyChat External Request (Dynamic Content v2) မှတစ်ဆင့် Facebook Messenger Auto-Reply ကို Website AI Chatbot နှင့် တိုက်ရိုက် ချိတ်ဆက်နိုင်ပါသည်</p>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer shrink-0 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 shadow-xs">
+                                <input type="checkbox" id="adminManychatAiEnabled" checked class="w-4 h-4 accent-emerald-600 rounded">
+                                <span class="text-xs font-bold text-emerald-900">ManyChat AI ဖွင့်ထားမည်</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                            <div class="bg-white p-3.5 rounded-2xl border border-emerald-100">
+                                <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">ManyChat External Request URL (POST)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="adminManychatWebhookUrl" readonly class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 bg-stone-50 text-[11px]" value="https://pontpontbagshop.com/api/webhook_manychat.php">
+                                    <button type="button" onclick="copyManychatWebhookUrl()" class="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 rounded-xl font-bold flex items-center gap-1.5 transition shrink-0">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                                    </button>
+                                </div>
+                                <span class="text-[11px] text-stone-400 block mt-1.5">ManyChat &gt; Actions &gt; External Request (Request Type: <code>POST</code>) တွင် ထည့်ပါ</span>
+                            </div>
+
+                            <div class="bg-white p-3.5 rounded-2xl border border-emerald-100">
+                                <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">Webhook Secret Token (Optional လုံခြုံရေးကုဒ်)</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="adminManychatWebhookSecret" placeholder="အလွတ်ထားပါက Secret မလိုဘဲ တိုက်ရိုက်သုံးနိုင်သည်" class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 text-[11px]">
+                                    <button type="button" onclick="generateManychatWebhookSecret()" class="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-bold shrink-0 transition">
+                                        Generate
+                                    </button>
+                                </div>
+                                <span class="text-[11px] text-stone-400 block mt-1.5">ထည့်ထားပါက ManyChat Header <code>X-Webhook-Secret</code> တွင် တူညီအောင် ထည့်ပေးရပါမည်</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-3.5 rounded-2xl border border-emerald-100 space-y-2 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-[11px] text-stone-600 leading-relaxed">
+                                    <b>ManyChat Body (JSON):</b> <code class="bg-stone-100 px-2 py-0.5 rounded">{"message": "{{last_input_text}}", "user_id": "{{user_id}}", "name": "{{full_name}}"}</code><br>
+                                    <span class="text-stone-500">Response Mapping တွင် <code>$.replyPlain</code> (သို့မဟုတ်) Dynamic Content (<code>v2</code>) ဖြင့် အိတ်ပုံ Gallery Card များပါ တိုက်ရိုက်ပြသနိုင်ပါသည်။</span>
+                                </div>
+                                <button type="button" onclick="testManychatWebhook()" id="btnTestManychatWebhook" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition shrink-0 shadow-xs">
+                                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                    <span id="btnTestManychatWebhookText">ManyChat Webhook စမ်းသပ်မည်</span>
+                                </button>
+                            </div>
+                            <div id="manychatWebhookTestResult" class="hidden mt-2 p-3 rounded-2xl text-xs font-semibold"></div>
                         </div>
                     </div>
 
@@ -5045,6 +5160,8 @@ require_once __DIR__ . '/config/db.php';
         // ===================================================================
         let adminContactPhones = [];
         let adminSocialLinks = [];
+        let adminSocialBoxVibers = [];
+        let adminSocialBoxLinks = [];
         let adminTiktokVideos = [];
 
         function safeParseJsonArray(raw, fallback = []) {
@@ -5113,6 +5230,91 @@ require_once __DIR__ . '/config/db.php';
             renderSocialLinksEditor();
         }
 
+        function renderSocialBoxVibersEditor() {
+            const box = document.getElementById('socialBoxVibersList');
+            if (!box) return;
+            if (adminSocialBoxVibers.length === 0) {
+                box.innerHTML = `<p class="text-[11px] text-stone-400 italic py-1">Viber နံပါတ် မထည့်ရသေးပါ။ "+ Viber နံပါတ် ထည့်မည်" ကို နှိပ်ပါ။</p>`;
+                return;
+            }
+            box.innerHTML = adminSocialBoxVibers.map((item, idx) => `
+                <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-purple-50/50 p-2 rounded-xl border border-purple-200/80">
+                    <input type="text" value="${escapeHtml(item.label || '')}" oninput="adminSocialBoxVibers[${idx}].label = this.value" placeholder="အမည် (ဥပမာ- Viber Order / လက်ကား)" class="sm:w-52 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs">
+                    <input type="text" value="${escapeHtml(item.number || '')}" oninput="adminSocialBoxVibers[${idx}].number = this.value" placeholder="09-xxxxxxxxx သို့မဟုတ် +959..." class="flex-1 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono">
+                    <button type="button" onclick="removeSocialBoxViberRow(${idx})" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg font-bold text-xs">ဖျက်မည်</button>
+                </div>
+            `).join('');
+        }
+
+        function addSocialBoxViberRow() {
+            adminSocialBoxVibers.push({ label: '', number: '' });
+            renderSocialBoxVibersEditor();
+        }
+
+        function removeSocialBoxViberRow(idx) {
+            adminSocialBoxVibers.splice(idx, 1);
+            renderSocialBoxVibersEditor();
+        }
+
+        function renderSocialBoxLinksEditor() {
+            const box = document.getElementById('socialBoxLinksList');
+            if (!box) return;
+            if (adminSocialBoxLinks.length === 0) {
+                box.innerHTML = `<p class="text-[11px] text-stone-400 italic py-1">Social Media Link မထည့်ရသေးပါ။ "+ Link ထည့်မည်" ကို နှိပ်ပါ။</p>`;
+                return;
+            }
+            const platforms = ['Facebook', 'Messenger', 'Telegram', 'TikTok', 'Viber', 'Instagram', 'YouTube', 'Line', 'Website'];
+            box.innerHTML = adminSocialBoxLinks.map((item, idx) => `
+                <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-stone-50 p-2 rounded-xl border border-stone-200">
+                    <select onchange="adminSocialBoxLinks[${idx}].platform = this.value" class="sm:w-36 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-bold">
+                        ${platforms.map(pl => `<option value="${pl}" ${(item.platform === pl) ? 'selected' : ''}>${pl}</option>`).join('')}
+                    </select>
+                    <input type="text" value="${escapeHtml(item.label || '')}" oninput="adminSocialBoxLinks[${idx}].label = this.value" placeholder="ပြသမည့်အမည် (ဥပမာ- Pont Pont Page)" class="sm:w-48 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs">
+                    <input type="text" value="${escapeHtml(item.url || '')}" oninput="adminSocialBoxLinks[${idx}].url = this.value" placeholder="https://... သို့မဟုတ် @username" class="flex-1 px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-mono">
+                    <button type="button" onclick="removeSocialBoxLinkRow(${idx})" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg font-bold text-xs">ဖျက်မည်</button>
+                </div>
+            `).join('');
+        }
+
+        function addSocialBoxLinkRow() {
+            adminSocialBoxLinks.push({ platform: 'Facebook', label: '', url: '' });
+            renderSocialBoxLinksEditor();
+        }
+
+        function removeSocialBoxLinkRow(idx) {
+            adminSocialBoxLinks.splice(idx, 1);
+            renderSocialBoxLinksEditor();
+        }
+
+        function importFooterSocialsToBox() {
+            if (!adminSocialLinks || adminSocialLinks.length === 0) {
+                alert('Footer Social Media Accounts ထဲတွင် Link မရှိသေးပါ။');
+                return;
+            }
+            let added = 0;
+            adminSocialLinks.forEach(item => {
+                if (!item.url) return;
+                if (item.platform === 'Viber') {
+                    const existsV = adminSocialBoxVibers.some(v => v.number === item.url);
+                    if (!existsV) {
+                        adminSocialBoxVibers.push({ label: item.label || 'Viber', number: item.url });
+                        added++;
+                    }
+                } else {
+                    const existsL = adminSocialBoxLinks.some(l => l.platform === item.platform && l.url === item.url);
+                    if (!existsL) {
+                        adminSocialBoxLinks.push({ platform: item.platform, label: item.label || '', url: item.url });
+                        added++;
+                    }
+                }
+            });
+            renderSocialBoxVibersEditor();
+            renderSocialBoxLinksEditor();
+            if (added === 0) {
+                alert('Link အားလုံး Social Media BOX ထဲတွင် ရှိပြီးသား ဖြစ်ပါသည်။');
+            }
+        }
+
         function renderTiktokVideosEditor() {
             const box = document.getElementById('tiktokVideosList');
             if (!box) return;
@@ -5166,6 +5368,16 @@ require_once __DIR__ . '/config/db.php';
             // Dynamic Social Links
             adminSocialLinks = safeParseJsonArray(s.social_links, []);
             renderSocialLinksEditor();
+
+            // Social Media BOX (Pop-up Contact Box)
+            const socialBoxCheck = document.getElementById('setSocialBoxEnabled');
+            if (socialBoxCheck) socialBoxCheck.checked = (s.social_box_enabled !== '0');
+            setIf('setSocialBoxTitle', s.social_box_title || 'ဆက်သွယ်ရန် • Contact Box');
+            setIf('setSocialBoxSubtitle', s.social_box_subtitle || 'Viber နှင့် Social Media များမှ တိုက်ရိုက် ဆက်သွယ်နိုင်ပါသည်');
+            adminSocialBoxVibers = safeParseJsonArray(s.social_box_vibers, []);
+            renderSocialBoxVibersEditor();
+            adminSocialBoxLinks = safeParseJsonArray(s.social_box_links, []);
+            renderSocialBoxLinksEditor();
 
             // TikTok Videos
             const ttCheck = document.getElementById('setTiktokEnabled');
@@ -5294,6 +5506,12 @@ require_once __DIR__ . '/config/db.php';
             const cleanSocials = adminSocialLinks
                 .map(s => ({ platform: String(s.platform || 'Facebook').trim(), label: String(s.label || '').trim(), url: String(s.url || '').trim() }))
                 .filter(s => s.url !== '');
+            const cleanSocialBoxVibers = adminSocialBoxVibers
+                .map(v => ({ label: String(v.label || '').trim(), number: String(v.number || '').trim() }))
+                .filter(v => v.number !== '');
+            const cleanSocialBoxLinks = adminSocialBoxLinks
+                .map(l => ({ platform: String(l.platform || 'Facebook').trim(), label: String(l.label || '').trim(), url: String(l.url || '').trim() }))
+                .filter(l => l.url !== '');
             const cleanTiktoks = adminTiktokVideos
                 .map(v => ({ title: String(v.title || '').trim(), url: String(v.url || '').trim() }))
                 .filter(v => v.url !== '');
@@ -5309,6 +5527,11 @@ require_once __DIR__ . '/config/db.php';
                 phone_2: cleanPhones[1] ? cleanPhones[1].number : '',
                 contact_phones: JSON.stringify(cleanPhones),
                 social_links: JSON.stringify(cleanSocials),
+                social_box_enabled: document.getElementById('setSocialBoxEnabled') && document.getElementById('setSocialBoxEnabled').checked ? '1' : '0',
+                social_box_title: document.getElementById('setSocialBoxTitle') ? document.getElementById('setSocialBoxTitle').value.trim() : '',
+                social_box_subtitle: document.getElementById('setSocialBoxSubtitle') ? document.getElementById('setSocialBoxSubtitle').value.trim() : '',
+                social_box_vibers: JSON.stringify(cleanSocialBoxVibers),
+                social_box_links: JSON.stringify(cleanSocialBoxLinks),
                 tiktok_enabled: document.getElementById('setTiktokEnabled') && document.getElementById('setTiktokEnabled').checked ? '1' : '0',
                 tiktok_videos: JSON.stringify(cleanTiktoks),
                 kpay_account: document.getElementById('setKpayAccount').value.trim(),
@@ -5681,6 +5904,22 @@ Store Information:
                     : 'https://pontpontbagshop.com';
                 makeWebhookEl.value = origin.replace(/\/+$/, '') + '/api/webhook_make.php';
             }
+
+            const mcEnabledEl = document.getElementById('adminManychatAiEnabled');
+            if (mcEnabledEl) {
+                mcEnabledEl.checked = (sets.manychat_ai_enabled !== '0');
+            }
+            const mcSecretEl = document.getElementById('adminManychatWebhookSecret');
+            if (mcSecretEl) {
+                mcSecretEl.value = sets.manychat_webhook_secret || '';
+            }
+            const mcWebhookEl = document.getElementById('adminManychatWebhookUrl');
+            if (mcWebhookEl) {
+                const origin = (window.location && window.location.protocol === 'https:')
+                    ? window.location.origin
+                    : 'https://pontpontbagshop.com';
+                mcWebhookEl.value = origin.replace(/\/+$/, '') + '/api/webhook_manychat.php';
+            }
         }
 
         async function handleSaveChatbot(e) {
@@ -5733,6 +5972,9 @@ Store Information:
                 const makeAiEnabled = document.getElementById('adminMakeAiEnabled')?.checked ? '1' : '0';
                 const makeWebhookSecret = document.getElementById('adminMakeWebhookSecret')?.value.trim() || '';
 
+                const manychatAiEnabled = document.getElementById('adminManychatAiEnabled')?.checked ? '1' : '0';
+                const manychatWebhookSecret = document.getElementById('adminManychatWebhookSecret')?.value.trim() || '';
+
                 const channelSettings = {
                     facebook_messenger_enabled: fbEnabled,
                     facebook_page_access_token: fbToken,
@@ -5741,7 +5983,9 @@ Store Information:
                     telegram_ai_enabled: tgAiEnabled,
                     telegram_webhook_secret: tgWebhookSecret,
                     make_ai_enabled: makeAiEnabled,
-                    make_webhook_secret: makeWebhookSecret
+                    make_webhook_secret: makeWebhookSecret,
+                    manychat_ai_enabled: manychatAiEnabled,
+                    manychat_webhook_secret: manychatWebhookSecret
                 };
                 if (tgBotToken !== '') {
                     channelSettings.telegram_bot_token = tgBotToken;
@@ -5865,6 +6109,64 @@ Store Information:
             } finally {
                 if (btn) btn.disabled = false;
                 if (btnText) btnText.innerText = 'Make.com Webhook စမ်းသပ်မည်';
+            }
+        }
+
+        function copyManychatWebhookUrl() {
+            copyAdminInputValue('adminManychatWebhookUrl', 'ManyChat AI Webhook URL');
+        }
+
+        function generateManychatWebhookSecret() {
+            const el = document.getElementById('adminManychatWebhookSecret');
+            if (!el) return;
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            let token = 'pp_mc_';
+            for (let i = 0; i < 24; i++) {
+                token += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            el.value = token;
+        }
+
+        async function testManychatWebhook() {
+            const resultBox = document.getElementById('manychatWebhookTestResult');
+            const btn = document.getElementById('btnTestManychatWebhook');
+            const btnText = document.getElementById('btnTestManychatWebhookText');
+            const secret = document.getElementById('adminManychatWebhookSecret')?.value.trim() || '';
+
+            if (btn) btn.disabled = true;
+            if (btnText) btnText.innerText = 'စမ်းသပ်နေသည်...';
+            if (resultBox) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-stone-100 text-stone-700 block';
+                resultBox.innerHTML = 'ManyChat AI Webhook သို့ စမ်းသပ်မေးမြန်းနေပါသည်...';
+            }
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (secret) headers['X-Webhook-Secret'] = secret;
+                const res = await fetch('api/webhook_manychat.php', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        message: 'မင်္ဂလာပါ ဘေးလွယ်အိတ်လေးတွေ ဈေးနှုန်းဘယ်လောက်လဲ',
+                        user_id: 'mc-admin-test',
+                        name: 'Admin Test',
+                        channel: 'manychat'
+                    })
+                });
+                const data = await safeParseJsonResponse(res);
+                if (data.ok) {
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900 block';
+                    resultBox.innerHTML = `✓ ManyChat Webhook အလုပ်လုပ်ပါသည်! 🎉<br><b>Provider/Model:</b> ${escapeHtml(data.provider || '-')} / ${escapeHtml(data.model || '-')}<br><b>Products Found:</b> ${data.productCount || 0} (Dynamic v2 Cards Ready)<br><b>AI Reply:</b> <div class="mt-1 p-2 bg-white rounded-xl border border-emerald-200 font-normal whitespace-pre-wrap">${escapeHtml(data.replyPlain || data.reply || '')}</div>`;
+                } else {
+                    resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                    resultBox.innerHTML = `✗ စမ်းသပ်မှု မအောင်မြင်ပါ: ${escapeHtml(data.error || data.reply || 'Webhook test failed')}`;
+                }
+            } catch (err) {
+                resultBox.className = 'mt-2 p-3 rounded-2xl text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900 block';
+                resultBox.innerHTML = `✗ Error: ${escapeHtml(err.message || err)}`;
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.innerText = 'ManyChat Webhook စမ်းသပ်မည်';
             }
         }
 

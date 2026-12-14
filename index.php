@@ -2178,7 +2178,7 @@ $seo = buildStorefrontSeoContext($pdo, [
         function sanitizeSafeUrl(url) {
             const raw = String(url || '').trim();
             if (!raw) return '#';
-            if (/^(https?:\/\/|tel:|mailto:|assets\/)/i.test(raw)) return raw;
+            if (/^(https?:\/\/|tel:|mailto:|viber:\/\/|tg:\/\/|assets\/)/i.test(raw)) return raw;
             return '#';
         }
 
@@ -3231,6 +3231,17 @@ $seo = buildStorefrontSeoContext($pdo, [
             return s.phone_1 || '09-963000502';
         }
 
+        function normalizeViberNumber(rawNum) {
+            let cleaned = String(rawNum || '').trim().replace(/[\s\-()]/g, '');
+            if (!cleaned) return '';
+            if (cleaned.startsWith('09')) {
+                cleaned = '+959' + cleaned.slice(2);
+            } else if (cleaned.startsWith('959')) {
+                cleaned = '+' + cleaned;
+            }
+            return cleaned;
+        }
+
         function normalizeSocialUrl(platform, rawUrl) {
             const val = String(rawUrl || '').trim();
             if (!val) return '#';
@@ -3238,8 +3249,9 @@ $seo = buildStorefrontSeoContext($pdo, [
             const clean = val.replace(/^@/, '');
             if (platform === 'Telegram') return 'https://t.me/' + clean;
             if (platform === 'TikTok') return 'https://www.tiktok.com/@' + clean;
-            if (platform === 'Viber') return 'viber://chat?number=' + encodeURIComponent(val);
+            if (platform === 'Viber') return 'viber://chat?number=' + encodeURIComponent(normalizeViberNumber(val));
             if (platform === 'Messenger') return 'https://m.me/' + clean;
+            if (platform === 'Line') return 'https://line.me/ti/p/~' + clean;
             return 'https://' + val;
         }
 
@@ -3309,7 +3321,188 @@ $seo = buildStorefrontSeoContext($pdo, [
                     ttFollowBtn.classList.add('hidden');
                 }
             }
+
+            renderSocialContactBox(s);
         }
+
+        function toggleSocialContactPopup(forceState) {
+            const popup = document.getElementById('socialContactPopup');
+            const btn = document.getElementById('socialContactToggleBtn');
+            if (!popup) return;
+            const isHidden = popup.classList.contains('hidden');
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : isHidden;
+            if (shouldOpen) {
+                popup.classList.remove('hidden');
+                popup.classList.add('flex');
+                if (btn) btn.setAttribute('aria-expanded', 'true');
+            } else {
+                popup.classList.add('hidden');
+                popup.classList.remove('flex');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+        }
+
+        function copyViberNumber(num, btnEl) {
+            const text = String(num || '').trim();
+            if (!text) return;
+            const onDone = () => {
+                if (!btnEl) return;
+                const orig = btnEl.innerHTML;
+                btnEl.innerHTML = '✓ Copied';
+                btnEl.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+                setTimeout(() => {
+                    btnEl.innerHTML = orig;
+                    btnEl.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+                }, 1500);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(onDone).catch(() => {});
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); onDone(); } catch (e) {}
+                document.body.removeChild(ta);
+            }
+        }
+
+        function getSocialPlatformMeta(platform) {
+            const map = {
+                Facebook: { bg: 'bg-blue-50 hover:bg-blue-100/80 border-blue-200 text-blue-900', badge: 'bg-blue-600 text-white', abbr: 'f' },
+                Messenger: { bg: 'bg-indigo-50 hover:bg-indigo-100/80 border-indigo-200 text-indigo-900', badge: 'bg-gradient-to-tr from-blue-600 to-purple-600 text-white', abbr: 'M' },
+                Viber: { bg: 'bg-purple-50 hover:bg-purple-100/80 border-purple-200 text-purple-900', badge: 'bg-purple-600 text-white', abbr: 'V' },
+                Telegram: { bg: 'bg-sky-50 hover:bg-sky-100/80 border-sky-200 text-sky-900', badge: 'bg-sky-500 text-white', abbr: '✈' },
+                TikTok: { bg: 'bg-pink-50 hover:bg-pink-100/80 border-pink-200 text-stone-900', badge: 'bg-stone-900 text-white', abbr: '♪' },
+                Instagram: { bg: 'bg-rose-50 hover:bg-rose-100/80 border-rose-200 text-rose-900', badge: 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white', abbr: 'IG' },
+                YouTube: { bg: 'bg-red-50 hover:bg-red-100/80 border-red-200 text-red-900', badge: 'bg-red-600 text-white', abbr: '▶' },
+                Line: { bg: 'bg-emerald-50 hover:bg-emerald-100/80 border-emerald-200 text-emerald-900', badge: 'bg-emerald-500 text-white', abbr: 'L' },
+                Website: { bg: 'bg-amber-50 hover:bg-amber-100/80 border-amber-200 text-amber-950', badge: 'bg-amber-600 text-white', abbr: '🌐' }
+            };
+            return map[platform] || { bg: 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-900', badge: 'bg-stone-700 text-white', abbr: '🔗' };
+        }
+
+        function renderSocialContactBox(s) {
+            const btn = document.getElementById('socialContactToggleBtn');
+            const popup = document.getElementById('socialContactPopup');
+            const titleEl = document.getElementById('socialContactBoxTitle');
+            const subEl = document.getElementById('socialContactBoxSubtitle');
+            const viberWrap = document.getElementById('socialContactViberSection');
+            const viberList = document.getElementById('socialContactViberList');
+            const linksWrap = document.getElementById('socialContactLinksSection');
+            const linksList = document.getElementById('socialContactLinksList');
+            const phoneWrap = document.getElementById('socialContactPhoneFooter');
+            if (!btn || !popup) return;
+
+            if (s.social_box_enabled === '0') {
+                btn.classList.add('hidden');
+                toggleSocialContactPopup(false);
+                return;
+            }
+
+            let vibers = safeParseJsonArray(s.social_box_vibers, []).filter(v => v && v.number);
+            let boxLinks = safeParseJsonArray(s.social_box_links, []).filter(l => l && l.url);
+
+            // Fallback to footer social_links if Social Media BOX has not been populated yet
+            if (vibers.length === 0 && boxLinks.length === 0) {
+                const fallbackSocials = safeParseJsonArray(s.social_links, []).filter(item => item && item.url);
+                fallbackSocials.forEach(item => {
+                    if (item.platform === 'Viber') {
+                        vibers.push({ label: item.label || 'Viber', number: item.url });
+                    } else {
+                        boxLinks.push(item);
+                    }
+                });
+            }
+
+            if (vibers.length === 0 && boxLinks.length === 0) {
+                btn.classList.add('hidden');
+                toggleSocialContactPopup(false);
+                return;
+            }
+
+            btn.classList.remove('hidden');
+            if (titleEl) titleEl.innerText = s.social_box_title || 'ဆက်သွယ်ရန် • Contact Box';
+            if (subEl) subEl.innerText = s.social_box_subtitle || 'Viber နှင့် Social Media များမှ တိုက်ရိုက် ဆက်သွယ်နိုင်ပါသည်';
+
+            if (viberWrap && viberList) {
+                if (vibers.length === 0) {
+                    viberWrap.classList.add('hidden');
+                } else {
+                    viberWrap.classList.remove('hidden');
+                    viberList.innerHTML = vibers.map(v => {
+                        const viberHref = sanitizeSafeUrl('viber://chat?number=' + encodeURIComponent(normalizeViberNumber(v.number)));
+                        const safeNum = escapeHtml(v.number);
+                        const safeLabel = escapeHtml(v.label || 'Viber');
+                        return `
+                            <div class="bg-purple-50/80 border border-purple-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-8 h-8 rounded-xl bg-purple-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs">V</span>
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] font-bold text-purple-950 truncate">${safeLabel}</p>
+                                        <p class="text-xs font-mono font-bold text-purple-700 truncate">${safeNum}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="copyViberNumber('${safeNum}', this)" class="px-2 py-1.5 rounded-lg bg-white hover:bg-purple-100 text-purple-800 border border-purple-200 text-[10px] font-bold transition">Copy</button>
+                                    <a href="${escapeHtml(viberHref)}" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold shadow-xs transition">Chat</a>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            if (linksWrap && linksList) {
+                if (boxLinks.length === 0) {
+                    linksWrap.classList.add('hidden');
+                } else {
+                    linksWrap.classList.remove('hidden');
+                    linksList.innerHTML = boxLinks.map(item => {
+                        const meta = getSocialPlatformMeta(item.platform);
+                        const href = sanitizeSafeUrl(normalizeSocialUrl(item.platform, item.url));
+                        const displayTitle = item.label ? item.label : item.platform;
+                        return `
+                            <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="rounded-2xl p-2.5 border flex items-center justify-between gap-2.5 transition hover:scale-[1.01] ${meta.bg}">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-8 h-8 rounded-xl ${meta.badge} font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs">${meta.abbr}</span>
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-bold truncate">${escapeHtml(displayTitle)}</p>
+                                        <p class="text-[10px] opacity-75 truncate">${escapeHtml(item.platform)}</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold opacity-70 shrink-0">↗</span>
+                            </a>
+                        `;
+                    }).join('');
+                }
+            }
+
+            if (phoneWrap) {
+                const primaryPhone = getPrimaryShopPhone();
+                const cleanTel = String(primaryPhone || '').replace(/[^0-9+]/g, '');
+                if (primaryPhone && cleanTel) {
+                    phoneWrap.classList.remove('hidden');
+                    phoneWrap.innerHTML = `<a href="tel:${escapeHtml(cleanTel)}" class="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-stone-100 hover:bg-amber-50 text-stone-800 hover:text-amber-800 border border-stone-200 text-[11px] font-bold transition">📞 ဖုန်းခေါ်ဆိုရန်: ${escapeHtml(primaryPhone)}</a>`;
+                } else {
+                    phoneWrap.classList.add('hidden');
+                }
+            }
+        }
+
+        document.addEventListener('click', function(e) {
+            const popup = document.getElementById('socialContactPopup');
+            const btn = document.getElementById('socialContactToggleBtn');
+            if (!popup || popup.classList.contains('hidden')) return;
+            if (!popup.contains(e.target) && (!btn || !btn.contains(e.target))) {
+                toggleSocialContactPopup(false);
+            }
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') toggleSocialContactPopup(false);
+        });
 
         function extractTiktokVideoId(url) {
             const match = String(url || '').match(/\/video\/(\d+)/);
@@ -6338,6 +6531,38 @@ Store Information:
             };
         }
     </script>
+
+    <!-- Floating Social Media Contact Box Trigger -->
+    <button id="socialContactToggleBtn" type="button" onclick="toggleSocialContactPopup()" aria-expanded="false" class="hidden fixed bottom-4 left-4 sm:bottom-6 sm:left-5 z-40 group flex items-center gap-2 bg-gradient-to-r from-purple-700 via-fuchsia-600 to-amber-600 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-purple-300/40 select-none" title="Viber နှင့် Social Media များမှ ဆက်သွယ်ရန်">
+        <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-300"></span>
+        </span>
+        <i data-lucide="share-2" class="w-4 h-4 text-white"></i>
+        <span class="text-xs font-bold tracking-wide">ဆက်သွယ်ရန်</span>
+    </button>
+
+    <!-- Social Media Contact Box Pop-up -->
+    <div id="socialContactPopup" class="hidden fixed bottom-16 left-3 right-3 sm:right-auto sm:bottom-20 sm:left-5 z-40 w-auto sm:w-80 max-h-[75vh] bg-white rounded-3xl shadow-2xl border border-stone-200 flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div class="bg-gradient-to-r from-stone-900 via-stone-800 to-purple-950 text-white px-4 py-3.5 flex items-start justify-between gap-2 shadow-md">
+            <div class="min-w-0">
+                <h3 id="socialContactBoxTitle" class="font-bold text-sm tracking-tight truncate">ဆက်သွယ်ရန် • Contact Box</h3>
+                <p id="socialContactBoxSubtitle" class="text-[11px] text-purple-200/90 mt-0.5 leading-snug">Viber နှင့် Social Media များမှ တိုက်ရိုက် ဆက်သွယ်နိုင်ပါသည်</p>
+            </div>
+            <button type="button" onclick="toggleSocialContactPopup(false)" class="p-1.5 rounded-full hover:bg-white/10 text-stone-300 hover:text-white transition shrink-0">✕</button>
+        </div>
+        <div class="p-3.5 overflow-y-auto space-y-3.5 bg-stone-50/60">
+            <div id="socialContactViberSection" class="space-y-2 hidden">
+                <p class="text-[11px] font-extrabold text-purple-800 uppercase tracking-wider px-1">Viber ဖြင့် ဆက်သွယ်ရန်</p>
+                <div id="socialContactViberList" class="space-y-2"></div>
+            </div>
+            <div id="socialContactLinksSection" class="space-y-2 hidden">
+                <p class="text-[11px] font-extrabold text-stone-600 uppercase tracking-wider px-1">Social Media & Links</p>
+                <div id="socialContactLinksList" class="space-y-2"></div>
+            </div>
+            <div id="socialContactPhoneFooter" class="pt-1 hidden"></div>
+        </div>
+    </div>
 
     <!-- Floating Live Chat Toggle Button (Draggable) -->
     <button id="chatbotToggleBtn" data-i18n-title="chat.toggleTitle" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-5 z-50 group flex items-center gap-2 sm:gap-2.5 bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-amber-300/40 cursor-grab active:cursor-grabbing select-none" title="Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)">
