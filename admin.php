@@ -1452,14 +1452,40 @@ require_once __DIR__ . '/config/db.php';
                             <span class="text-[11px] text-stone-400">အကြံပြု စာလုံး 120–160 လုံး (မြန်မာ + English စာသား)</span>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-4">
                             <div>
                                 <label class="block font-bold mb-1">SEO Keywords (ကော်မာ `,` ခြား၍ ထည့်ပါ)</label>
                                 <input type="text" id="setSeoKeywords" placeholder="Pont Pont Handbag Shop, ပုံ့ပုံ့ အိတ်ဆိုင်, မန္တလေး အိတ်ဆိုင်, လက်ကိုင်အိတ်" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
                             </div>
-                            <div>
-                                <label class="block font-bold mb-1">Social Share Image URL (Open Graph / Facebook Preview)</label>
-                                <input type="text" id="setSeoOgImage" placeholder="assets/images/pontpont_logo.jpg သို့မဟုတ် https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono">
+
+                            <!-- Social Share Image (OG Image) Upload + Preview -->
+                            <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <div>
+                                        <label class="block font-bold text-stone-800">Social Share Image (Facebook / Viber / Telegram Link Preview ပုံ)</label>
+                                        <span class="text-[11px] text-stone-400">Facebook, Viber, Telegram တို့တွင် Website Link မျှဝေသည့်အခါ ပေါ်မည့်ပုံ (အကြံပြု 1200×630 px, PNG/JPG/WEBP)</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                                    <div class="w-44 h-24 rounded-xl bg-white border-2 border-dashed border-stone-300 flex items-center justify-center overflow-hidden shrink-0">
+                                        <img id="setSeoOgImagePreview" src="" alt="SEO Social Share Image Preview" class="w-full h-full object-cover hidden">
+                                        <span id="setSeoOgImagePlaceholder" class="text-stone-400 text-[11px] font-bold text-center px-2">No Image</span>
+                                    </div>
+                                    <div class="flex-1 w-full space-y-2">
+                                        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                                            <input type="text" id="setSeoOgImage" oninput="updateSeoOgImagePreview(this.value)" placeholder="assets/images/pontpont_logo.jpg သို့မဟုတ် https://..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white text-xs font-mono">
+                                            <label class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2.5 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition shadow-xs">
+                                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                                <span>Upload Image</span>
+                                                <input type="file" id="setSeoOgImageUploadFile" accept="image/*" class="hidden" onchange="handleSeoOgImageUpload(event)">
+                                            </label>
+                                            <button type="button" onclick="clearSeoOgImage()" class="px-3.5 py-2.5 bg-white hover:bg-red-50 text-stone-600 hover:text-red-700 border border-stone-200 rounded-xl text-xs font-bold transition">
+                                                ဖျက်မည်
+                                            </button>
+                                        </div>
+                                        <p class="text-[11px] text-stone-400">အလွတ်ထားပါက ဆိုင် Logo ပုံကို အလိုအလျောက် အသုံးပြုပါမည်။</p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -5396,6 +5422,7 @@ require_once __DIR__ . '/config/db.php';
             setIf('setSeoDescription', s.seo_description || 'မန္တလေးမြို့၏ နာမည်ကျော် အမျိုးသမီးနှင့် အမျိုးသား လက်ကိုင်အိတ်၊ ဘေးလွယ်အိတ်၊ ကျောပိုးအိတ်၊ ပွဲတက်အိတ် လက်လီ/လက်ကား ရောင်းဝယ်ရေး။ မြန်မာနိုင်ငံအနှံ့ ကားဂိတ်မှ နေ့ချင်းပို့ဆောင်ပေးပါသည်။');
             setIf('setSeoKeywords', s.seo_keywords || 'Pont Pont Handbag Shop, ပုံ့ပုံ့ အိတ်ဆိုင်, မန္တလေး အိတ်ဆိုင်, လက်ကိုင်အိတ်, ဘေးလွယ်အိတ်, ကျောပိုးအိတ်, ပွဲတက်အိတ်, လက်ကားအိတ်, handbag Mandalay, wholesale bags Myanmar');
             setIf('setSeoOgImage', s.seo_og_image || '');
+            updateSeoOgImagePreview(s.seo_og_image || '');
             setIf('setGoogleSiteVerification', s.google_site_verification || '');
             setIf('setFacebookDomainVerification', s.facebook_domain_verification || '');
             updateSeoPreview();
@@ -5464,6 +5491,62 @@ require_once __DIR__ . '/config/db.php';
             const input = document.getElementById('setShopLogo');
             if (input) input.value = '';
             updateLogoPreview('');
+        }
+
+        function updateSeoOgImagePreview(url) {
+            const img = document.getElementById('setSeoOgImagePreview');
+            const placeholder = document.getElementById('setSeoOgImagePlaceholder');
+            if (url && url.trim()) {
+                if (img) {
+                    img.src = url.trim();
+                    img.classList.remove('hidden');
+                }
+                if (placeholder) placeholder.classList.add('hidden');
+            } else {
+                if (img) {
+                    img.src = '';
+                    img.classList.add('hidden');
+                }
+                if (placeholder) placeholder.classList.remove('hidden');
+            }
+        }
+
+        function clearSeoOgImage() {
+            const input = document.getElementById('setSeoOgImage');
+            if (input) input.value = '';
+            updateSeoOgImagePreview('');
+        }
+
+        async function handleSeoOgImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) {
+                alert('ပုံ အရွယ်အစားသည် 5MB ထက် မကျော်ရပါ');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const base64Data = e.target.result;
+                try {
+                    const res = await fetch('api/shop.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'UPLOAD_IMAGE', image_data: base64Data, folder: 'banners' })
+                    });
+                    const data = await res.json();
+                    if (data.ok && data.url) {
+                        const input = document.getElementById('setSeoOgImage');
+                        if (input) input.value = data.url;
+                        updateSeoOgImagePreview(data.url);
+                        alert('Social Share Image အောင်မြင်စွာ တင်ပြီးပါပြီ! အတည်ပြု သိမ်းဆည်းရန် "ဆက်တင်များ အားလုံး သိမ်းဆည်းမည်" ကို နှိပ်ပေးပါ။ ✅');
+                    } else {
+                        alert('Upload မအောင်မြင်ပါ: ' + (data.error || 'Unknown error'));
+                    }
+                } catch (err) {
+                    alert('Upload Error: ' + err);
+                }
+            };
+            reader.readAsDataURL(file);
         }
 
         async function handleLogoUpload(event) {
