@@ -1118,6 +1118,19 @@ $seo = buildStorefrontSeoContext($pdo, [
         </section>
         <?php endif; ?>
 
+        <!-- Social Media Icons Row (Above Categories Box) -->
+        <div id="catalogSocialIconsBar" class="hidden bg-white/95 backdrop-blur-xs border border-stone-200 rounded-2xl px-3.5 py-2.5 shadow-xs">
+            <div class="flex items-center gap-2.5 overflow-x-auto hide-scrollbar">
+                <span class="text-[11px] font-extrabold text-stone-500 whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    ဆက်သွယ်ရန်
+                </span>
+                <div id="catalogSocialIconsList" class="flex items-center gap-2 flex-nowrap sm:flex-wrap">
+                    <!-- Dynamic social media icons injected by renderCatalogSocialBar() -->
+                </div>
+            </div>
+        </div>
+
         <!-- Categories Filter Tabs -->
         <div id="catalogSection" class="space-y-4">
             <div class="xmas-section-bar flex items-center justify-between flex-wrap gap-3">
@@ -3384,6 +3397,56 @@ $seo = buildStorefrontSeoContext($pdo, [
             return map[platform] || { bg: 'bg-stone-50 hover:bg-stone-100 border-stone-200 text-stone-900', badge: 'bg-stone-700 text-white', abbr: '🔗' };
         }
 
+        function getSocialSvgIcon(platform) {
+            const svgs = {
+                Facebook: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99C18.34 21.13 22 16.99 22 12z"/></svg>',
+                Messenger: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.14 2 11.25c0 2.91 1.45 5.51 3.73 7.21V22l3.42-1.88c.91.25 1.87.39 2.85.39 5.52 0 10-4.14 10-9.25S17.52 2 12 2zm1 12.46l-2.55-2.72-4.97 2.72 5.47-5.81 2.61 2.72 4.91-2.72-5.47 5.81z"/></svg>',
+                Viber: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19.8 4.2C17.9 2.5 15.2 1.8 12 1.8c-3.3 0-6.1.8-8.1 2.4C2 5.7 1.2 7.9 1.2 10.6c0 2.5.9 4.7 2.7 6.3l-.3 3.7c0 .4.4.7.8.5l3.5-1.9c1.3.4 2.7.6 4.1.6 3.3 0 6.1-.8 8.1-2.4 1.9-1.5 2.7-3.7 2.7-6.4 0-2.8-1-5.1-3-6.8zm-3.1 10.6c-.4.9-1.4 1.5-2.3 1.5-.6 0-1.7-.3-3.5-1.3-2.3-1.2-4-3.1-4.8-5.1-.4-.9-.3-1.8.4-2.4.4-.4.9-.6 1.4-.5.4 0 .7.3.9.7l.7 1.5c.2.4.1.8-.2 1.1l-.5.5c.5.9 1.3 1.7 2.3 2.2l.5-.5c.3-.3.7-.4 1.1-.2l1.5.7c.4.2.7.5.7.9.1.4 0 .7-.2.9z"/></svg>',
+                Telegram: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>',
+                TikTok: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/></svg>',
+                Instagram: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>',
+                YouTube: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.54 15.57V8.43L15.82 12l-6.28 3.57z"/></svg>',
+                Line: '<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386a.63.63 0 0 1-.63-.629V8.108a.63.63 0 0 1 .63-.63h2.386c.349 0 .63.285.63.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016a.63.63 0 0 1-.63.631.63.63 0 0 1-.51-.262l-2.417-3.32v2.952a.63.63 0 0 1-1.26 0V8.108a.63.63 0 0 1 .63-.63c.2 0 .388.096.507.258l2.42 3.322V8.108a.63.63 0 0 1 1.26 0v4.771zm-5.741 0a.63.63 0 0 1-1.26 0V8.108a.63.63 0 0 1 1.26 0v4.771zm-2.466.631H4.917a.63.63 0 0 1-.63-.631V8.108a.63.63 0 0 1 1.26 0v4.141h1.756c.348 0 .63.283.63.631zM12 1C5.373 1 0 5.182 0 10.334c0 4.614 4.243 8.48 9.97 9.211.388.084.916.256 1.049.588.12.301.078.773.039 1.077l-.17 1.022c-.051.302-.24 1.183 1.036.645 1.277-.538 6.891-4.058 9.403-6.946C23.09 14.01 24 12.268 24 10.334 24 5.182 18.627 1 12 1z"/></svg>',
+                Website: '<svg class="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
+            };
+            return svgs[platform] || svgs.Website;
+        }
+
+        function renderCatalogSocialBar(vibers, boxLinks, enabled) {
+            const bar = document.getElementById('catalogSocialIconsBar');
+            const list = document.getElementById('catalogSocialIconsList');
+            if (!bar || !list) return;
+            if (!enabled || (vibers.length === 0 && boxLinks.length === 0)) {
+                bar.classList.add('hidden');
+                list.innerHTML = '';
+                return;
+            }
+            const itemsHtml = [];
+            vibers.forEach(v => {
+                const href = sanitizeSafeUrl('viber://chat?number=' + encodeURIComponent(normalizeViberNumber(v.number)));
+                const label = v.label ? `${v.label}: ${v.number}` : `Viber: ${v.number}`;
+                itemsHtml.push(`
+                    <a href="${escapeHtml(href)}" title="${escapeHtml(label)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-600 text-purple-800 hover:text-white border border-purple-200 text-xs font-bold whitespace-nowrap transition shadow-2xs">
+                        <span class="w-5 h-5 rounded-lg bg-purple-600 text-white flex items-center justify-center shrink-0">${getSocialSvgIcon('Viber')}</span>
+                        <span>${escapeHtml(v.label || v.number)}</span>
+                    </a>
+                `);
+            });
+            boxLinks.forEach(item => {
+                const meta = getSocialPlatformMeta(item.platform);
+                const href = sanitizeSafeUrl(normalizeSocialUrl(item.platform, item.url));
+                const txt = item.label || item.platform;
+                itemsHtml.push(`
+                    <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(txt)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition shadow-2xs ${meta.bg}">
+                        <span class="w-5 h-5 rounded-lg ${meta.badge} flex items-center justify-center shrink-0">${getSocialSvgIcon(item.platform)}</span>
+                        <span>${escapeHtml(txt)}</span>
+                    </a>
+                `);
+            });
+            list.innerHTML = itemsHtml.join('');
+            bar.classList.remove('hidden');
+        }
+
         function renderSocialContactBox(s) {
             const btn = document.getElementById('socialContactToggleBtn');
             const popup = document.getElementById('socialContactPopup');
@@ -3399,6 +3462,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             if (s.social_box_enabled === '0') {
                 btn.classList.add('hidden');
                 toggleSocialContactPopup(false);
+                renderCatalogSocialBar([], [], false);
                 return;
             }
 
@@ -3420,8 +3484,11 @@ $seo = buildStorefrontSeoContext($pdo, [
             if (vibers.length === 0 && boxLinks.length === 0) {
                 btn.classList.add('hidden');
                 toggleSocialContactPopup(false);
+                renderCatalogSocialBar([], [], false);
                 return;
             }
+
+            renderCatalogSocialBar(vibers, boxLinks, true);
 
             btn.classList.remove('hidden');
             if (titleEl) titleEl.innerText = s.social_box_title || 'ဆက်သွယ်ရန် • Contact Box';
