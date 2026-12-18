@@ -432,6 +432,7 @@ function buildStorefrontSeoContext($pdo = null, $options = []) {
         'baseUrl' => $baseUrl,
         'googleSiteVerification' => trim($settings['google_site_verification'] ?? ''),
         'facebookDomainVerification' => trim($settings['facebook_domain_verification'] ?? ''),
+        'facebookAppId' => trim($settings['facebook_app_id'] ?? ''),
         'focusedProduct' => $focusedProduct,
         'products' => $allProducts,
         'categories' => $allCategories,
@@ -473,6 +474,9 @@ function renderSeoHeadTags($seo) {
     }
 
     // Open Graph
+    if (!empty($seo['facebookAppId'])) {
+        $lines[] = '<meta property="fb:app_id" content="' . $e($seo['facebookAppId']) . '">';
+    }
     $lines[] = '<meta property="og:site_name" content="' . $e($seo['shopName']) . '">';
     $lines[] = '<meta property="og:type" content="' . $e($seo['ogType'] ?? 'website') . '">';
     $lines[] = '<meta property="og:title" content="' . $e($seo['title']) . '">';

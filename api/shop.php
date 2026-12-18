@@ -2714,7 +2714,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'telegram_ai_enabled', 'telegram_webhook_secret',
                 'make_ai_enabled', 'make_webhook_secret',
                 'manychat_ai_enabled', 'manychat_webhook_secret',
-                'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_secret',
+                'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_id', 'facebook_app_secret',
                 'app_version', 'app_min_version', 'app_download_url',
                 'shop_logo', 'title_bar', 'shop_subtitle', 'announcement',
                 'tiktok_enabled', 'tiktok_videos', 'contact_phones', 'social_links', 'product_badges',

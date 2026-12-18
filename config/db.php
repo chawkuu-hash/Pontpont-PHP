@@ -177,6 +177,7 @@ function ensureSchemaUpdated($pdo) {
             ('facebook_messenger_enabled', '0'),
             ('facebook_page_access_token', ''),
             ('facebook_verify_token', 'pontpont_fb_verify_2026'),
+            ('facebook_app_id', ''),
             ('facebook_app_secret', ''),
             ('app_version', '1.2.0'),
             ('app_min_version', '1.0.0'),
