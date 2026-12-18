@@ -10,6 +10,7 @@ $phone1 = '09-963000502';
 $phone2 = '09-750072752';
 $phone3 = '09-404448881';
 $baseUrl = 'https://pontpontbagshop.com';
+$pdo = null;
 
 try {
     require_once __DIR__ . '/config/db.php';
@@ -30,15 +31,27 @@ try {
     }
 }
 require_once __DIR__ . '/config/seo_helper.php';
+$seoSettings = loadShopSeoSettings($pdo);
+$seoKeywords = trim($seoSettings['seo_keywords'] ?? '')
+    ?: 'Pont Pont Handbag Shop, ပုံ့ပုံ့ အိတ်ဆိုင်, မန္တလေး အိတ်ဆိုင်, Privacy Policy';
+$logoRel = trim($seoSettings['shop_logo'] ?? '') ?: 'assets/images/pontpont_logo.jpg';
+$logoAbs = toAbsoluteSeoUrl($logoRel, $baseUrl);
+$defaultOgRel = file_exists(__DIR__ . '/assets/images/og_share_banner.jpg') ? 'assets/images/og_share_banner.jpg' : $logoRel;
+$ogImageAbs = toAbsoluteSeoUrl(trim($seoSettings['seo_og_image'] ?? '') ?: $defaultOgRel, $baseUrl);
+
 $seoPrivacy = [
     'title' => 'Privacy Policy | ' . $shopName,
     'description' => 'Privacy Policy for ' . $shopName . ' (' . $shopNameMm . ') website, mobile services, and Facebook Messenger customer support integration.',
+    'keywords' => $seoKeywords,
     'canonical' => rtrim($baseUrl, '/') . '/privacy',
     'robots' => 'index, follow',
     'ogType' => 'website',
     'shopName' => $shopName,
-    'logoAbs' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
-    'ogImage' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
+    'logoAbs' => $logoAbs,
+    'ogImage' => $ogImageAbs,
+    'googleSiteVerification' => trim($seoSettings['google_site_verification'] ?? ''),
+    'facebookDomainVerification' => trim($seoSettings['facebook_domain_verification'] ?? ''),
+    'facebookAppId' => trim($seoSettings['facebook_app_id'] ?? ''),
     'jsonLd' => encodeJsonLd([
         '@context' => 'https://schema.org',
         '@type' => 'BreadcrumbList',
