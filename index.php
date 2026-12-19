@@ -339,7 +339,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <a href="#bestSellersSection" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold backdrop-blur-xs transition">
                             <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> <span data-i18n="hero.ctaBestSellers">အရောင်းရဆုံးများ</span>
                         </a>
-                        <a href="https://github.com/chawkuu-hash/pontpont-flutter/releases/download/v1.0.0/app-release.apk" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition">
+                        <a href="downloads/pontpont-bag-shop-v1.0.0.apk" download="PontPontBagShop-v1.0.0.apk" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition">
                             <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> <span data-i18n="hero.ctaAndroidApk">Android App (APK)</span>
                         </a>
                     </div>
@@ -687,7 +687,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                         ✨ လက်ကားဈေးနှုန်းများကို အိတ်တစ်ခုချင်းစီတွင် ကြည့်ရှုနိုင်ပါသည်။
                     </div>
                     <div class="pt-1">
-                        <a href="https://github.com/chawkuu-hash/pontpont-flutter/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-700/60 text-xs text-emerald-200 transition">
+                        <a href="downloads/pontpont-bag-shop-v1.0.0.apk" download="PontPontBagShop-v1.0.0.apk" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-700/60 text-xs text-emerald-200 transition">
                             <span class="flex items-center gap-2 font-bold">
                                 <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400 shrink-0"></i>
                                 <span>Pont Pont Bag Shop APK (Android v1.0.0)</span>
@@ -773,7 +773,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <i data-lucide="map-pin" class="w-4 h-4 text-amber-600 shrink-0"></i>
                         <span data-i18n="menu.branches">ဆိုင်ခွဲများနှင့် ဆက်သွယ်ရန်</span>
                     </button>
-                    <a href="https://github.com/chawkuu-hash/pontpont-flutter/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition">
+                    <a href="downloads/pontpont-bag-shop-v1.0.0.apk" download="PontPontBagShop-v1.0.0.apk" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition">
                         <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600 shrink-0"></i>
                         <span>Android App (APK v1.0.0)</span>
                     </a>
