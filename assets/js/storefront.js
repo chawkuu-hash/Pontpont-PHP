@@ -3194,7 +3194,7 @@ Store Information:
 - Branch (3): 78th Street, Near Thakhun Taing Market, Mandalay (၇၈ လမ်း၊ တံခွန်တိုင်ဈေးအနီး)
 - Opening Hours: Daily 8:00 AM – 7:00 PM (နေ့စဉ် မနက် 8:00 မှ ည 7:00 အထိ)
 - Contact Phones / Viber: 09-963000502, 09-750072752, 09-404448881
-- Delivery: Mandalay downtown 2,500 MMK (COD available), Yangon 3,500 MMK, Naypyitaw 3,500 MMK, other cities 4,000 MMK via Bus Gates. Free delivery over 100,000 MMK.
+- Delivery: Delivery fees vary by location; if asked about delivery fee, reply politely that delivery fees vary by region/location and ask them to call 09-963000502 ("ပို့ဆောင်ခ လေးတွေက နေရာဒေသအလိုက် ကွာခြားလို့ ဖုန်းလေးဆက်ပြီး မေးပေးပါနော်").
 - Payment Methods: KBZPay (09-963000502), WavePay (09-963000502), Mobile Banking. No extra percentage fee.
 - Wholesale: Minimum 5-10 bags for wholesale discount. Resellers can contact 09-963000502 directly.`;
 
@@ -4511,8 +4511,9 @@ Store Information:
             if (q.includes('ပို့') || q.includes('delivery') || q.includes('ကားဂိတ်') || q.includes('deli') || q.includes('shipping')) {
                 return {
                     text: isEn
-                        ? "🚚 Delivery Rates:\n• Mandalay Downtown: 2,500 Ks (COD available)\n• Yangon: 3,500 Ks\n• Naypyidaw: 3,500 Ks\n• Other Cities: 4,000 Ks (Same-day Bus Gate Shipping)\n\n⚡ Fast delivery within 1–3 days."
-                        : "🚚 ပို့ဆောင်ခနှုန်းထားများ:\n• မန္တလေးမြို့တွင်း: ၂,၅၀၀ ကျပ် (အိမ်အရောက်ငွေချေစနစ် ရပါသည်)\n• ရန်ကုန်မြို့တွင်း: ၃,၅၀၀ ကျပ်\n• နေပြည်တော်: ၃,၅၀၀ ကျပ်\n• နယ်ဝေးမြို့များ: ၄,၀၀၀ ကျပ် (ကားဂိတ်တင် စနစ်)\n\n⚡ အမြန်ဆုံး ၁-၃ ရက်အတွင်း ပို့ဆောင်ပေးပါသည်ရှင်။"
+                        ? "Delivery fees vary by location, so please give us a call at 09-963000502 to inquire!"
+                        : "ပို့ဆောင်ခ လေးတွေက နေရာဒေသအလိုက် ကွာခြားလို့ ဖုန်းလေးဆက်ပြီး မေးပေးပါနော် 📞 09-963000502",
+                    action: { label: isEn ? "📞 Call 09-963000502" : "📞 09-963000502 သို့ ဖုန်းခေါ်မည်", onClick: "window.open('tel:09963000502');" }
                 };
             }
 
@@ -4539,7 +4540,7 @@ Store Information:
             return {
                 text: isEn
                     ? "Hello! 🙏 Welcome to Pont Pont Handbag Shop (Main Branch: 65th St, Between 107th & 108th St, Mandalay). Ask us anything about bag designs, pricing, delivery, or wholesale orders."
-                    : "မင်္ဂလာပါရှင် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) ပင်မဆိုင် (၆၅ လမ်း၊ ၁၀၇×၁၀၈ ကြား) မှ ကြိုဆိုပါတယ်။ အိတ်ဒီဇိုင်းများ၊ ဈေးနှုန်း၊ ပို့ဆောင်ခနှင့် ပတ်သက်၍ အသေးစိတ် မေးမြန်းနိုင်ပါသည်ရှင်။",
+                    : "မင်္ဂလာပါရှင် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) ပင်မဆိုင် (၆၅ လမ်း၊ ၁၀၇×၁၀၈ ကြား) မှ ကြိုဆိုပါတယ်။ အိတ်ဒီဇိုင်းများနှင့် ဈေးနှုန်းများနှင့် ပတ်သက်၍ အသေးစိတ် မေးမြန်းနိုင်ပါသည်ရှင်။",
                 action: { label: isEn ? "👜 Browse All Bags" : "👜 အိတ်အားလုံး ကြည့်ရှုမည်", onClick: "scrollToSectionSmooth('catalogSection'); toggleChatbot();" }
             };
         }

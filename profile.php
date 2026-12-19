@@ -731,7 +731,6 @@ try {
                             <div class="space-y-1 sm:text-right">
                                 <p><strong class="text-stone-800">${escapeHtml(t('profile.paymentLabel'))}</strong> ${escapeHtml(o.paymentMethod)} ${o.transactionRef ? `(Ref: ${escapeHtml(o.transactionRef)})` : ''}</p>
                                 ${o.discount > 0 ? `<p class="text-emerald-700">${escapeHtml(t('profile.discountLabel'))} ${o.couponCode ? `(${escapeHtml(o.couponCode)})` : ''}: -${Number(o.discount).toLocaleString()} Ks</p>` : ''}
-                                <p>${escapeHtml(t('profile.deliveryFeeLabel'))} ${Number(o.deliveryFee) === 0 ? 'Free' : Number(o.deliveryFee).toLocaleString() + ' Ks'}</p>
                                 <p class="text-sm font-extrabold text-stone-900 pt-0.5">${escapeHtml(t('profile.totalLabel'))} ${Number(o.total || 0).toLocaleString()} Ks</p>
                                 <div class="pt-1">${slipHtml}</div>
                             </div>

@@ -11,7 +11,7 @@
         my: {
             // Top announcement & header
             'top.promoBadge': 'Promotion',
-            'top.defaultAnnouncement': '✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery • နေ့ချင်း ကားဂိတ်ပို့',
+            'top.defaultAnnouncement': '✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • နေ့ချင်း ကားဂိတ်ပို့',
             'top.branchesBadge': 'မန္တလေးမြို့ ဆိုင်ခွဲ (၃) ဆိုင်',
             'brand.subtitle': 'ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး',
             'search.desktopPlaceholder': 'အိတ်အမည်၊ အမျိုးအစား ရှာဖွေရန်...',
@@ -291,7 +291,7 @@
         en: {
             // Top announcement & header
             'top.promoBadge': 'Promotion',
-            'top.defaultAnnouncement': '✨ 10% OFF with code PONTPONT10 • Free Delivery over 100,000 Ks • Same-day Bus Gate Shipping',
+            'top.defaultAnnouncement': '✨ 10% OFF with code PONTPONT10 • Same-day Bus Gate Shipping',
             'top.branchesBadge': '3 Branches in Mandalay',
             'brand.subtitle': 'Pont Pont Handbag Shop • Mandalay',
             'search.desktopPlaceholder': 'Search bags by name, category, or code...',

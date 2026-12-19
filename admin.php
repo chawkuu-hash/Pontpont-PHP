@@ -1207,7 +1207,7 @@ require_once __DIR__ . '/config/db.php';
                             <!-- Shop Top Announcement Bar -->
                             <div>
                                 <label class="block font-bold mb-1">ဆိုင် အပေါ်ဘား အသိပေးစာတန်း (Top Announcement)</label>
-                                <input type="text" id="setAnnouncement" placeholder="✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                                <input type="text" id="setAnnouncement" placeholder="✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • နေ့ချင်း ကားဂိတ်ပို့" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
                                 <span class="text-[11px] text-stone-400">ဝဘ်ဆိုက်ထိပ်ဆုံး အနက်ရောင်ဘားတွင် ပြသမည့် စာတန်း</span>
                             </div>
                         </div>
@@ -1618,7 +1618,7 @@ require_once __DIR__ . '/config/db.php';
                                 <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
                                     <i data-lucide="sparkles" class="w-4 h-4 text-purple-600"></i> AI System Prompt (လမ်းညွှန်ချက်များနှင့် ဆိုင်အချက်အလက်)
                                 </h5>
-                                <p class="text-xs text-stone-500 mt-0.5">AI က ဆိုင်အကြောင်း မေးခွန်းများ ဖြေကြားရာတွင် လိုက်နာရမည့် ဆိုင်လိပ်စာ၊ ဖုန်း၊ ပို့ခနှင့် စည်းမျဉ်းများ</p>
+                                <p class="text-xs text-stone-500 mt-0.5">AI က ဆိုင်အကြောင်း မေးခွန်းများ ဖြေကြားရာတွင် လိုက်နာရမည့် ဆိုင်လိပ်စာ၊ ဖုန်းနှင့် စည်းမျဉ်းများ</p>
                             </div>
                             <button type="button" onclick="resetDefaultPrompt()" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl font-bold flex items-center gap-1.5 transition">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> မူလအတိုင်း ပြန်ထားမည်

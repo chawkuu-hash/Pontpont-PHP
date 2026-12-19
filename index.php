@@ -106,7 +106,7 @@ $seo = buildStorefrontSeoContext($pdo, [
         <div class="w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2">
             <div class="flex items-center gap-2 min-w-0 max-w-full overflow-hidden text-center sm:text-left">
                 <span data-i18n="top.promoBadge" class="bg-amber-500 text-stone-950 font-extrabold text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">Promotion</span>
-                <span id="topAnnouncementText" class="truncate text-[11px] sm:text-xs">✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • ၁ သိန်းအထက် Free Delivery • နေ့ချင်း ကားဂိတ်ပို့</span>
+                <span id="topAnnouncementText" class="truncate text-[11px] sm:text-xs">✨ PONTPONT10 ကူပွန်ဖြင့် 10% OFF • နေ့ချင်း ကားဂိတ်ပို့</span>
             </div>
             <div class="flex items-center gap-4 text-[11px] text-stone-400">
                 <a id="topPhoneLink" href="tel:09963000502" class="hover:text-amber-400 transition flex items-center gap-1">
@@ -1571,7 +1571,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                                 <button type="button" onclick="resetDefaultPrompt()" class="text-[11px] text-amber-700 underline font-bold">Default Prompt ပြန်ထားမည်</button>
                             </div>
                             <textarea id="adminBotSystemPrompt" rows="8" class="w-full p-3 rounded-2xl border border-stone-300 font-mono leading-relaxed bg-stone-50 text-[11px]"></textarea>
-                            <p class="text-[11px] text-stone-500 mt-1">ပင်မဆိုင် (၆၅ လမ်း၊ ၁၀၇×၁၀၈ လမ်းကြား၊ မန္တလေးမြို့)၊ ပို့ဆောင်ခနှုန်းထားများနှင့် ဆက်သွယ်ရမည့် ဖုန်းနံပါတ် 09-963000502 များကို ဤ System Prompt တွင် ထည့်သွင်းထားပါသည်။</p>
+                            <p class="text-[11px] text-stone-500 mt-1">ပင်မဆိုင် (၆၅ လမ်း၊ ၁၀၇×၁၀၈ လမ်းကြား၊ မန္တလေးမြို့) နှင့် ဆက်သွယ်ရမည့် ဖုန်းနံပါတ် 09-963000502 များကို ဤ System Prompt တွင် ထည့်သွင်းထားပါသည်။</p>
                         </div>
 
                         <div class="pt-2 flex justify-end">
