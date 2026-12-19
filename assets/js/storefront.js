@@ -3634,7 +3634,7 @@ Store Information:
             }
             if (document.getElementById('pFormPromotionEndDate')) document.getElementById('pFormPromotionEndDate').value = p.promotionEndDate || '';
             toggleInlinePromoDatePicker();
-            document.getElementById('pFormBadge').value = p.badge || '';
+            if (document.getElementById('pFormBadge')) document.getElementById('pFormBadge').value = p.badge || '';
             document.getElementById('pFormImage').value = p.image;
             const rawColors = Array.isArray(p.colors) ? p.colors : [];
             const hasNamedColors = rawColors.length > 1 || (rawColors.length === 1 && String(rawColors[0].name || '').toLowerCase() !== 'default');
@@ -3720,7 +3720,7 @@ Store Information:
                 outOfStock: document.getElementById('pFormOutOfStock').checked,
                 isPromotion: isPromoChecked,
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
-                badge: document.getElementById('pFormBadge').value || null,
+                badge: document.getElementById('pFormBadge')?.value || null,
                 image: finalMainImage,
                 descriptionMm: document.getElementById('pFormDescMm').value.trim(),
                 descriptionEn: '',

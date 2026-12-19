@@ -961,7 +961,7 @@
             const badges = getConfiguredBadges().filter(b => b !== name);
             try {
                 await saveProductBadgesList(badges);
-                const cur = document.getElementById('pFormBadge').value;
+                const cur = document.getElementById('pFormBadge')?.value || '';
                 populateProductBadgeDropdown(cur === name ? '' : cur);
             } catch (err) {
                 alert('Brand ဖျက်မှု မအောင်မြင်ပါ: ' + err);
@@ -1007,7 +1007,7 @@
             if (document.getElementById('pFormPromoPrice')) document.getElementById('pFormPromoPrice').value = '';
             document.getElementById('pFormPromotionEndDate').value = '';
             togglePromotionDatePicker();
-            document.getElementById('pFormBadge').value = '';
+            if (document.getElementById('pFormBadge')) document.getElementById('pFormBadge').value = '';
             document.getElementById('pFormImage').value = '';
             updateProductImagePreview('');
             clearProductHoverVideo();
@@ -1044,7 +1044,7 @@
             }
             document.getElementById('pFormPromotionEndDate').value = p.promotionEndDate || '';
             togglePromotionDatePicker();
-            document.getElementById('pFormBadge').value = p.badge || '';
+            if (document.getElementById('pFormBadge')) document.getElementById('pFormBadge').value = p.badge || '';
             document.getElementById('pFormImage').value = p.image;
             updateProductImagePreview(p.image);
             const hoverVidEl = document.getElementById('pFormHoverVideo');
@@ -1157,7 +1157,7 @@
                 isPromotion: isPromoChecked,
                 promotionEndDate: (isPromoChecked && promoEndVal) ? promoEndVal : null,
                 hidePrice: Boolean(document.getElementById('pFormHidePrice')?.checked),
-                badge: document.getElementById('pFormBadge').value || null,
+                badge: document.getElementById('pFormBadge')?.value || null,
                 image: finalMainImage,
                 hoverVideo: (document.getElementById('pFormHoverVideo')?.value.trim() || null),
                 descriptionMm: document.getElementById('pFormDescMm').value.trim(),

@@ -1298,17 +1298,6 @@ $seo = buildStorefrontSeoContext($pdo, [
                                         <span class="font-bold text-stone-700 text-xs">Out of Stock</span>
                                     </label>
                                 </div>
-                                <div>
-                                    <label class="block font-bold mb-1">Brand (အမှတ်တံဆိပ်)</label>
-                                    <select id="pFormBadge" class="w-full px-3 py-1.5 rounded-xl border border-stone-300 bg-white">
-                                        <option value="">None</option>
-                                        <option value="Best Seller">Best Seller</option>
-                                        <option value="Wholesale Hot">Wholesale Hot</option>
-                                        <option value="New Arrival">New Arrival</option>
-                                        <option value="Sale">Sale</option>
-                                        <option value="Promotion">Promotion</option>
-                                    </select>
-                                </div>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-900 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 cursor-pointer">
