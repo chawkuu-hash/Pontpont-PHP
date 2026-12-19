@@ -554,7 +554,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </div>
                 <div class="flex items-center gap-2">
                     <label data-i18n="catalog.sortLabel" class="text-xs text-stone-500 font-medium">အစီအစဉ် -</label>
-                    <select id="sortBy" onchange="renderProducts()" class="bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <select id="sortBy" onchange="currentProductPage = 1; renderProducts();" class="bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
                         <option value="featured" data-i18n="catalog.sortFeatured">အထူးအကြံပြု (Featured)</option>
                         <option value="price-asc" data-i18n="catalog.sortPriceAsc">ဈေးနှုန်း: အနိမ့်မှ အမြင့်</option>
                         <option value="price-desc" data-i18n="catalog.sortPriceDesc">ဈေးနှုန်း: အမြင့်မှ အနိမ့်</option>
@@ -571,9 +571,10 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         <!-- Products Grid -->
         <div>
-            <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 sm:gap-6 lg:gap-7">
+            <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
                 <!-- Dynamically filled products -->
             </div>
+            <div id="productsPagination" class="hidden mt-8 flex flex-col items-center gap-3"></div>
             <noscript>
                 <div class="bg-white rounded-3xl border border-stone-200 p-6 space-y-4">
                     <h2 class="text-lg font-extrabold text-stone-900"><?php echo htmlspecialchars($seo['shopName'] . ' - ' . $seo['shopNameMm']); ?></h2>

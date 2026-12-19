@@ -30,6 +30,8 @@
         let hasTrackedVisit = false;
         let activeCategory = 'All';
         let searchQuery = '';
+        const PRODUCTS_PER_PAGE = 25;
+        let currentProductPage = 1;
         let cart = []; // Array of { productId, quantity, selectedColor }
         let selectedProductForModal = null;
         let selectedColorForModal = '';
@@ -744,6 +746,7 @@
                 }
                 btn.onclick = () => {
                     activeCategory = c.id;
+                    currentProductPage = 1;
                     renderCategories();
                     renderMenuCategories();
                     renderSideMenuCategories();
@@ -987,6 +990,7 @@
             toggleSideMenu(false);
             if (IS_PROMO_PAGE) {
                 activeCategory = catId;
+                currentProductPage = 1;
                 renderCategories();
                 renderMenuCategories();
                 renderSideMenuCategories();
@@ -996,6 +1000,7 @@
                 return;
             }
             activeCategory = catId;
+            currentProductPage = 1;
             activeMenuKey = 'catalog';
             updateHeroMenuActiveState();
             renderCategories();
@@ -1026,6 +1031,7 @@
             updateHeroMenuActiveState();
             if (target === 'catalog') {
                 activeCategory = 'All';
+                currentProductPage = 1;
                 renderCategories();
                 renderMenuCategories();
                 renderSideMenuCategories();
@@ -1044,6 +1050,7 @@
         // Handle Search Input
         function handleSearch(val) {
             searchQuery = val.trim().toLowerCase();
+            currentProductPage = 1;
             renderProducts();
         }
 
@@ -1497,7 +1504,7 @@
 
         function buildProductCard(p, options = {}) {
             const card = document.createElement('div');
-            card.className = 'group bg-white rounded-3xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between';
+            card.className = 'group bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between';
 
             const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
             const colorsArr = Array.isArray(p.colors) ? p.colors : [];
@@ -1513,7 +1520,7 @@
                 const borderCls = isActive
                     ? (cOut ? 'border-red-600 ring-2 ring-red-400/50' : 'border-amber-600 ring-2 ring-amber-400/50')
                     : (cOut ? 'border-red-300 opacity-50' : 'border-stone-300');
-                return `<button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="relative w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${borderCls} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}${cOut ? ' (Out of Stock)' : ''}">${cOut ? '<span class="absolute inset-0 flex items-center justify-center"><span class="w-full h-[1.5px] bg-red-600 rotate-45 block"></span></span>' : ''}</button>`;
+                return `<button type="button" onclick="previewProductCardColor(event, this, '${escapeHtml(p.id)}', ${idx})" class="relative w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${borderCls} inline-block transition hover:scale-110" style="background-color: ${escapeHtml(c.hex)};" title="${escapeHtml(c.name)}${cOut ? ' (Out of Stock)' : ''}">${cOut ? '<span class="absolute inset-0 flex items-center justify-center"><span class="w-full h-[1.5px] bg-red-600 rotate-45 block"></span></span>' : ''}</button>`;
             }).join('');
 
             const isOutOfStock = isProductColorOutOfStock(p, defaultColorObj ? defaultColorObj.name : null);
@@ -1522,10 +1529,10 @@
             const hasDiscount = p.originalPrice && p.originalPrice > p.price;
             const discountPct = hasDiscount ? Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100) : 0;
             const rankTag = options.rankLabel
-                ? `<span class="absolute top-3 left-3 bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(options.rankLabel)}</span>`
+                ? `<span class="absolute top-2 left-2 bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-black text-[9px] px-2 py-0.5 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(options.rankLabel)}</span>`
                 : (discountPct > 0 && IS_PROMO_PAGE
-                    ? `<span class="absolute top-3 left-3 bg-rose-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">-${discountPct}% OFF</span>`
-                    : (p.badge ? `<span class="absolute top-3 left-3 bg-amber-500 text-stone-950 font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(p.badge)}</span>` : ''));
+                    ? `<span class="absolute top-2 left-2 bg-rose-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow-md uppercase tracking-wider">-${discountPct}% OFF</span>`
+                    : (p.badge ? `<span class="absolute top-2 left-2 bg-amber-500 text-stone-950 font-black text-[9px] px-2 py-0.5 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(p.badge)}</span>` : ''));
 
             const subTitle = lang === 'en'
                 ? (p.descriptionEn && p.descriptionEn.trim() ? p.descriptionEn.trim() : getLocalizedCategoryLabel(p.category))
@@ -1535,51 +1542,51 @@
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
-                    <div class="card-media-box relative h-80 sm:h-[340px] lg:h-[380px] xl:h-[400px] w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
-                        <img src="${escapeHtml(initialImg)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-2 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
-                        ${hoverVideoUrl ? `<video class="card-hover-video absolute inset-0 w-full h-full object-contain p-2 bg-stone-50 opacity-0 pointer-events-none transition-opacity duration-300" muted loop playsinline preload="none" data-hover-video-src="${escapeHtml(hoverVideoUrl)}"></video>` : ''}
+                    <div class="card-media-box relative h-44 sm:h-48 lg:h-52 xl:h-56 w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
+                        <img src="${escapeHtml(initialImg)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-1.5 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                        ${hoverVideoUrl ? `<video class="card-hover-video absolute inset-0 w-full h-full object-contain p-1.5 bg-stone-50 opacity-0 pointer-events-none transition-opacity duration-300" muted loop playsinline preload="none" data-hover-video-src="${escapeHtml(hoverVideoUrl)}"></video>` : ''}
                         ${rankTag}
-                        <span class="card-oos-badge ${isOutOfStock ? '' : 'hidden'} absolute top-3 right-3 bg-red-600 text-white font-black text-[10px] px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>
+                        <span class="card-oos-badge ${isOutOfStock ? '' : 'hidden'} absolute top-2 right-2 bg-red-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full shadow-md uppercase tracking-wider">${escapeHtml(t('product.outOfStock'))}</span>
                         ${hoverVideoUrl ? `
-                            <button type="button" onclick="toggleCardHoverVideo(event, this)" class="card-video-badge absolute bottom-3 left-3 z-10 bg-stone-900/80 hover:bg-stone-900 text-white backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold flex items-center gap-1 shadow-md transition">
-                                <i data-lucide="play-circle" class="w-3.5 h-3.5 text-amber-400"></i>
+                            <button type="button" onclick="toggleCardHoverVideo(event, this)" class="card-video-badge absolute bottom-2 left-2 z-10 bg-stone-900/80 hover:bg-stone-900 text-white backdrop-blur-xs px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-md transition">
+                                <i data-lucide="play-circle" class="w-3 h-3 text-amber-400"></i>
                                 <span class="card-video-badge-text">Video</span>
                             </button>
                         ` : ''}
-                        <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold text-stone-800 flex items-center gap-1 shadow-xs">
-                            <i data-lucide="star" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
+                        <div class="absolute bottom-2 right-2 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded-md text-[10px] font-bold text-stone-800 flex items-center gap-1 shadow-xs">
+                            <i data-lucide="star" class="w-3 h-3 text-amber-500 fill-amber-500"></i> ${p.rating} (${p.reviewsCount})
                         </div>
                     </div>
 
                     <!-- Content -->
-                    <div class="p-4 sm:p-5 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-1.5">${colorsDots}</div>
-                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[10px] sm:text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">🔥 ${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''}
+                    <div class="p-2.5 sm:p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <div class="flex items-center gap-1 flex-wrap">${colorsDots}</div>
+                            ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[9px] sm:text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-full">🔥 ${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''}
                         </div>
                         <div>
-                            <div class="flex items-center gap-1.5">
-                                ${initialCode ? `<span class="card-product-code text-[10px] sm:text-[11px] font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded flex-shrink-0">${escapeHtml(initialCode)}</span>` : ''}
-                                <h3 class="font-extrabold text-stone-900 text-base sm:text-lg line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
+                            <div class="flex items-center gap-1">
+                                ${initialCode ? `<span class="card-product-code text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 py-0.5 rounded flex-shrink-0">${escapeHtml(initialCode)}</span>` : ''}
+                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
                             </div>
-                            <p class="text-xs sm:text-sm text-stone-500 line-clamp-1 font-medium mt-0.5">${escapeHtml(subTitle)}</p>
+                            <p class="text-[11px] sm:text-xs text-stone-500 line-clamp-1 font-medium mt-0.5">${escapeHtml(subTitle)}</p>
                         </div>
 
-                        <div class="pt-1">
+                        <div class="pt-0.5">
                             ${p.hidePrice ? (() => {
                                 const cPhone = getPrimaryShopPhone();
                                 const cTel = String(cPhone || '').replace(/[^0-9+]/g, '');
                                 return `
-                                    <div class="text-xs sm:text-sm font-extrabold text-amber-800">စျေးနှုန်းမေးရန်</div>
-                                    <a href="tel:${escapeHtml(cTel)}" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-xs sm:text-sm font-mono font-black text-stone-900 hover:text-amber-700 hover:underline mt-0.5">📞 ${escapeHtml(cPhone)}</a>
+                                    <div class="text-[11px] sm:text-xs font-extrabold text-amber-800">စျေးနှုန်းမေးရန်</div>
+                                    <a href="tel:${escapeHtml(cTel)}" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-[11px] sm:text-xs font-mono font-black text-stone-900 hover:text-amber-700 hover:underline mt-0.5">📞 ${escapeHtml(cPhone)}</a>
                                 `;
                             })() : `
-                                <div class="flex items-baseline gap-2 flex-wrap">
-                                    <span class="text-lg sm:text-xl font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
-                                    ${p.originalPrice ? `<span class="text-xs sm:text-sm text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
+                                <div class="flex items-baseline gap-1.5 flex-wrap">
+                                    <span class="text-sm sm:text-base font-black text-amber-900">${p.price.toLocaleString()} Ks</span>
+                                    ${p.originalPrice ? `<span class="text-[11px] sm:text-xs text-stone-400 line-through">${p.originalPrice.toLocaleString()} Ks</span>` : ''}
                                 </div>
                                 ${p.wholesalePrice ? `
-                                    <div class="text-[11px] sm:text-xs font-extrabold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md inline-block mt-1.5">
+                                    <div class="text-[10px] font-extrabold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md inline-block mt-1">
                                         ${escapeHtml(t('product.wholesaleBadge', { price: p.wholesalePrice.toLocaleString() }))}
                                     </div>
                                 ` : ''}
@@ -1589,15 +1596,15 @@
                 </div>
 
                 <!-- Footer Action -->
-                <div class="card-footer-action p-4 sm:p-5 pt-0">
+                <div class="card-footer-action p-2.5 sm:p-3 pt-0">
                     ${isOutOfStock ? `
-                        <button disabled class="w-full py-3 px-4 rounded-xl bg-stone-200 text-stone-500 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-not-allowed">
-                            <i data-lucide="ban" class="w-4 h-4"></i>
+                        <button disabled class="w-full py-2 px-3 rounded-xl bg-stone-200 text-stone-500 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-not-allowed">
+                            <i data-lucide="ban" class="w-3.5 h-3.5"></i>
                             <span class="truncate">${escapeHtml(t('product.outOfStock'))}</span>
                         </button>
                     ` : `
-                    <button onclick="quickAddToCart('${escapeHtml(p.id)}', this)" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
-                            <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                    <button onclick="quickAddToCart('${escapeHtml(p.id)}', this)" class="w-full py-2 px-3 rounded-xl bg-stone-900 hover:bg-black text-white text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs">
+                            <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
                             <span class="truncate">${escapeHtml(t('product.addToCart'))}</span>
                         </button>
                     `}
@@ -1958,17 +1965,90 @@
             container.innerHTML = '';
             if (filtered.length === 0) {
                 empty.classList.remove('hidden');
+                renderProductsPagination(0, 0);
                 return;
             } else {
                 empty.classList.add('hidden');
             }
 
-            filtered.forEach(p => {
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / PRODUCTS_PER_PAGE));
+            if (currentProductPage > totalPages) currentProductPage = totalPages;
+            if (currentProductPage < 1) currentProductPage = 1;
+
+            const startIdx = (currentProductPage - 1) * PRODUCTS_PER_PAGE;
+            const pageItems = filtered.slice(startIdx, startIdx + PRODUCTS_PER_PAGE);
+
+            pageItems.forEach(p => {
                 container.appendChild(buildProductCard(p));
             });
 
+            renderProductsPagination(totalItems, totalPages);
             lucide.createIcons();
             syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
+        }
+
+        function goToProductPage(page) {
+            const next = Number(page);
+            if (!Number.isFinite(next) || next < 1 || next === currentProductPage) return;
+            currentProductPage = next;
+            renderProducts();
+            scrollToSectionSmooth('catalogSection');
+        }
+
+        function renderProductsPagination(totalItems, totalPages) {
+            const pagEl = document.getElementById('productsPagination');
+            if (!pagEl) return;
+            if (totalItems === 0 || totalPages <= 1) {
+                pagEl.innerHTML = '';
+                pagEl.classList.add('hidden');
+                return;
+            }
+
+            pagEl.classList.remove('hidden');
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            const pages = [];
+            if (totalPages <= 7) {
+                for (let i = 1; i <= totalPages; i++) pages.push(i);
+            } else {
+                pages.push(1);
+                if (currentProductPage > 3) pages.push('...');
+                const startP = Math.max(2, currentProductPage - 1);
+                const endP = Math.min(totalPages - 1, currentProductPage + 1);
+                for (let i = startP; i <= endP; i++) pages.push(i);
+                if (currentProductPage < totalPages - 2) pages.push('...');
+                pages.push(totalPages);
+            }
+
+            const prevDisabled = currentProductPage <= 1;
+            const nextDisabled = currentProductPage >= totalPages;
+
+            const pageButtons = pages.map(pg => {
+                if (pg === '...') {
+                    return `<span class="px-2 py-1.5 text-xs font-bold text-stone-400 select-none">...</span>`;
+                }
+                const active = pg === currentProductPage;
+                return `<button type="button" onclick="goToProductPage(${pg})" class="min-w-[36px] h-9 px-2.5 rounded-xl text-xs font-extrabold transition ${active ? 'bg-amber-600 text-white shadow-md shadow-amber-600/25' : 'bg-white border border-stone-200 text-stone-700 hover:border-amber-400 hover:text-amber-700'}">${pg}</button>`;
+            }).join('');
+
+            const infoText = lang === 'en'
+                ? `Page ${currentProductPage} of ${totalPages} (${totalItems} items)`
+                : `စာမျက်နှာ ${currentProductPage} / ${totalPages} (စုစုပေါင်း ${totalItems} ခု)`;
+
+            pagEl.innerHTML = `
+                <div class="flex items-center justify-center flex-wrap gap-1.5">
+                    <button type="button" ${prevDisabled ? 'disabled' : `onclick="goToProductPage(${currentProductPage - 1})"`} class="h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1 border transition ${prevDisabled ? 'bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed' : 'bg-white border-stone-200 text-stone-700 hover:border-amber-400 hover:text-amber-700'}">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">${lang === 'en' ? 'Prev' : 'ရှေ့'}</span>
+                    </button>
+                    ${pageButtons}
+                    <button type="button" ${nextDisabled ? 'disabled' : `onclick="goToProductPage(${currentProductPage + 1})"`} class="h-9 px-3 rounded-xl text-xs font-bold flex items-center gap-1 border transition ${nextDisabled ? 'bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed' : 'bg-white border-stone-200 text-stone-700 hover:border-amber-400 hover:text-amber-700'}">
+                        <span class="hidden sm:inline">${lang === 'en' ? 'Next' : 'နောက်'}</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="text-xs font-semibold text-stone-500">${infoText}</div>
+            `;
         }
 
         function previewProductCardColor(ev, btnEl, productId, colorIdx) {
@@ -1999,12 +2079,12 @@
             const footerAction = card.querySelector('.card-footer-action');
             if (footerAction) {
                 footerAction.innerHTML = colorOos
-                    ? `<button disabled class="w-full py-3 px-4 rounded-xl bg-stone-200 text-stone-500 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-not-allowed">
-                            <i data-lucide="ban" class="w-4 h-4"></i>
+                    ? `<button disabled class="w-full py-2 px-3 rounded-xl bg-stone-200 text-stone-500 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-not-allowed">
+                            <i data-lucide="ban" class="w-3.5 h-3.5"></i>
                             <span class="truncate">${escapeHtml(t('product.outOfStock'))}</span>
                        </button>`
-                    : `<button onclick="quickAddToCart('${escapeHtml(p.id)}', this)" class="w-full py-3 px-4 rounded-xl bg-stone-900 hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs">
-                            <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                    : `<button onclick="quickAddToCart('${escapeHtml(p.id)}', this)" class="w-full py-2 px-3 rounded-xl bg-stone-900 hover:bg-black text-white text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs">
+                            <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
                             <span class="truncate">${escapeHtml(t('product.addToCart'))}</span>
                        </button>`;
                 if (window.lucide) lucide.createIcons();
@@ -2017,7 +2097,7 @@
                 const ringCls = (i === colorIdx)
                     ? (sibOut ? 'border-red-600 ring-2 ring-red-400/50' : 'border-amber-600 ring-2 ring-amber-400/50')
                     : (sibOut ? 'border-red-300 opacity-50' : 'border-stone-300');
-                b.className = `relative w-4 h-4 sm:w-5 sm:h-5 rounded-full border ${ringCls} inline-block transition hover:scale-110`;
+                b.className = `relative w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border ${ringCls} inline-block transition hover:scale-110`;
             });
         }
 
