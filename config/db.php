@@ -201,10 +201,6 @@ function ensureSchemaUpdated($pdo) {
                 ['label' => 'ဆိုင်ဖုန်း (၃)', 'number' => '09-404448881'],
             ], JSON_UNESCAPED_UNICODE)
         ]);
-        $seedSettingsStmt->execute([
-            'product_badges',
-            json_encode(['Best Seller', 'Wholesale Hot', 'New Arrival', 'Sale', 'Promotion'], JSON_UNESCAPED_UNICODE)
-        ]);
 
         // 5. Ensure payment_methods table exists
         $pdo->exec("CREATE TABLE IF NOT EXISTS `payment_methods` (
