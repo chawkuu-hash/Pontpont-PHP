@@ -4579,9 +4579,6 @@ Store Information:
                     'Category',
                     'Category (Mm)',
                     'Price (Ks)',
-                    'Original Price (Ks)',
-                    'Wholesale Price (Ks)',
-                    'Brand / Badge',
                     'Out Of Stock',
                     'Is Promotion',
                     'Promo End Date',
@@ -4608,9 +4605,6 @@ Store Information:
                         p.category || '',
                         p.categoryMm || '',
                         Number(p.price || 0),
-                        p.originalPrice !== null && p.originalPrice !== undefined ? Number(p.originalPrice) : '',
-                        p.wholesalePrice !== null && p.wholesalePrice !== undefined ? Number(p.wholesalePrice) : '',
-                        p.badge || '',
                         p.outOfStock ? 'YES' : 'NO',
                         p.isPromotion ? 'YES' : 'NO',
                         p.promotionEndDate || '',
@@ -4623,7 +4617,7 @@ Store Information:
                         Number(p.rating || 5),
                         Number(p.reviewsCount || 0)
                     ];
-                    csv += row.map((v, idx) => (idx === 6 || idx === 19 || idx === 20) ? v : escapeCsvCell(v)).join(',') + '\n';
+                    csv += row.map((v, idx) => (idx === 6 || idx === 16 || idx === 17) ? v : escapeCsvCell(v)).join(',') + '\n';
                 });
 
                 const stamp = new Date().toISOString().split('T')[0];

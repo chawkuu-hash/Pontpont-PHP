@@ -739,27 +739,24 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
             ['width' => 16],  // F: Category
             ['width' => 20],  // G: Category (Mm)
             ['width' => 14],  // H: Price (Ks)
-            ['width' => 16],  // I: Original Price (Ks)
-            ['width' => 17],  // J: Wholesale Price (Ks)
-            ['width' => 16],  // K: Brand / Badge
-            ['width' => 13],  // L: Out Of Stock
-            ['width' => 13],  // M: Is Promotion
-            ['width' => 15],  // N: Promo End Date
-            ['width' => 22],  // O: Material
-            ['width' => 18],  // P: Dimensions
-            ['width' => 36],  // Q: Colors & Codes
-            ['width' => 42],  // R: Image Path / URL
-            ['width' => 42],  // S: Hover Video URL
-            ['width' => 36],  // T: Description (En)
-            ['width' => 40],  // U: Description (Mm)
-            ['width' => 10],  // V: Rating
-            ['width' => 13],  // W: Reviews Count
+            ['width' => 13],  // I: Out Of Stock
+            ['width' => 13],  // J: Is Promotion
+            ['width' => 15],  // K: Promo End Date
+            ['width' => 22],  // L: Material
+            ['width' => 18],  // M: Dimensions
+            ['width' => 36],  // N: Colors & Codes
+            ['width' => 42],  // O: Image Path / URL
+            ['width' => 42],  // P: Hover Video URL
+            ['width' => 36],  // Q: Description (En)
+            ['width' => 40],  // R: Description (Mm)
+            ['width' => 10],  // S: Rating
+            ['width' => 13],  // T: Reviews Count
         ];
 
         $s1Headers = [
             'Bag Photo (ပုံ)', 'Product ID', 'Product Code', 'Name (En)', 'Name (Mm)',
-            'Category', 'Category (Mm)', 'Price (Ks)', 'Original Price (Ks)', 'Wholesale Price (Ks)',
-            'Brand / Badge', 'Out Of Stock', 'Is Promotion', 'Promo End Date',
+            'Category', 'Category (Mm)', 'Price (Ks)',
+            'Out Of Stock', 'Is Promotion', 'Promo End Date',
             'Material', 'Dimensions', 'Colors & Codes', 'Image Path / URL', 'Hover Video URL',
             'Description (En)', 'Description (Mm)', 'Rating', 'Reviews Count'
         ];
@@ -960,9 +957,6 @@ if (!function_exists('buildProductsExcelBackupXlsx')) {
                     ['type' => 's', 'value' => $p['category'] ?? '', 'style' => $rowStyle],
                     ['type' => 's', 'value' => $p['categoryMm'] ?? '', 'style' => $rowStyle],
                     ['type' => 'n', 'value' => (int)($p['price'] ?? 0), 'style' => $numStyle],
-                    ['type' => ($p['originalPrice'] !== null && $p['originalPrice'] !== '') ? 'n' : 's', 'value' => ($p['originalPrice'] !== null && $p['originalPrice'] !== '') ? (int)$p['originalPrice'] : '', 'style' => $numStyle],
-                    ['type' => ($p['wholesalePrice'] !== null && $p['wholesalePrice'] !== '') ? 'n' : 's', 'value' => ($p['wholesalePrice'] !== null && $p['wholesalePrice'] !== '') ? (int)$p['wholesalePrice'] : '', 'style' => $numStyle],
-                    ['type' => 's', 'value' => $p['badge'] ?? '', 'style' => $ctrStyle],
                     ['type' => 's', 'value' => !empty($p['outOfStock']) ? 'YES' : 'NO', 'style' => $ctrStyle],
                     ['type' => 's', 'value' => !empty($p['isPromotion']) ? 'YES' : 'NO', 'style' => $ctrStyle],
                     ['type' => 's', 'value' => $p['promotionEndDate'] ?? '', 'style' => $ctrStyle],
