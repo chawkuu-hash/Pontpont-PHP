@@ -354,6 +354,7 @@ async function openGroupChat(groupId) {
     renderGroupsList();
     renderFriendsList();
     showMobileChatView();
+    updateAdminCmdBarVisibility();
     await loadActiveMessages(true);
 }
 
@@ -363,6 +364,7 @@ async function openPrivateChat(friendId) {
     activeChat = { type: 'private', id: friendId, title: fr.name };
     lastMessageId = 0;
     fr.unreadCount = 0;
+    updateAdminCmdBarVisibility();
 
     document.getElementById('chatHeaderAvatar').innerHTML = renderAvatarHtml(fr, 'w-9 h-9');
     document.getElementById('chatHeaderTitle').innerText = fr.name;
@@ -372,6 +374,7 @@ async function openPrivateChat(friendId) {
     renderGroupsList();
     renderFriendsList();
     showMobileChatView();
+    updateAdminCmdBarVisibility();
     await loadActiveMessages(true);
 }
 
@@ -406,7 +409,11 @@ async function loadActiveMessages(fullReset = false) {
             const amAdmin = socialState.currentUser && (socialState.currentUser.role === 'admin' || socialState.currentUser.role === 'sale_admin');
             const adminBtns = (amAdmin && activeChat.type === 'group') ? `
                 <button type="button" onclick="adminInlineDeleteMsg(${m.id})" title="Delete message" class="text-[10px] text-stone-400 hover:text-red-600 ml-1">🗑️</button>
-                ${!m.isMine ? `<button type="button" onclick="adminInlineBanUser('${escapeHtml(m.senderId)}', '${escapeHtml(m.senderName)}')" title="Ban user" class="text-[10px] text-stone-400 hover:text-red-600 ml-0.5">🚫</button>` : ''}
+                ${!m.isMine ? `
+                    <button type="button" onclick="adminInlineMuteUser('${escapeHtml(m.senderId)}', '${escapeHtml(m.senderName)}')" title="Mute user" class="text-[10px] text-stone-400 hover:text-orange-600 ml-0.5">🔇</button>
+                    <button type="button" onclick="adminInlineKickUser('${escapeHtml(m.senderId)}', '${escapeHtml(m.senderName)}')" title="Kick from group" class="text-[10px] text-stone-400 hover:text-amber-700 ml-0.5">👢</button>
+                    <button type="button" onclick="adminInlineBanUser('${escapeHtml(m.senderId)}', '${escapeHtml(m.senderName)}')" title="Ban user" class="text-[10px] text-stone-400 hover:text-red-600 ml-0.5">🚫</button>
+                ` : ''}
             ` : '';
             const reportBtn = !m.isMine ? `<button type="button" onclick="reportMessagePrompt('${escapeHtml(m.senderId)}', ${m.id}, '${escapeHtml(m.message.slice(0, 120))}')" title="Report rude message" class="text-[10px] text-stone-400 hover:text-rose-600 ml-1.5">🚩</button>` : '';
 
@@ -455,9 +462,46 @@ async function handleSendMessage(e) {
         input.value = text;
         return;
     }
-    await loadActiveMessages(false);
+
     const feed = document.getElementById('commMessagesFeed');
-    feed.scrollTop = feed.scrollHeight;
+    if (data.commandResult) {
+        if (data.reloadFull) {
+            await loadActiveMessages(true);
+        } else {
+            await loadActiveMessages(false);
+        }
+        if (data.ephemeralNotice && feed) {
+            const noticeEl = document.createElement('div');
+            noticeEl.className = 'mx-auto max-w-lg bg-amber-50 border border-amber-200 text-amber-950 rounded-2xl px-4 py-2.5 text-xs whitespace-pre-wrap shadow-2xs';
+            noticeEl.textContent = data.ephemeralNotice;
+            feed.appendChild(noticeEl);
+        }
+        if (data.refreshBootstrap) {
+            const bRes = await socialApi('GET_BOOTSTRAP');
+            if (bRes.data && bRes.data.ok) applyBootstrap(bRes.data);
+        }
+    } else {
+        await loadActiveMessages(false);
+    }
+    if (feed) feed.scrollTop = feed.scrollHeight;
+}
+
+function updateAdminCmdBarVisibility() {
+    const bar = document.getElementById('commAdminCmdBar');
+    if (!bar) return;
+    const amAdmin = socialState.currentUser && (socialState.currentUser.role === 'admin' || socialState.currentUser.role === 'sale_admin');
+    bar.classList.toggle('hidden', !(amAdmin && activeChat.type === 'group'));
+}
+
+function insertAdminCmd(cmdText, autoSend = false) {
+    const input = document.getElementById('commMessageInput');
+    if (!input) return;
+    input.value = cmdText;
+    input.focus();
+    if (autoSend) {
+        const form = input.closest('form');
+        if (form) form.requestSubmit();
+    }
 }
 
 function appendEmoji(em) {
@@ -598,6 +642,31 @@ async function adminInlineBanUser(targetUserId, name) {
         await initCommunity();
     } else {
         alert((data && data.error) || 'Ban failed');
+    }
+}
+
+async function adminInlineMuteUser(targetUserId, name) {
+    const hrsStr = prompt(`"${name}" ကို စကားပြောခွင့် ပိတ် (Mute) မည့် နာရီ (0 ထည့်ပါက Mute ပြန်ဖွင့်မည်):`, '24');
+    if (hrsStr === null) return;
+    const durationHours = Math.max(0, parseInt(hrsStr, 10) || 0);
+    const { data } = await socialApi('ADMIN_MUTE_USER', { targetUserId, durationHours });
+    if (data && data.ok) {
+        alert(durationHours > 0 ? `"${name}" ကို ${durationHours} နာရီ Mute လိုက်ပါပြီ 🔇` : `"${name}" ကို Mute ပြန်ဖွင့်ပေးပြီးပါပြီ 🔊`);
+    } else {
+        alert((data && data.error) || 'Mute failed');
+    }
+}
+
+async function adminInlineKickUser(targetUserId, name) {
+    if (activeChat.type !== 'group' || !activeChat.id) return;
+    if (!confirm(`"${name}" ကို ဤ Group မှ ထုတ်ပယ် (Kick) မည်လား?`)) return;
+    const { data } = await socialApi('ADMIN_KICK_FROM_GROUP', { groupId: activeChat.id, targetUserId });
+    if (data && data.ok) {
+        alert(`"${name}" ကို Group မှ ထုတ်ပယ်ပြီးပါပြီ 👢`);
+        const bRes = await socialApi('GET_BOOTSTRAP');
+        if (bRes.data && bRes.data.ok) applyBootstrap(bRes.data);
+    } else {
+        alert((data && data.error) || 'Kick failed');
     }
 }
 

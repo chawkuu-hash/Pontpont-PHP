@@ -462,11 +462,205 @@ if ($action === 'SEND_GROUP_MESSAGE') {
         exit;
     }
 
+    // Admin Slash Commands in Group Chat (/ban, /unban, /mute, /unmute, /kick, /clear, /help)
+    if (strpos($msg, '/') === 0) {
+        $cmdHead = strtolower(strtok($msg, " \t\r\n"));
+        $adminCmdNames = ['/ban', '/unban', '/mute', '/unmute', '/kick', '/clear', '/help', '/cmds'];
+        if (in_array($cmdHead, $adminCmdNames, true)) {
+            if (!$isAdmin) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Admin များသာ ဤ Group Command ကို အသုံးပြုနိုင်ပါသည်။'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            $cmdRes = handleGroupAdminCommand($pdo, $groupId, $sessionUser, $msg, $nowIso);
+            if (empty($cmdRes['ok'])) {
+                http_response_code(400);
+            }
+            echo json_encode($cmdRes, JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+
     $pdo->prepare("INSERT INTO social_group_messages (groupId, senderId, message, createdAt) VALUES (?, ?, ?, ?)")
         ->execute([$groupId, $meId, $msg, $nowIso]);
 
     echo json_encode(['ok' => true, 'id' => (int)$pdo->lastInsertId()], JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+/**
+ * Resolve a target user for Group Admin Slash Commands by ID, email, or name (preferring group members).
+ */
+function resolveGroupCommandTarget($pdo, $groupId, $query) {
+    $q = trim(ltrim((string)$query, '@'));
+    if ($q === '') return null;
+
+    // 1. Exact id or email
+    $st = $pdo->prepare("SELECT id, name, email, role, isBanned, mutedUntil FROM users WHERE id = ? OR LOWER(email) = LOWER(?) LIMIT 1");
+    $st->execute([$q, $q]);
+    $u = $st->fetch(PDO::FETCH_ASSOC);
+    if ($u) return $u;
+
+    // 2. Exact or partial name among current group members first
+    $st = $pdo->prepare("
+        SELECT u.id, u.name, u.email, u.role, u.isBanned, u.mutedUntil
+        FROM users u
+        INNER JOIN social_group_members gm ON gm.userId = u.id
+        WHERE gm.groupId = ? AND LOWER(u.name) = LOWER(?)
+        LIMIT 1
+    ");
+    $st->execute([$groupId, $q]);
+    $u = $st->fetch(PDO::FETCH_ASSOC);
+    if ($u) return $u;
+
+    $st = $pdo->prepare("
+        SELECT u.id, u.name, u.email, u.role, u.isBanned, u.mutedUntil
+        FROM users u
+        INNER JOIN social_group_members gm ON gm.userId = u.id
+        WHERE gm.groupId = ? AND LOWER(u.name) LIKE LOWER(?)
+        ORDER BY u.name ASC LIMIT 1
+    ");
+    $st->execute([$groupId, '%' . $q . '%']);
+    $u = $st->fetch(PDO::FETCH_ASSOC);
+    if ($u) return $u;
+
+    // 3. Fallback to any user by name (useful for /unban)
+    $st = $pdo->prepare("SELECT id, name, email, role, isBanned, mutedUntil FROM users WHERE LOWER(name) = LOWER(?) LIMIT 1");
+    $st->execute([$q]);
+    $u = $st->fetch(PDO::FETCH_ASSOC);
+    if ($u) return $u;
+
+    $st = $pdo->prepare("SELECT id, name, email, role, isBanned, mutedUntil FROM users WHERE LOWER(name) LIKE LOWER(?) ORDER BY name ASC LIMIT 1");
+    $st->execute(['%' . $q . '%']);
+    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+}
+
+/**
+ * Execute Group Admin Slash Commands (/ban, /unban, /mute, /unmute, /kick, /clear, /help).
+ */
+function handleGroupAdminCommand($pdo, $groupId, $sessionUser, $rawMsg, $nowIso) {
+    $meId = $sessionUser['id'];
+    $rawMsg = trim((string)$rawMsg);
+    $parts = preg_split('/\s+/', $rawMsg, 2);
+    $cmd = strtolower($parts[0] ?? '');
+    $rest = trim((string)($parts[1] ?? ''));
+
+    if ($cmd === '/help' || $cmd === '/cmds') {
+        $helpText = "🛡️ Group Admin Commands:\n"
+            . "• /ban <အမည်/email> [အကြောင်းပြချက်] — Community မှ Ban မည်\n"
+            . "• /unban <အမည်/email> — Ban ပြန်ဖြုတ်မည်\n"
+            . "• /mute <အမည်/email> [နာရီ] — စကားပြောခွင့် ပိတ်မည် (Default: 24h)\n"
+            . "• /unmute <အမည်/email> — Mute ပြန်ဖွင့်မည်\n"
+            . "• /kick <အမည်/email> — ဤ Group မှ ထုတ်မည်\n"
+            . "• /clear [အရေအတွက်] — နောက်ဆုံး Group မက်ဆေ့ချ်များ ဖျက်မည် (Default: 10)\n"
+            . "(အမည်တွင် Space ပါပါက \"Su Su\" ဟု Quote ထည့်သုံးနိုင်ပါသည်)";
+        return ['ok' => true, 'commandResult' => true, 'ephemeralNotice' => $helpText];
+    }
+
+    if ($cmd === '/clear') {
+        $count = ($rest !== '' && is_numeric($rest)) ? (int)$rest : 10;
+        $count = max(1, min(50, $count));
+        $st = $pdo->prepare("SELECT id FROM social_group_messages WHERE groupId = ? ORDER BY id DESC LIMIT {$count}");
+        $st->execute([$groupId]);
+        $ids = $st->fetchAll(PDO::FETCH_COLUMN);
+        if (!empty($ids)) {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $pdo->prepare("DELETE FROM social_group_messages WHERE id IN ({$placeholders})")->execute($ids);
+        }
+        return [
+            'ok'              => true,
+            'commandResult'   => true,
+            'reloadFull'      => true,
+            'ephemeralNotice' => "🧹 နောက်ဆုံး Group မက်ဆေ့ချ် " . count($ids) . " ခုကို ဖျက်ပြီးပါပြီ။"
+        ];
+    }
+
+    // Parse target (supports "Quoted Name" or single token) + remaining args
+    $targetQuery = '';
+    $extraArg = '';
+    if (preg_match('/^"([^"]+)"(?:\s+(.*))?$/u', $rest, $m)) {
+        $targetQuery = trim($m[1]);
+        $extraArg = trim((string)($m[2] ?? ''));
+    } else {
+        $argParts = preg_split('/\s+/', $rest, 2);
+        $targetQuery = trim((string)($argParts[0] ?? ''));
+        $extraArg = trim((string)($argParts[1] ?? ''));
+    }
+
+    if ($targetQuery === '') {
+        return ['ok' => false, 'error' => "အသုံးပြုရန် ပုံစံ: {$cmd} <အမည် သို့မဟုတ် Email>"];
+    }
+
+    $target = resolveGroupCommandTarget($pdo, $groupId, $targetQuery);
+    if (!$target) {
+        return ['ok' => false, 'error' => "အသုံးပြုသူ \"{$targetQuery}\" ကို ရှာမတွေ့ပါ။"];
+    }
+    if ($target['id'] === $meId) {
+        return ['ok' => false, 'error' => 'မိမိကိုယ်ကို Admin Command သုံး၍ မရပါ။'];
+    }
+    if (($target['role'] ?? '') === 'admin') {
+        return ['ok' => false, 'error' => 'Main Admin အကောင့်ကို Ban/Mute/Kick လုပ်၍ မရပါ။'];
+    }
+
+    $tId = $target['id'];
+    $tName = $target['name'];
+
+    if ($cmd === '/ban') {
+        $reason = $extraArg !== '' ? mb_substr($extraArg, 0, 200) : 'စည်းကမ်းချိုးဖောက်မှုကြောင့် ထုတ်ပယ်သည်';
+        $pdo->prepare("UPDATE users SET isBanned = 1, banReason = ?, bannedAt = ? WHERE id = ?")->execute([$reason, $nowIso, $tId]);
+        $pdo->prepare("DELETE FROM social_group_members WHERE userId = ?")->execute([$tId]);
+        $pdo->prepare("DELETE FROM social_friendships WHERE requesterId = ? OR addresseeId = ?")->execute([$tId, $tId]);
+        $pdo->prepare("UPDATE social_reports SET status = 'resolved' WHERE targetUserId = ? AND status = 'open'")->execute([$tId]);
+
+        $notice = "🚫 [Admin Command] {$tName} ကို Community မှ Ban လိုက်ပါပြီ ({$reason})";
+        $pdo->prepare("INSERT INTO social_group_messages (groupId, senderId, message, createdAt) VALUES (?, ?, ?, ?)")
+            ->execute([$groupId, $meId, $notice, $nowIso]);
+
+        return ['ok' => true, 'commandResult' => true, 'refreshBootstrap' => true];
+    }
+
+    if ($cmd === '/unban') {
+        $pdo->prepare("UPDATE users SET isBanned = 0, banReason = NULL, bannedAt = NULL, mutedUntil = NULL WHERE id = ?")->execute([$tId]);
+        return [
+            'ok'               => true,
+            'commandResult'    => true,
+            'refreshBootstrap' => true,
+            'ephemeralNotice'  => "✅ {$tName} ({$target['email']}) ကို Ban ပြန်ဖြုတ်ပေးပြီးပါပြီ။"
+        ];
+    }
+
+    if ($cmd === '/mute') {
+        $hours = ($extraArg !== '' && is_numeric($extraArg)) ? (int)$extraArg : 24;
+        $hours = max(1, min(720, $hours));
+        $mutedUntil = gmdate('c', time() + ($hours * 3600));
+        $pdo->prepare("UPDATE users SET mutedUntil = ? WHERE id = ?")->execute([$mutedUntil, $tId]);
+
+        $notice = "🔇 [Admin Command] {$tName} ကို {$hours} နာရီ စကားပြောခွင့် ပိတ် (Mute) လိုက်ပါပြီ။";
+        $pdo->prepare("INSERT INTO social_group_messages (groupId, senderId, message, createdAt) VALUES (?, ?, ?, ?)")
+            ->execute([$groupId, $meId, $notice, $nowIso]);
+
+        return ['ok' => true, 'commandResult' => true];
+    }
+
+    if ($cmd === '/unmute') {
+        $pdo->prepare("UPDATE users SET mutedUntil = NULL WHERE id = ?")->execute([$tId]);
+        $notice = "🔊 [Admin Command] {$tName} ကို Mute ပြန်ဖွင့်ပေးလိုက်ပါပြီ။";
+        $pdo->prepare("INSERT INTO social_group_messages (groupId, senderId, message, createdAt) VALUES (?, ?, ?, ?)")
+            ->execute([$groupId, $meId, $notice, $nowIso]);
+
+        return ['ok' => true, 'commandResult' => true];
+    }
+
+    if ($cmd === '/kick') {
+        $pdo->prepare("DELETE FROM social_group_members WHERE groupId = ? AND userId = ?")->execute([$groupId, $tId]);
+        $notice = "👢 [Admin Command] {$tName} ကို ဤ Group မှ ထုတ်ပယ် (Kick) လိုက်ပါပြီ။";
+        $pdo->prepare("INSERT INTO social_group_messages (groupId, senderId, message, createdAt) VALUES (?, ?, ?, ?)")
+            ->execute([$groupId, $meId, $notice, $nowIso]);
+
+        return ['ok' => true, 'commandResult' => true, 'refreshBootstrap' => true];
+    }
+
+    return ['ok' => false, 'error' => 'Unknown command'];
 }
 
 // 9. GET_PRIVATE_MESSAGES

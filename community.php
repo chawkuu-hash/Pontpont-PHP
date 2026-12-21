@@ -210,6 +210,16 @@ try {
 
             <!-- Quick Emoji + Input -->
             <div class="border-t border-stone-200 bg-white p-2.5 sm:p-3 space-y-2 shrink-0">
+                <div id="commAdminCmdBar" class="hidden flex items-center gap-1.5 overflow-x-auto hide-scrollbar text-[11px] pb-1 border-b border-stone-100">
+                    <span class="font-extrabold text-amber-700 shrink-0">🛡️ Admin Cmds:</span>
+                    <button type="button" onclick="insertAdminCmd('/help', true)" class="px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-mono font-bold shrink-0">/help</button>
+                    <button type="button" onclick="insertAdminCmd('/ban ')" class="px-2 py-0.5 rounded-md bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-mono font-bold shrink-0">/ban</button>
+                    <button type="button" onclick="insertAdminCmd('/unban ')" class="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-mono font-bold shrink-0">/unban</button>
+                    <button type="button" onclick="insertAdminCmd('/mute ')" class="px-2 py-0.5 rounded-md bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-mono font-bold shrink-0">/mute</button>
+                    <button type="button" onclick="insertAdminCmd('/unmute ')" class="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-mono font-bold shrink-0">/unmute</button>
+                    <button type="button" onclick="insertAdminCmd('/kick ')" class="px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 font-mono font-bold shrink-0">/kick</button>
+                    <button type="button" onclick="insertAdminCmd('/clear 10')" class="px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 font-mono font-bold shrink-0">/clear</button>
+                </div>
                 <div class="flex items-center gap-1.5 overflow-x-auto hide-scrollbar text-sm">
                     <button type="button" onclick="appendEmoji('👋')" class="px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-amber-100 transition">👋</button>
                     <button type="button" onclick="appendEmoji('👜')" class="px-2 py-0.5 rounded-lg bg-stone-100 hover:bg-amber-100 transition">👜</button>
