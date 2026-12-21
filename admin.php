@@ -1381,9 +1381,19 @@ require_once __DIR__ . '/config/db.php';
                                 <span class="text-[11px] text-stone-400">@BotFather မှ ရရှိသော API Token</span>
                             </div>
                             <div>
-                                <label class="block font-bold mb-1">Telegram Chat ID / Group ID</label>
-                                <input type="text" id="setTelegramChatId" placeholder="12345678 သို့မဟုတ် -10012345678" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono">
-                                <span class="text-[11px] text-stone-400">အသိပေးချက် လက်ခံမည့် သင်၏ Telegram Chat ID</span>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block font-bold">Telegram Chat ID / Group ID</label>
+                                    <button type="button" onclick="addTelegramChatIdRow()" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-[11px] flex items-center gap-1 transition">
+                                        <span>+ Add ID</span>
+                                    </button>
+                                </div>
+                                <div id="telegramChatIdList" class="space-y-2">
+                                    <div class="telegram-chat-id-row flex items-center gap-2">
+                                        <input type="text" class="telegram-chat-id-input w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono" placeholder="12345678 သို့မဟုတ် -10012345678">
+                                        <button type="button" onclick="removeTelegramChatIdRow(this)" title="ဖျက်မည်" class="px-2.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold transition shrink-0">✕</button>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] text-stone-400 mt-1 block">အသိပေးချက် လက်ခံမည့် Telegram Chat ID / Group ID များကို + Add ID နှိပ်၍ တစ်ခုထက်ပိုထည့်နိုင်ပါသည်</span>
                             </div>
                         </div>
                     </div>

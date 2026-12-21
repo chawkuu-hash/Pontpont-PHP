@@ -171,9 +171,12 @@ function sendTelegramOrderAlert($pdo, $order) {
         }
 
         $botToken = trim($settings['telegram_bot_token'] ?? '');
-        $chatId = trim($settings['telegram_chat_id'] ?? '');
+        $chatIdRaw = trim($settings['telegram_chat_id'] ?? '');
+        $chatIds = array_values(array_unique(array_filter(preg_split('/[\s,;]+/', $chatIdRaw) ?: [], static function ($id) {
+            return trim((string)$id) !== '';
+        })));
 
-        if (!$botToken || !$chatId) {
+        if (!$botToken || empty($chatIds)) {
             return;
         }
 
@@ -214,22 +217,24 @@ function sendTelegramOrderAlert($pdo, $order) {
         $msg .= "📅 <b>အချိန်:</b> " . gmdate('Y-m-d H:i:s') . " UTC\n";
 
         $url = "https://api.telegram.org/bot{$botToken}/sendMessage";
-        $postData = http_build_query([
-            'chat_id' => $chatId,
-            'text' => $msg,
-            'parse_mode' => 'HTML'
-        ]);
+        foreach ($chatIds as $targetChatId) {
+            $postData = http_build_query([
+                'chat_id' => $targetChatId,
+                'text' => $msg,
+                'parse_mode' => 'HTML'
+            ]);
 
-        $opts = [
-            'http' => [
-                'method' => 'POST',
-                'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
-                'content' => $postData,
-                'timeout' => 5
-            ]
-        ];
-        $context = stream_context_create($opts);
-        @file_get_contents($url, false, $context);
+            $opts = [
+                'http' => [
+                    'method' => 'POST',
+                    'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
+                    'content' => $postData,
+                    'timeout' => 5
+                ]
+            ];
+            $context = stream_context_create($opts);
+            @file_get_contents($url, false, $context);
+        }
     } catch (\Throwable $t) {
         error_log('Telegram alert error: ' . $t->getMessage());
     }

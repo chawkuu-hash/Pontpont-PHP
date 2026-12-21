@@ -3015,7 +3015,7 @@
 
             // Telegram
             setIf('setTelegramBotToken', s.telegram_bot_token);
-            setIf('setTelegramChatId', s.telegram_chat_id);
+            renderTelegramChatIdList(s.telegram_chat_id);
             const tgCheck = document.getElementById('setTelegramEnabled');
             if (tgCheck) tgCheck.checked = (s.telegram_enabled === '1');
 
@@ -3221,7 +3221,7 @@
                 tiktok_videos: JSON.stringify(cleanTiktoks),
                 kpay_account: document.getElementById('setKpayAccount').value.trim(),
                 telegram_bot_token: document.getElementById('setTelegramBotToken').value.trim(),
-                telegram_chat_id: document.getElementById('setTelegramChatId').value.trim(),
+                telegram_chat_id: getTelegramChatIdsString(),
                 telegram_enabled: document.getElementById('setTelegramEnabled').checked ? '1' : '0',
                 seo_title: document.getElementById('setSeoTitle') ? document.getElementById('setSeoTitle').value.trim() : '',
                 seo_description: document.getElementById('setSeoDescription') ? document.getElementById('setSeoDescription').value.trim() : '',
@@ -3248,9 +3248,65 @@
             }
         }
 
+        function renderTelegramChatIdList(rawIds) {
+            const container = document.getElementById('telegramChatIdList');
+            if (!container) return;
+            const ids = String(rawIds || '')
+                .split(/[\s,;]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            container.innerHTML = '';
+            if (ids.length === 0) {
+                addTelegramChatIdRow('');
+            } else {
+                ids.forEach(id => addTelegramChatIdRow(id));
+            }
+        }
+
+        function addTelegramChatIdRow(value = '') {
+            const container = document.getElementById('telegramChatIdList');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'telegram-chat-id-row flex items-center gap-2';
+            row.innerHTML = `
+                <input type="text" value="${escapeHtml(String(value || ''))}" class="telegram-chat-id-input w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono" placeholder="12345678 သို့မဟုတ် -10012345678">
+                <button type="button" onclick="removeTelegramChatIdRow(this)" title="ဖျက်မည်" class="px-2.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold transition shrink-0">✕</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function removeTelegramChatIdRow(btn) {
+            const container = document.getElementById('telegramChatIdList');
+            if (!container) return;
+            const rows = container.querySelectorAll('.telegram-chat-id-row');
+            if (rows.length <= 1) {
+                const input = rows[0]?.querySelector('.telegram-chat-id-input');
+                if (input) input.value = '';
+                return;
+            }
+            const row = btn.closest('.telegram-chat-id-row');
+            if (row) row.remove();
+        }
+
+        function getTelegramChatIdsString() {
+            const inputs = document.querySelectorAll('#telegramChatIdList .telegram-chat-id-input');
+            const seen = new Set();
+            const list = [];
+            inputs.forEach(inp => {
+                const parts = String(inp.value || '').split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+                parts.forEach(p => {
+                    if (!seen.has(p)) {
+                        seen.add(p);
+                        list.push(p);
+                    }
+                });
+            });
+            return list.join(', ');
+        }
+
         async function testTelegramAlert() {
             const botToken = document.getElementById('setTelegramBotToken').value.trim();
-            const chatId = document.getElementById('setTelegramChatId').value.trim();
+            const chatId = getTelegramChatIdsString();
             if (!botToken || !chatId) {
                 alert('ကျေးဇူးပြု၍ Telegram Bot Token နှင့် Chat ID အရင်ဖြည့်သွင်းပြီး သိမ်းဆည်းပေးပါ။');
                 return;
