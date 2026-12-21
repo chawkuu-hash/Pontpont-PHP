@@ -1295,3 +1295,203 @@ if (!function_exists('getTelegramBotWebhookStatus')) {
         ];
     }
 }
+
+/**
+ * Generate Digital Marketing Plans, Content Calendars, Ad Copies & Promo Strategies
+ * using the Gemini API key already configured for AI Chat (`chatbot_config`).
+ */
+if (!function_exists('generateDigitalMarketingPlanWithGemini')) {
+    function generateDigitalMarketingPlanWithGemini($pdo, $toolType, $params = []) {
+        $cfg = null;
+        try {
+            $stmt = $pdo->query("SELECT provider, apiKey, model FROM chatbot_config WHERE id = 1 LIMIT 1");
+            $cfg = $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {}
+
+        $apiKey = trim((string)($cfg['apiKey'] ?? ''));
+        $savedModel = trim((string)($cfg['model'] ?? ''));
+
+        if ($apiKey === '') {
+            return [
+                'ok'    => false,
+                'error' => 'Chat အတွက် Gemini API Key မထည့်သွင်းရသေးပါ။ "AI Chatbot ဆက်တင်များ" Tab တွင် Gemini API Key ကို ဦးစွာ ဖြည့်သွင်းသိမ်းဆည်းပေးပါ။'
+            ];
+        }
+
+        $allowedTools = ['full_plan', 'content_calendar', 'ad_copy', 'promo_strategy'];
+        if (!in_array($toolType, $allowedTools, true)) {
+            $toolType = 'full_plan';
+        }
+
+        $liveShopContext = buildLiveShopContextForAI($pdo);
+        $shopBaseUrl = getShopBaseUrl($pdo);
+
+        // Optional specific product lookup for richer focus
+        $focusProductContext = '';
+        $productId = trim((string)($params['productId'] ?? ''));
+        if ($productId !== '' && $productId !== 'all') {
+            try {
+                $pStmt = $pdo->prepare("SELECT id, productCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, material, dimensions, stock, outOfStock, descriptionMm, descriptionEn FROM products WHERE id = ? LIMIT 1");
+                $pStmt->execute([$productId]);
+                $pRow = $pStmt->fetch(PDO::FETCH_ASSOC);
+                if ($pRow) {
+                    $focusProductContext = "\n[SELECTED FOCUS PRODUCT]\n"
+                        . "- Name: {$pRow['nameEn']} ({$pRow['nameMm']})\n"
+                        . "- Category: {$pRow['category']} ({$pRow['categoryMm']})\n"
+                        . "- Retail Price: " . number_format((int)$pRow['price']) . " Ks"
+                        . (!empty($pRow['originalPrice']) ? " (Original: " . number_format((int)$pRow['originalPrice']) . " Ks)" : "")
+                        . (!empty($pRow['wholesalePrice']) ? " | Wholesale (5+ pcs): " . number_format((int)$pRow['wholesalePrice']) . " Ks" : "")
+                        . "\n- Material: {$pRow['material']} | Size: {$pRow['dimensions']}\n"
+                        . (!empty($pRow['descriptionMm']) ? "- Description (MM): {$pRow['descriptionMm']}\n" : "")
+                        . (!empty($pRow['descriptionEn']) ? "- Description (EN): {$pRow['descriptionEn']}\n" : "");
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        $goal = trim((string)($params['goal'] ?? 'အရောင်းမြှင့်တင်ရန် (Sales Boost)'));
+        $audience = trim((string)($params['audience'] ?? 'ရုံးဝန်ထမ်း အမျိုးသမီးများနှင့် ဖက်ရှင်စိတ်ဝင်စားသူများ (အသက် ၂၀-၄၀)'));
+        $platforms = trim((string)($params['platforms'] ?? 'Facebook, TikTok, Telegram'));
+        $duration = trim((string)($params['duration'] ?? '30 Days'));
+        $budget = trim((string)($params['budget'] ?? 'Medium (300,000 - 800,000 Ks/month)'));
+        $tone = trim((string)($params['tone'] ?? 'Friendly, Trendy & Trustworthy'));
+        $language = trim((string)($params['language'] ?? 'my'));
+        $extraNotes = trim((string)($params['extraNotes'] ?? ''));
+
+        $langInstruction = ($language === 'en')
+            ? "Write the entire response in clear, professional English."
+            : (($language === 'bilingual')
+                ? "Write primarily in natural, persuasive Myanmar (Burmese) language with key marketing terms and hashtags in English."
+                : "Write the entire plan in natural, engaging, practical Myanmar (Burmese) language (use English only for standard marketing terms like CTA, ROI, Reel, KPI, Hashtags where natural).");
+
+        $systemPrompt = "You are an expert Senior Digital Marketing Strategist specializing in Myanmar e-commerce, fashion & handbag retail/wholesale brands.\n"
+            . "You are creating actionable marketing plans exclusively for \"Pont Pont Handbag Shop\" (ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး), based in Mandalay, Myanmar (Website: {$shopBaseUrl}).\n"
+            . "CRITICAL RULES:\n"
+            . "1. Always ground your recommendations in the shop's ACTUAL live products, exact MMK prices, wholesale prices, categories, active coupons, and payment methods provided below.\n"
+            . "2. Never invent fake product names or fake prices.\n"
+            . "3. Tailor strategies to Myanmar consumer behavior (Facebook Page + Messenger ordering, TikTok short videos/Lives, Telegram channel updates, KPay/WavePay/KBZ bank transfers, Mandalay local delivery & Yangon/nationwide highway express delivery).\n"
+            . "4. Format output cleanly using Markdown headings (##, ###), bullet points, bold text, and tables where helpful.\n"
+            . "5. {$langInstruction}\n\n"
+            . $liveShopContext . $focusProductContext;
+
+        if ($toolType === 'content_calendar') {
+            $userPrompt = "Create a detailed Social Media Content Calendar for Pont Pont Handbag Shop.\n"
+                . "- Duration: {$duration}\n"
+                . "- Target Platforms: {$platforms}\n"
+                . "- Target Audience: {$audience}\n"
+                . "- Brand Tone: {$tone}\n"
+                . ($extraNotes !== '' ? "- Special Focus / Notes: {$extraNotes}\n" : "")
+                . "\nInclude:\n"
+                . "1. Content Pillar breakdown (% Educational/Styling, % Product Showcase, % Social Proof/Reviews, % Promo/Urgency)\n"
+                . "2. Day-by-day posting schedule (Markdown table or clear daily blocks) with: Day, Platform, Post Format (Reel/Video, Carousel, Photo, Live, Story), Hook/Headline, Caption Idea featuring real products/prices, Best Posting Time (Myanmar Time), and CTA.\n"
+                . "3. Recommended Myanmar & English Hashtags.";
+        } elseif ($toolType === 'ad_copy') {
+            $userPrompt = "Write 3 high-converting Social Media Ad Copies & Captions for Pont Pont Handbag Shop.\n"
+                . "- Target Platforms: {$platforms}\n"
+                . "- Target Audience: {$audience}\n"
+                . "- Tone / Style: {$tone}\n"
+                . "- Campaign Goal: {$goal}\n"
+                . ($extraNotes !== '' ? "- Special Offer / Notes: {$extraNotes}\n" : "")
+                . "\nProvide 3 distinct ready-to-post variations:\n"
+                . "1. **Variation 1: Emotional & Lifestyle Storytelling** (Relatable daily/office/event story)\n"
+                . "2. **Variation 2: Feature, Quality & Value Breakdown** (Highlight material, size, retail & wholesale price, payment convenience)\n"
+                . "3. **Variation 3: Urgent Promo / Direct Sales & TikTok Short Video Script** (Strong 3-second hook, body, scarcity/CTA to Messenger or website)\n"
+                . "Each variation must include an attention-grabbing Headline, full post caption with tasteful emojis, clear CTA, and Hashtags.";
+        } elseif ($toolType === 'promo_strategy') {
+            $userPrompt = "Design a practical Sales Promotion & Revenue Boost Strategy for Pont Pont Handbag Shop.\n"
+                . "- Primary Goal: {$goal}\n"
+                . "- Target Audience: {$audience}\n"
+                . "- Budget / Discount Scope: {$budget}\n"
+                . "- Platforms: {$platforms}\n"
+                . ($extraNotes !== '' ? "- Extra Context / Notes: {$extraNotes}\n" : "")
+                . "\nInclude:\n"
+                . "1. **3 Creative Promotion Mechanics** (e.g., Bundle Deal, Payday Flash Sale, Tiered Discount, Free Delivery threshold, or Wholesale 5+ pcs push) using actual products & prices.\n"
+                . "2. **Coupon Code & Urgency Ideas** (how to complement existing active coupons).\n"
+                . "3. **Messenger / Telegram Broadcast Script** (ready-to-send message to existing customers).\n"
+                . "4. **Execution Checklist & Expected Impact (KPIs)**.";
+        } else {
+            // full_plan
+            $userPrompt = "Create a comprehensive Digital Marketing Plan for Pont Pont Handbag Shop.\n"
+                . "- Campaign Goal: {$goal}\n"
+                . "- Duration: {$duration}\n"
+                . "- Target Audience: {$audience}\n"
+                . "- Marketing Budget: {$budget}\n"
+                . "- Primary Channels: {$platforms}\n"
+                . "- Tone: {$tone}\n"
+                . ($extraNotes !== '' ? "- Extra Notes / Special Offers: {$extraNotes}\n" : "")
+                . "\nStructure the plan clearly with:\n"
+                . "1. **Executive Summary & Campaign Objectives** (SMART goals)\n"
+                . "2. **Target Customer Persona & Pain Points** (in Myanmar market)\n"
+                . "3. **Product & Offer Positioning** (highlight specific real bags, retail vs. wholesale pricing, and active coupons)\n"
+                . "4. **Channel Strategy & Content Pillars** (Facebook, TikTok, Telegram, Website)\n"
+                . "5. **Week-by-Week Action Plan** (clear timeline)\n"
+                . "6. **Ad Budget Allocation** (recommended % and MMK split across awareness, retargeting, and conversion)\n"
+                . "7. **KPIs & Tracking Checklist** (how the shop owner should measure success).";
+        }
+
+        // Always use Gemini API with the chat Gemini API key
+        $modelsToTry = [];
+        if ($savedModel !== '' && stripos($savedModel, 'gemini') !== false) {
+            $modelsToTry[] = $savedModel;
+        }
+        $modelsToTry = array_values(array_unique(array_merge($modelsToTry, [
+            'gemini-flash-lite-latest',
+            'gemini-3.1-flash-lite',
+            'gemini-3-flash-preview',
+            'gemini-3.1-flash-lite-preview'
+        ])));
+
+        $payload = [
+            'systemInstruction' => [
+                'parts' => [['text' => $systemPrompt]]
+            ],
+            'contents' => [
+                [
+                    'role'  => 'user',
+                    'parts' => [['text' => $userPrompt]]
+                ]
+            ],
+            'generationConfig' => [
+                'temperature'     => 0.75,
+                'maxOutputTokens' => 8192
+            ]
+        ];
+
+        $lastError = null;
+        foreach ($modelsToTry as $tryModel) {
+            if ($tryModel === '') continue;
+            $geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent?key=" . urlencode($apiKey);
+            $res = makeHttpRequest($geminiUrl, 'POST', [
+                'Content-Type'   => 'application/json',
+                'x-goog-api-key' => $apiKey
+            ], $payload, 45);
+
+            if ($res['status'] >= 200 && $res['status'] < 300 && !empty($res['body'])) {
+                $data = json_decode($res['body'], true);
+                $parts = $data['candidates'][0]['content']['parts'] ?? [];
+                $replyParts = [];
+                foreach ($parts as $part) {
+                    if (empty($part['thought']) && isset($part['text'])) {
+                        $replyParts[] = $part['text'];
+                    }
+                }
+                $reply = trim(implode('', $replyParts));
+                if ($reply !== '') {
+                    return [
+                        'ok'      => true,
+                        'content' => $reply,
+                        'model'   => $tryModel
+                    ];
+                }
+            } else {
+                $errDec = json_decode($res['body'] ?? '', true);
+                $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed or timed out');
+                $lastError = "Google Gemini API Error (HTTP {$res['status']}, {$tryModel}): {$errMsg}";
+            }
+        }
+
+        return [
+            'ok'    => false,
+            'error' => $lastError ?: 'Gemini API မှ တုံ့ပြန်မှု မရရှိပါ (API Key နှင့် အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပါ)'
+        ];
+    }
+}

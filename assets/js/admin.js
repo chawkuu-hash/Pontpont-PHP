@@ -196,6 +196,7 @@
                 'settings': ['ဆိုင် ဆက်တင်များနှင့် အသိပေးစနစ် (Settings)', 'ဆိုင်အချက်အလက်များနှင့် Telegram အော်ဒါအသိပေးစနစ် ပြင်ဆင်ခြင်း'],
                 'reports': ['အရောင်း စာရင်းချုပ် (Sales Reports)', 'အပတ်စဉ်နှင့် လစဉ် အရောင်းစာရင်း၊ ဘဏ္ဍာရေး အစီရင်ခံစာနှင့် စာရင်းချုပ် ထုတ်ယူခြင်း'],
                 'chatbot': ['AI Chatbot ဆက်တင်များ (AI Assistant)', 'ဖောက်သည်များနှင့် ၂၄ နာရီ စကားပြောဆိုမည့် AI Provider (Gemini / OpenAI / Groq) နှင့် Prompt များကို စီမံခြင်း'],
+                'marketing': ['AI Digital Marketing Plan Studio', 'Chat အတွက် ထည့်သွင်းထားသော Gemini API ဖြင့် Marketing Plan, Content Calendar, Ad Copy နှင့် Promo Strategy များ ရေးဆွဲခြင်း'],
                 'community': ['Community ထိန်းသိမ်းရေး (Moderation)', 'အပျက်သဘောဆောင်သူ၊ ရိုင်းစိုင်းသူများကို Mute/Ban ပြုလုပ်ခြင်းနှင့် တားမြစ်စကားလုံးများ စီမံခြင်း']
             };
             if (titles[tab]) {
@@ -208,6 +209,10 @@
             }
             if (tab === 'chat-history') {
                 loadChatLogs();
+            }
+            if (tab === 'marketing') {
+                populateMarketingProductOptions();
+                loadMarketingPlans();
             }
 
             lucide.createIcons();
@@ -5050,4 +5055,378 @@ Store Information:
             });
             const data = await res.json();
             if (data.ok) loadCommunityModerationData();
+        }
+
+        // =====================================================================
+        // AI DIGITAL MARKETING PLAN TOOLS (Uses Chat's Gemini API Key)
+        // =====================================================================
+        let currentMarketingTool = 'full_plan';
+        let currentMarketingOutputText = '';
+        let currentMarketingOutputTitle = 'marketing-plan';
+        let savedMarketingPlans = [];
+
+        const MARKETING_TOOL_META = {
+            full_plan: {
+                title: 'Full Marketing Plan ဆွဲရန်',
+                btnText: 'Gemini AI ဖြင့် Marketing Plan ရေးဆွဲမည်'
+            },
+            content_calendar: {
+                title: 'Social Media Content Calendar ဆွဲရန်',
+                btnText: 'Gemini AI ဖြင့် Content Calendar ထုတ်မည်'
+            },
+            ad_copy: {
+                title: 'Ad Copy & TikTok Script ရေးရန်',
+                btnText: 'Gemini AI ဖြင့် Ad Copy ၃ မျိုး ရေးမည်'
+            },
+            promo_strategy: {
+                title: 'Promo & Sales Boost Strategy ဆွဲရန်',
+                btnText: 'Gemini AI ဖြင့် Promo Strategy ရေးဆွဲမည်'
+            }
+        };
+
+        function selectMarketingTool(toolType) {
+            currentMarketingTool = MARKETING_TOOL_META[toolType] ? toolType : 'full_plan';
+            document.querySelectorAll('.mkt-tool-btn').forEach(btn => {
+                btn.className = 'mkt-tool-btn p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-stone-300 text-left transition';
+                const heading = btn.querySelector('div');
+                const desc = btn.querySelector('p');
+                if (heading) heading.className = 'flex items-center gap-2 font-extrabold text-xs text-stone-800';
+                if (desc) desc.className = 'text-[11px] text-stone-500 mt-1';
+            });
+            const active = document.getElementById('mktToolBtn-' + currentMarketingTool);
+            if (active) {
+                active.className = 'mkt-tool-btn p-3.5 rounded-2xl border-2 border-fuchsia-600 bg-fuchsia-50 text-left transition shadow-xs';
+                const heading = active.querySelector('div');
+                const desc = active.querySelector('p');
+                if (heading) heading.className = 'flex items-center gap-2 font-extrabold text-xs text-fuchsia-900';
+                if (desc) desc.className = 'text-[11px] text-fuchsia-700/80 mt-1';
+            }
+            const meta = MARKETING_TOOL_META[currentMarketingTool];
+            const formTitle = document.getElementById('mktFormTitle');
+            const genBtn = document.getElementById('mktGenerateBtn');
+            if (formTitle) {
+                formTitle.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4 text-fuchsia-600"></i> ${escapeHtml(meta.title)}`;
+            }
+            if (genBtn) {
+                genBtn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i> <span>${escapeHtml(meta.btnText)}</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        function populateMarketingProductOptions() {
+            const sel = document.getElementById('mktProductId');
+            if (!sel) return;
+            const prevVal = sel.value || 'all';
+            const products = Array.isArray(shopData?.products) ? shopData.products : [];
+            let opts = '<option value="all">ဆိုင်ရှိ ပစ္စည်းအားလုံး / Best Sellers (All Products)</option>';
+            products.forEach(p => {
+                const name = p.nameMm || p.nameEn || p.id;
+                const price = Number(p.price || 0).toLocaleString();
+                opts += `<option value="${escapeHtml(String(p.id))}">${escapeHtml(name)} (${price} Ks)</option>`;
+            });
+            sel.innerHTML = opts;
+            if ([...sel.options].some(o => o.value === prevVal)) {
+                sel.value = prevVal;
+            }
+        }
+
+        async function loadMarketingPlans() {
+            const listEl = document.getElementById('mktSavedPlansList');
+            const statusBanner = document.getElementById('mktGeminiStatusBanner');
+            const statusText = document.getElementById('mktGeminiStatusText');
+            const goChatbotBtn = document.getElementById('mktGoChatbotBtn');
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'GET_MARKETING_PLANS' })
+                });
+                const data = await res.json();
+                if (!data.ok) return;
+
+                if (statusBanner && statusText) {
+                    if (data.hasGeminiKey) {
+                        statusBanner.className = 'p-4 rounded-2xl border bg-emerald-50/70 border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs';
+                        statusText.innerHTML = `✅ Chat ၏ <b>Gemini API Key</b> ချိတ်ဆက်ပြီးပါပြီ (Model: <code class="px-1.5 py-0.5 rounded bg-white border border-emerald-200 font-mono text-[11px]">${escapeHtml(data.configuredModel || 'gemini-flash-lite-latest')}</code>) — ဆိုင် Live Product များဖြင့် Plan ရေးဆွဲရန် အသင့်ဖြစ်ပါပြီ။`;
+                        if (goChatbotBtn) goChatbotBtn.classList.add('hidden');
+                    } else {
+                        statusBanner.className = 'p-4 rounded-2xl border bg-amber-50 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs';
+                        statusText.innerHTML = `⚠️ <b>Gemini API Key မထည့်ရသေးပါ:</b> AI Chatbot ဆက်တင်များ Tab တွင် Gemini API Key ကို ဦးစွာ ဖြည့်သွင်းပေးပါ။`;
+                        if (goChatbotBtn && isMainAdmin()) goChatbotBtn.classList.remove('hidden');
+                    }
+                }
+
+                savedMarketingPlans = Array.isArray(data.plans) ? data.plans : [];
+                renderSavedMarketingPlans();
+            } catch (err) {
+                if (listEl) listEl.innerHTML = '<p class="text-red-500 text-xs">မှတ်တမ်းများ ဆွဲယူ၍ မရရှိပါ။</p>';
+            }
+        }
+
+        function renderSavedMarketingPlans() {
+            const listEl = document.getElementById('mktSavedPlansList');
+            const countBadge = document.getElementById('mktSavedCountBadge');
+            if (countBadge) countBadge.innerText = `${savedMarketingPlans.length} plans`;
+            if (!listEl) return;
+
+            if (savedMarketingPlans.length === 0) {
+                listEl.innerHTML = '<p class="text-stone-400 italic col-span-full py-4 text-center">သိမ်းဆည်းထားသော Marketing Plan မရှိသေးပါ။</p>';
+                return;
+            }
+
+            const toolIcons = {
+                full_plan: '🎯 Full Plan',
+                content_calendar: '📅 Calendar',
+                ad_copy: '✍️ Ad Copy',
+                promo_strategy: '🎁 Promo'
+            };
+
+            listEl.innerHTML = savedMarketingPlans.map(p => {
+                const badge = toolIcons[p.toolType] || '✨ Plan';
+                const dateStr = p.createdAt ? new Date(p.createdAt).toLocaleString() : '';
+                return `
+                <div class="p-4 rounded-2xl border border-stone-200 bg-stone-50/70 hover:bg-white transition flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800 text-[10px] font-extrabold">${escapeHtml(badge)}</span>
+                            <span class="text-[10px] text-stone-400 font-mono">${escapeHtml(p.model || 'gemini')}</span>
+                        </div>
+                        <h6 class="font-bold text-stone-900 text-xs line-clamp-2">${escapeHtml(p.title || 'Marketing Plan')}</h6>
+                        ${p.promptSummary ? `<p class="text-[11px] text-stone-500 mt-1 line-clamp-2">${escapeHtml(p.promptSummary)}</p>` : ''}
+                        <p class="text-[10px] text-stone-400 mt-1.5">${escapeHtml(dateStr)}${p.createdBy ? ' • ' + escapeHtml(p.createdBy) : ''}</p>
+                    </div>
+                    <div class="flex items-center gap-2 pt-2 border-t border-stone-200/70">
+                        <button type="button" onclick="viewSavedMarketingPlan(${Number(p.id)})" class="flex-1 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-bold transition">👁️ ကြည့်မည်</button>
+                        <button type="button" onclick="copySavedMarketingPlan(${Number(p.id)})" class="px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-[11px] font-bold transition">📋</button>
+                        <button type="button" onclick="deleteSavedMarketingPlan(${Number(p.id)})" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold transition">🗑️</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderMarketingMarkdown(mdText) {
+            const lines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
+            let html = '';
+            let inUl = false;
+            let inOl = false;
+            let inTable = false;
+            let tableRows = [];
+
+            const formatInline = (text) => {
+                let s = escapeHtml(text);
+                s = s.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-stone-100 text-fuchsia-700 font-mono text-[11px]">$1</code>');
+                s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-extrabold text-stone-900">$1</strong>');
+                s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+                return s;
+            };
+
+            const closeLists = () => {
+                if (inUl) { html += '</ul>'; inUl = false; }
+                if (inOl) { html += '</ol>'; inOl = false; }
+            };
+
+            const flushTable = () => {
+                if (!inTable || tableRows.length === 0) {
+                    inTable = false;
+                    tableRows = [];
+                    return;
+                }
+                html += '<div class="overflow-x-auto my-3 rounded-xl border border-stone-200"><table class="w-full text-left border-collapse text-[11px]">';
+                tableRows.forEach((row, idx) => {
+                    const cells = row.replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+                    if (idx === 1 && cells.every(c => /^:?-{2,}:?$/.test(c))) return;
+                    const tag = idx === 0 ? 'th' : 'td';
+                    const rowCls = idx === 0 ? 'bg-stone-100 text-stone-900 font-bold' : 'border-t border-stone-200 hover:bg-stone-50';
+                    html += `<tr class="${rowCls}">` + cells.map(c => `<${tag} class="px-3 py-2 align-top">${formatInline(c)}</${tag}>`).join('') + '</tr>';
+                });
+                html += '</table></div>';
+                inTable = false;
+                tableRows = [];
+            };
+
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (/^\|.*\|$/.test(line)) {
+                    closeLists();
+                    inTable = true;
+                    tableRows.push(line);
+                    continue;
+                } else if (inTable) {
+                    flushTable();
+                }
+
+                if (line === '') {
+                    closeLists();
+                    continue;
+                }
+                if (/^---+$/.test(line)) {
+                    closeLists();
+                    html += '<hr class="my-4 border-stone-200">';
+                    continue;
+                }
+                const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+                if (hMatch) {
+                    closeLists();
+                    const level = hMatch[1].length;
+                    const cls = level === 1
+                        ? 'text-base font-black text-stone-900 mt-4 mb-2 pb-1 border-b border-stone-200'
+                        : (level === 2
+                            ? 'text-sm font-extrabold text-fuchsia-900 mt-4 mb-1.5'
+                            : 'text-xs font-extrabold text-stone-800 mt-3 mb-1');
+                    html += `<h${level + 1} class="${cls}">${formatInline(hMatch[2])}</h${level + 1}>`;
+                    continue;
+                }
+                const ulMatch = line.match(/^[-*•]\s+(.+)$/);
+                if (ulMatch) {
+                    if (inOl) { html += '</ol>'; inOl = false; }
+                    if (!inUl) { html += '<ul class="list-disc pl-5 space-y-1 my-2">'; inUl = true; }
+                    html += `<li>${formatInline(ulMatch[1])}</li>`;
+                    continue;
+                }
+                const olMatch = line.match(/^\d+\.\s+(.+)$/);
+                if (olMatch) {
+                    if (inUl) { html += '</ul>'; inUl = false; }
+                    if (!inOl) { html += '<ol class="list-decimal pl-5 space-y-1 my-2">'; inOl = true; }
+                    html += `<li>${formatInline(olMatch[1])}</li>`;
+                    continue;
+                }
+
+                closeLists();
+                html += `<p class="my-1.5">${formatInline(line)}</p>`;
+            }
+            closeLists();
+            flushTable();
+            return html;
+        }
+
+        function displayMarketingOutput(title, metaText, content) {
+            currentMarketingOutputText = content || '';
+            currentMarketingOutputTitle = (title || 'marketing-plan').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'marketing-plan';
+            document.getElementById('mktOutputTitle').innerText = title || 'AI Marketing Plan ရလဒ်';
+            document.getElementById('mktOutputMeta').innerText = metaText || '';
+            document.getElementById('mktOutputBody').innerHTML = renderMarketingMarkdown(content);
+            document.getElementById('mktCopyBtn').classList.remove('hidden');
+            document.getElementById('mktDownloadBtn').classList.remove('hidden');
+        }
+
+        async function generateMarketingPlan(e) {
+            e.preventDefault();
+            const btn = document.getElementById('mktGenerateBtn');
+            const loading = document.getElementById('mktOutputLoading');
+            const errBox = document.getElementById('mktOutputError');
+            const bodyBox = document.getElementById('mktOutputBody');
+
+            errBox.classList.add('hidden');
+            loading.classList.remove('hidden');
+            bodyBox.classList.add('hidden');
+            document.getElementById('mktCopyBtn').classList.add('hidden');
+            document.getElementById('mktDownloadBtn').classList.add('hidden');
+            btn.disabled = true;
+
+            const params = {
+                productId: document.getElementById('mktProductId').value,
+                goal: document.getElementById('mktGoal').value,
+                audience: document.getElementById('mktAudience').value.trim(),
+                platforms: document.getElementById('mktPlatforms').value,
+                duration: document.getElementById('mktDuration').value,
+                budget: document.getElementById('mktBudget').value,
+                language: document.getElementById('mktLanguage').value,
+                tone: document.getElementById('mktTone').value,
+                extraNotes: document.getElementById('mktExtraNotes').value.trim()
+            };
+
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'GENERATE_MARKETING_PLAN',
+                        toolType: currentMarketingTool,
+                        params
+                    })
+                });
+                const data = await res.json();
+                loading.classList.add('hidden');
+                bodyBox.classList.remove('hidden');
+
+                if (data.ok && data.content) {
+                    const planTitle = data.plan?.title || (MARKETING_TOOL_META[currentMarketingTool]?.title || 'Marketing Plan');
+                    const meta = `Generated with ${data.model || 'Gemini'} • Just now`;
+                    displayMarketingOutput(planTitle, meta, data.content);
+                    if (data.plan) {
+                        savedMarketingPlans.unshift(data.plan);
+                        renderSavedMarketingPlans();
+                    }
+                } else {
+                    errBox.innerText = data.error || 'Marketing Plan ထုတ်ယူ၍ မရရှိပါ။';
+                    errBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                loading.classList.add('hidden');
+                bodyBox.classList.remove('hidden');
+                errBox.innerText = 'ချိတ်ဆက်မှု အမှားအယွင်း ဖြစ်ပေါ်နေပါသည်: ' + (err.message || 'Network error');
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function viewSavedMarketingPlan(id) {
+            const p = savedMarketingPlans.find(x => Number(x.id) === Number(id));
+            if (!p) return;
+            const dateStr = p.createdAt ? new Date(p.createdAt).toLocaleString() : '';
+            displayMarketingOutput(p.title, `Model: ${p.model || 'gemini'} • ${dateStr}`, p.content);
+            document.getElementById('mktOutputError').classList.add('hidden');
+            document.getElementById('mktOutputBody').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        async function copySavedMarketingPlan(id) {
+            const p = savedMarketingPlans.find(x => Number(x.id) === Number(id));
+            if (!p) return;
+            try {
+                await navigator.clipboard.writeText(p.content || '');
+                alert('Marketing Plan စာသားကို Copy ကူးပြီးပါပြီ!');
+            } catch (e) {
+                alert('Copy ကူး၍ မရပါ။');
+            }
+        }
+
+        async function deleteSavedMarketingPlan(id) {
+            if (!confirm('ဤ Marketing Plan မှတ်တမ်းကို ဖျက်ပစ်မည်လား?')) return;
+            const res = await fetch('api/shop.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'DELETE_MARKETING_PLAN', planId: id })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                savedMarketingPlans = savedMarketingPlans.filter(x => Number(x.id) !== Number(id));
+                renderSavedMarketingPlans();
+            }
+        }
+
+        async function copyMarketingOutput() {
+            if (!currentMarketingOutputText) return;
+            try {
+                await navigator.clipboard.writeText(currentMarketingOutputText);
+                const btn = document.getElementById('mktCopyBtn');
+                const orig = btn.innerText;
+                btn.innerText = '✅ Copied!';
+                setTimeout(() => { btn.innerText = orig; }, 1800);
+            } catch (e) {
+                alert('Copy ကူး၍ မရပါ။');
+            }
+        }
+
+        function downloadMarketingOutput() {
+            if (!currentMarketingOutputText) return;
+            const blob = new Blob([currentMarketingOutputText], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentMarketingOutputTitle}.md`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
         }

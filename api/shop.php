@@ -3042,6 +3042,117 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // 30. GENERATE_MARKETING_PLAN (Admin & Sale Admin - uses Chat's Gemini API Key)
+    if ($action === 'GENERATE_MARKETING_PLAN') {
+        $toolType = trim((string)($body['toolType'] ?? 'full_plan'));
+        $params = is_array($body['params'] ?? null) ? $body['params'] : [];
+        $title = trim((string)($body['title'] ?? ''));
+        if ($title === '') {
+            $toolLabels = [
+                'full_plan'        => 'Digital Marketing Plan',
+                'content_calendar' => 'Content Calendar',
+                'ad_copy'          => 'Ad Copy & Captions',
+                'promo_strategy'   => 'Promo & Sales Strategy'
+            ];
+            $goalPart = trim((string)($params['goal'] ?? ''));
+            $title = ($toolLabels[$toolType] ?? 'Marketing Plan') . ($goalPart !== '' ? " — {$goalPart}" : '');
+        }
+        $title = mb_substr($title, 0, 240);
+
+        $res = generateDigitalMarketingPlanWithGemini($pdo, $toolType, $params);
+        if (!empty($res['ok'])) {
+            $planRow = null;
+            try {
+                $summaryParts = array_filter([
+                    !empty($params['platforms']) ? 'Platforms: ' . $params['platforms'] : '',
+                    !empty($params['duration']) ? 'Duration: ' . $params['duration'] : '',
+                    !empty($params['audience']) ? 'Audience: ' . $params['audience'] : '',
+                ]);
+                $promptSummary = mb_substr(implode(' | ', $summaryParts), 0, 500);
+                $createdBy = trim((string)($sessionUser['name'] ?? $sessionUser['email'] ?? 'Admin'));
+                $createdAt = gmdate('Y-m-d\TH:i:s\Z');
+
+                $ins = $pdo->prepare("INSERT INTO marketing_plans (toolType, title, promptSummary, content, model, createdBy, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                $ins->execute([
+                    $toolType,
+                    $title,
+                    $promptSummary,
+                    $res['content'],
+                    $res['model'] ?? 'gemini',
+                    $createdBy,
+                    $createdAt
+                ]);
+                $newId = (int)$pdo->lastInsertId();
+                $planRow = [
+                    'id'            => $newId,
+                    'toolType'      => $toolType,
+                    'title'         => $title,
+                    'promptSummary' => $promptSummary,
+                    'content'       => $res['content'],
+                    'model'         => $res['model'] ?? 'gemini',
+                    'createdBy'     => $createdBy,
+                    'createdAt'     => $createdAt
+                ];
+            } catch (\Throwable $e) {}
+
+            echo json_encode([
+                'ok'      => true,
+                'content' => $res['content'],
+                'model'   => $res['model'] ?? 'gemini',
+                'plan'    => $planRow
+            ], JSON_UNESCAPED_UNICODE);
+        } else {
+            echo json_encode([
+                'ok'    => false,
+                'error' => $res['error'] ?? 'Marketing Plan ဖန်တီး၍ မရရှိပါ'
+            ], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
+    // 31. GET_MARKETING_PLANS (List saved marketing plans & Gemini key status without exposing key)
+    if ($action === 'GET_MARKETING_PLANS') {
+        $plans = [];
+        $hasGeminiKey = false;
+        $configuredModel = 'gemini-flash-lite-latest';
+        $configuredProvider = 'mock';
+        try {
+            $cfgRow = $pdo->query("SELECT provider, apiKey, model FROM chatbot_config WHERE id = 1 LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+            if ($cfgRow) {
+                $hasGeminiKey = trim((string)($cfgRow['apiKey'] ?? '')) !== '';
+                $configuredModel = trim((string)($cfgRow['model'] ?? 'gemini-flash-lite-latest'));
+                $configuredProvider = trim((string)($cfgRow['provider'] ?? 'mock'));
+            }
+        } catch (\Throwable $e) {}
+
+        try {
+            $stmt = $pdo->query("SELECT id, toolType, title, promptSummary, content, model, createdBy, createdAt FROM marketing_plans ORDER BY id DESC LIMIT 50");
+            $plans = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {}
+
+        echo json_encode([
+            'ok'                 => true,
+            'hasGeminiKey'       => $hasGeminiKey,
+            'configuredModel'    => $configuredModel,
+            'configuredProvider' => $configuredProvider,
+            'plans'              => $plans
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 32. DELETE_MARKETING_PLAN
+    if ($action === 'DELETE_MARKETING_PLAN') {
+        $planId = (int)($body['planId'] ?? 0);
+        if ($planId > 0) {
+            try {
+                $del = $pdo->prepare("DELETE FROM marketing_plans WHERE id = ?");
+                $del->execute([$planId]);
+            } catch (\Throwable $e) {}
+        }
+        echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     http_response_code(400);
     echo json_encode(['error' => 'Unknown action: ' . $action], JSON_UNESCAPED_UNICODE);
     exit;

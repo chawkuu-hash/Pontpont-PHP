@@ -181,6 +181,13 @@ require_once __DIR__ . '/config/db.php';
                     </div>
                     <span id="badgeChatbotStatus" class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-bold">Active</span>
                 </button>
+                <button onclick="switchTab('marketing')" id="nav-marketing" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-fuchsia-400"></i>
+                        <span>AI Marketing Plan</span>
+                    </div>
+                    <span class="bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-800 text-[10px] px-2 py-0.5 rounded-full font-bold">Gemini</span>
+                </button>
                 <button onclick="switchTab('community')" id="nav-community" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
                     <div class="flex items-center gap-3">
                         <i data-lucide="shield-alert" class="w-4 h-4 text-purple-400"></i>
@@ -1991,6 +1998,202 @@ require_once __DIR__ . '/config/db.php';
                     </h5>
                     <div id="commAdminMessagesList" class="space-y-2 max-h-80 overflow-y-auto">
                         <p class="text-stone-400 italic">Loading messages...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ----------------------------------------------------------- -->
+            <!-- 12. AI DIGITAL MARKETING PLAN TOOLS PANE -->
+            <!-- ----------------------------------------------------------- -->
+            <section id="pane-marketing" class="pane space-y-6 hidden">
+                <!-- Gemini API Connection Status Banner -->
+                <div id="mktGeminiStatusBanner" class="p-4 rounded-2xl border bg-stone-50 border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-fuchsia-100 text-fuchsia-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-stone-900 text-sm">AI Digital Marketing Studio (Gemini API)</h5>
+                            <p id="mktGeminiStatusText" class="text-stone-500 mt-0.5">Chat အတွက် ထည့်သွင်းထားသော Gemini API Key နှင့် ဆိုင်၏ Live Product/Price ဒေတာများကို တိုက်ရိုက်ချိတ်ဆက် အသုံးပြုပါသည်။</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="loadMarketingPlans(true)" class="px-3 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 font-bold transition">↻ Refresh</button>
+                        <button type="button" id="mktGoChatbotBtn" onclick="switchTab('chatbot')" class="hidden px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold transition">⚙️ Gemini Key ထည့်ရန်</button>
+                    </div>
+                </div>
+
+                <!-- Tool Selector Pills -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <button type="button" onclick="selectMarketingTool('full_plan')" id="mktToolBtn-full_plan" class="mkt-tool-btn p-3.5 rounded-2xl border-2 border-fuchsia-600 bg-fuchsia-50 text-left transition shadow-xs">
+                        <div class="flex items-center gap-2 font-extrabold text-xs text-fuchsia-900">
+                            <span>🎯</span>
+                            <span>Full Marketing Plan</span>
+                        </div>
+                        <p class="text-[11px] text-fuchsia-700/80 mt-1">Campaign နှင့် ၃၀ ရက်စာ Marketing Plan အပြည့်အစုံ</p>
+                    </button>
+                    <button type="button" onclick="selectMarketingTool('content_calendar')" id="mktToolBtn-content_calendar" class="mkt-tool-btn p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                        <div class="flex items-center gap-2 font-extrabold text-xs text-stone-800">
+                            <span>📅</span>
+                            <span>Content Calendar</span>
+                        </div>
+                        <p class="text-[11px] text-stone-500 mt-1">Facebook / TikTok နေ့စဉ် Post အစီအစဉ် ဇယား</p>
+                    </button>
+                    <button type="button" onclick="selectMarketingTool('ad_copy')" id="mktToolBtn-ad_copy" class="mkt-tool-btn p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                        <div class="flex items-center gap-2 font-extrabold text-xs text-stone-800">
+                            <span>✍️</span>
+                            <span>Ad Copy & Captions</span>
+                        </div>
+                        <p class="text-[11px] text-stone-500 mt-1">ကြော်ငြာစာသား နှင့် TikTok Video Script ၃ မျိုး</p>
+                    </button>
+                    <button type="button" onclick="selectMarketingTool('promo_strategy')" id="mktToolBtn-promo_strategy" class="mkt-tool-btn p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                        <div class="flex items-center gap-2 font-extrabold text-xs text-stone-800">
+                            <span>🎁</span>
+                            <span>Promo & Sales Boost</span>
+                        </div>
+                        <p class="text-[11px] text-stone-500 mt-1">Bundle, Flash Sale နှင့် ရောင်းအားမြှင့် နည်းဗျူဟာ</p>
+                    </button>
+                </div>
+
+                <!-- Generator Form + Output Grid -->
+                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                    <!-- Left: Generator Inputs -->
+                    <form onsubmit="generateMarketingPlan(event)" class="xl:col-span-5 bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
+                        <div class="flex items-center justify-between border-b pb-3">
+                            <h5 id="mktFormTitle" class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                                <i data-lucide="wand-2" class="w-4 h-4 text-fuchsia-600"></i> Full Marketing Plan ဆွဲရန်
+                            </h5>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">Live Shop Data ချိတ်ဆက်ပြီး</span>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-stone-700 mb-1">အဓိက ဦးစားပေး ပစ္စည်း (Focus Product)</label>
+                            <select id="mktProductId" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                <option value="all">ဆိုင်ရှိ ပစ္စည်းအားလုံး / Best Sellers (All Products)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-stone-700 mb-1">ရည်မှန်းချက် (Campaign Goal)</label>
+                            <select id="mktGoal" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                <option value="အရောင်းမြှင့်တင်ရန် (Sales Boost & Direct Orders)">အရောင်းမြှင့်တင်ရန် (Sales Boost & Direct Orders)</option>
+                                <option value="အိတ်ဒီဇိုင်းအသစ် မိတ်ဆက်ရန် (New Arrival Launch)">အိတ်ဒီဇိုင်းအသစ် မိတ်ဆက်ရန် (New Arrival Launch)</option>
+                                <option value="ဆိုင် Brand လူသိများစေရန် (Brand Awareness & Followers)">ဆိုင် Brand လူသိများစေရန် (Brand Awareness & Followers)</option>
+                                <option value="လက်ကား ဝယ်ယူသူ/ကိုယ်စားလှယ် ရှာဖွေရန် (Wholesale 5+ pcs Push)">လက်ကား ဝယ်ယူသူ/ကိုယ်စားလှယ် ရှာဖွေရန် (Wholesale 5+ pcs)</option>
+                                <option value="လစဉ်/ရာသီပွဲတော် Promotion (Seasonal / Payday Sale)">လစဉ်/ရာသီပွဲတော် Promotion (Seasonal / Payday Sale)</option>
+                                <option value="Stock ကျန်ပစ္စည်းများ အမြန်ရောင်းထုတ်ရန် (Stock Clearance)">Stock ကျန်ပစ္စည်းများ အမြန်ရောင်းထုတ်ရန် (Stock Clearance)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-stone-700 mb-1">ပစ်မှတ်ထားမည့် ဖောက်သည် (Target Audience)</label>
+                            <input type="text" id="mktAudience" value="ရုံးဝန်ထမ်း အမျိုးသမီးများနှင့် ဖက်ရှင်စိတ်ဝင်စားသူများ (အသက် ၂၀-၄၀)" placeholder="ဥပမာ - တက္ကသိုလ်ကျောင်းသူများ၊ ရုံးတက်အမျိုးသမီးများ..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-stone-700 mb-1">Platform များ</label>
+                                <select id="mktPlatforms" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                    <option value="Facebook, TikTok & Telegram">Facebook + TikTok + Telegram</option>
+                                    <option value="Facebook Page & Messenger">Facebook Page & Messenger</option>
+                                    <option value="TikTok (Short Videos & Live)">TikTok (Short Videos & Live)</option>
+                                    <option value="Facebook, Instagram & TikTok">Facebook + Instagram + TikTok</option>
+                                    <option value="Telegram Channel & Broadcast">Telegram Channel & Broadcast</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-stone-700 mb-1">ကာလအပိုင်းအခြား (Duration)</label>
+                                <select id="mktDuration" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                    <option value="30 Days (1 Month)">၃၀ ရက်စာ (30 Days)</option>
+                                    <option value="14 Days (2 Weeks)">၁၄ ရက်စာ (14 Days)</option>
+                                    <option value="7 Days (1 Week)">၇ ရက်စာ (7 Days)</option>
+                                    <option value="3-Day Flash Campaign">၃ ရက် Flash Sale</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-stone-700 mb-1">ကြော်ငြာ Budget (Ad Budget)</label>
+                                <select id="mktBudget" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                    <option value="Organic Only (0 Ks - Boost မသုံးပါ)">Organic Only (Boost မသုံးပါ)</option>
+                                    <option value="Starter (100,000 - 300,000 Ks/month)">Starter (၁ သိန်း - ၃ သိန်း ကျပ်)</option>
+                                    <option value="Medium (300,000 - 800,000 Ks/month)" selected>Medium (၃ သိန်း - ၈ သိန်း ကျပ်)</option>
+                                    <option value="Growth (800,000 - 2,000,000 Ks/month)">Growth (၈ သိန်း - ၂၀ သိန်း ကျပ်)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-stone-700 mb-1">စာသားပုံစံ (Tone & Language)</label>
+                                <select id="mktLanguage" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                    <option value="my">မြန်မာစာ (Burmese Primary)</option>
+                                    <option value="bilingual">မြန်မာ + English တွဲဖက်</option>
+                                    <option value="en">English Only</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-stone-700 mb-1">စတိုင် (Brand Tone)</label>
+                            <select id="mktTone" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                <option value="Friendly, Trendy & Trustworthy (ရင်းနှီးဖော်ရွေပြီး ခေတ်မီသော)">ရင်းနှီးဖော်ရွေပြီး ခေတ်မီသော (Friendly & Trendy)</option>
+                                <option value="Luxury, Elegant & Premium (တန်ဖိုးမြင့် အဆင့်အတန်းရှိသော)">တန်ဖိုးမြင့် အဆင့်အတန်းရှိသော (Luxury & Elegant)</option>
+                                <option value="Urgent Promo & High Energy (အထူးလျှော့ဈေး ဆွဲဆောင်မှုပြင်းသော)">အထူးလျှော့ဈေး ဆွဲဆောင်မှုပြင်းသော (Urgent Promo)</option>
+                                <option value="Informative & Wholesale B2B (လက်ကားစီးပွားရေး အကျိုးအမြတ်ပြသော)">လက်ကားစီးပွားရေး အကျိုးအမြတ်ပြသော (Wholesale B2B)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-stone-700 mb-1">ထပ်ဆောင်း မှတ်ချက် / Special Offer (Optional)</label>
+                            <textarea id="mktExtraNotes" rows="2" placeholder="ဥပမာ - မန္တလေးမြို့တွင်း Free Delivery ပေးမည်၊ ၅၀,၀၀၀ ကျပ်အထက် ဝယ်လျှင် ၁၀% လျှော့ပေးမည်..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-fuchsia-500 focus:outline-none"></textarea>
+                        </div>
+
+                        <button type="submit" id="mktGenerateBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-700 hover:to-purple-700 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span>Gemini AI ဖြင့် Marketing Plan ရေးဆွဲမည်</span>
+                        </button>
+                    </form>
+
+                    <!-- Right: Generated Output Preview -->
+                    <div class="xl:col-span-7 bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                            <div>
+                                <h5 id="mktOutputTitle" class="font-bold text-sm text-stone-900">AI Marketing Plan ရလဒ်</h5>
+                                <p id="mktOutputMeta" class="text-[11px] text-stone-400">ဘယ်ဘက်မှ အချက်အလက်များ ရွေးချယ်ပြီး Generate ခလုတ်ကို နှိပ်ပါ။</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="copyMarketingOutput()" id="mktCopyBtn" class="hidden px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition">📋 Copy</button>
+                                <button type="button" onclick="downloadMarketingOutput()" id="mktDownloadBtn" class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">⬇️ Download (.md)</button>
+                            </div>
+                        </div>
+
+                        <div id="mktOutputLoading" class="hidden py-16 text-center space-y-3">
+                            <div class="w-10 h-10 border-4 border-fuchsia-200 border-t-fuchsia-600 rounded-full animate-spin mx-auto"></div>
+                            <p class="text-xs font-bold text-fuchsia-700">Gemini AI သည် ဆိုင်၏ Live Product/Price များကို ဖတ်ရှုပြီး Marketing Plan ရေးဆွဲနေပါသည်...</p>
+                            <p class="text-[11px] text-stone-400">ခေတ္တ (၁၀ - ၂၅ စက္ကန့်ခန့်) စောင့်ဆိုင်းပေးပါ</p>
+                        </div>
+
+                        <div id="mktOutputError" class="hidden p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+                        <div id="mktOutputBody" class="prose prose-sm max-w-none text-stone-800 text-xs leading-relaxed min-h-[320px] max-h-[680px] overflow-y-auto pr-1">
+                            <div class="py-16 text-center text-stone-400 space-y-2">
+                                <i data-lucide="sparkles" class="w-10 h-10 mx-auto text-stone-300"></i>
+                                <p class="font-bold text-stone-500">Digital Marketing Plan မထုတ်ရသေးပါ</p>
+                                <p class="text-[11px]">Full Plan, Content Calendar, Ad Copy သို့မဟုတ် Promo Strategy တစ်ခုခုကို ရွေးချယ်၍ ထုတ်ယူနိုင်ပါသည်။</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Saved Plans History -->
+                <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                            <i data-lucide="history" class="w-4 h-4 text-fuchsia-600"></i> သိမ်းဆည်းထားသော Marketing Plan မှတ်တမ်းများ
+                        </h5>
+                        <span id="mktSavedCountBadge" class="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-[11px]">0 plans</span>
+                    </div>
+                    <div id="mktSavedPlansList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <p class="text-stone-400 italic">Loading saved plans...</p>
                     </div>
                 </div>
             </section>

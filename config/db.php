@@ -167,6 +167,18 @@ function ensureSchemaUpdated($pdo) {
             (1, 'mock', '', 'us-east-1', '', 'gemini-flash-lite-latest', 'You are \"Pont Pont AI\" (ပုံ့ပုံ့ AI အကူအညီ), the polite, friendly customer assistant for \"Pont Pont Handbag Shop\" (ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး) based in Mandalay, Myanmar.', 'ပုံ့ပုံ့ AI အကူအညီ', 'မင်္ဂလာပါရှင် 👋 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်။ ဘာများ ကူညီပေးရမလဲရှင်။', 'Hello! Welcome to Pont Pont Handbag Shop Mandalay.', 1, '2026-11-23T00:00:00Z')");
         }
 
+        // 3b. Ensure marketing_plans table exists for Admin AI Digital Marketing Tools
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `marketing_plans` (
+          `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          `toolType` VARCHAR(50) NOT NULL,
+          `title` VARCHAR(255) NOT NULL,
+          `promptSummary` TEXT DEFAULT NULL,
+          `content` LONGTEXT NOT NULL,
+          `model` VARCHAR(100) DEFAULT '',
+          `createdBy` VARCHAR(150) DEFAULT '',
+          `createdAt` VARCHAR(50) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
         // 4. Ensure telegram, facebook and app settings exist
         $pdo->exec("INSERT IGNORE INTO `settings` (`key`, `value`) VALUES 
             ('telegram_bot_token', ''),
