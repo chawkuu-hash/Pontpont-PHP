@@ -1592,6 +1592,27 @@ if (!function_exists('generateMarketingImageWithGemini')) {
             'gemini-3.1-flash-image-preview'
         ];
 
+        // Also dynamically discover any image-capable Gemini models available for this API key
+        try {
+            $mListRes = makeHttpRequest("https://generativelanguage.googleapis.com/v1beta/models?key=" . urlencode($apiKey), 'GET', ['x-goog-api-key' => $apiKey], null, 12);
+            if ($mListRes['status'] === 200 && !empty($mListRes['body'])) {
+                $mData = json_decode($mListRes['body'], true);
+                if (!empty($mData['models']) && is_array($mData['models'])) {
+                    $discovered = [];
+                    foreach ($mData['models'] as $m) {
+                        $mName = str_replace('models/', '', (string)($m['name'] ?? ''));
+                        $methods = $m['supportedGenerationMethods'] ?? [];
+                        if ($mName !== '' && in_array('generateContent', $methods, true) && preg_match('/(image|nano-banana)/i', $mName)) {
+                            $discovered[] = $mName;
+                        }
+                    }
+                    if (!empty($discovered)) {
+                        $geminiImageModels = array_values(array_unique(array_merge($discovered, $geminiImageModels)));
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
         $payload = [
             'contents' => [
                 [
@@ -1751,12 +1772,32 @@ if (!function_exists('startMarketingVideoWithVeo')) {
             . $productContext
             . ($userPrompt !== '' ? $userPrompt : "Smooth slow-motion orbital camera shot of a stylish women's handbag on a marble pedestal with warm golden hour sunlight and soft bokeh.");
 
-        $veoModels = [
-            'veo-3.1-fast-generate-preview',
-            'veo-3.1-generate-preview',
-            'veo-3.0-fast-generate-preview',
-            'veo-2.0-generate-001'
-        ];
+        $veoModels = [];
+        $availableVideoModels = [];
+        try {
+            $mListRes = makeHttpRequest("https://generativelanguage.googleapis.com/v1beta/models?key=" . urlencode($apiKey), 'GET', ['x-goog-api-key' => $apiKey], null, 15);
+            if ($mListRes['status'] === 200 && !empty($mListRes['body'])) {
+                $mData = json_decode($mListRes['body'], true);
+                if (!empty($mData['models']) && is_array($mData['models'])) {
+                    foreach ($mData['models'] as $m) {
+                        $mName = str_replace('models/', '', (string)($m['name'] ?? ''));
+                        $methods = $m['supportedGenerationMethods'] ?? [];
+                        if ($mName !== '' && (in_array('predictLongRunning', $methods, true) || stripos($mName, 'veo') !== false)) {
+                            $availableVideoModels[] = $mName;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        if (!empty($availableVideoModels)) {
+            $veoModels = array_values(array_unique($availableVideoModels));
+        } else {
+            return [
+                'ok'    => false,
+                'error' => 'သင်၏ Gemini API Key တွင် Veo Video Generation (predictLongRunning) Model များ မတွေ့ရှိပါ။ (Google AI Studio တွင် Veo ကို အသုံးပြုရန် Paid / Billing Enabled API Key လိုအပ်ပါသည်။ Image Generation နှင့် Marketing Plan Tools များကိုမူ ပုံမှန်အတိုင်း အသုံးပြုနိုင်ပါသည်။)'
+            ];
+        }
 
         $payload = [
             'instances' => [
@@ -1769,7 +1810,7 @@ if (!function_exists('startMarketingVideoWithVeo')) {
             ]
         ];
 
-        $lastError = null;
+        $errors = [];
         foreach ($veoModels as $tryModel) {
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:predictLongRunning";
             $res = makeHttpRequest($url, 'POST', [
@@ -1791,13 +1832,13 @@ if (!function_exists('startMarketingVideoWithVeo')) {
             } else {
                 $errDec = json_decode($res['body'] ?? '', true);
                 $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed');
-                $lastError = "Veo API Error (HTTP {$res['status']}, {$tryModel}): {$errMsg}";
+                $errors[] = "{$tryModel} (HTTP {$res['status']}): {$errMsg}";
             }
         }
 
         return [
             'ok'    => false,
-            'error' => $lastError ?: 'Veo Video API ဖြင့် စတင်၍ မရရှိပါ (API Key ၏ Veo Video ခွင့်ပြုချက်နှင့် Billing ကို စစ်ဆေးပါ)'
+            'error' => !empty($errors) ? implode(' | ', $errors) : 'Veo Video API ဖြင့် စတင်၍ မရရှိပါ'
         ];
     }
 }
