@@ -3130,12 +3130,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $plans = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {}
 
+        $media = [];
+        try {
+            $mStmt = $pdo->query("SELECT id, mediaType, title, prompt, filePath, mimeType, aspectRatio, model, createdBy, createdAt FROM marketing_media ORDER BY id DESC LIMIT 40");
+            $media = $mStmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {}
+
         echo json_encode([
             'ok'                 => true,
             'hasGeminiKey'       => $hasGeminiKey,
             'configuredModel'    => $configuredModel,
             'configuredProvider' => $configuredProvider,
-            'plans'              => $plans
+            'plans'              => $plans,
+            'media'              => $media
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -3147,6 +3154,152 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $del = $pdo->prepare("DELETE FROM marketing_plans WHERE id = ?");
                 $del->execute([$planId]);
+            } catch (\Throwable $e) {}
+        }
+        echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 33. GENERATE_MARKETING_IMAGE (Gemini Image Generation using Chat Gemini API Key)
+    if ($action === 'GENERATE_MARKETING_IMAGE') {
+        $params = is_array($body['params'] ?? null) ? $body['params'] : [];
+        $title = trim((string)($body['title'] ?? ''));
+        if ($title === '') {
+            $title = 'AI Marketing Image — ' . trim((string)($params['style'] ?? 'Promo'));
+        }
+        $title = mb_substr($title, 0, 240);
+
+        $res = generateMarketingImageWithGemini($pdo, $params);
+        if (!empty($res['ok'])) {
+            $mediaRow = null;
+            try {
+                $createdBy = trim((string)($sessionUser['name'] ?? $sessionUser['email'] ?? 'Admin'));
+                $createdAt = gmdate('Y-m-d\TH:i:s\Z');
+                $ins = $pdo->prepare("INSERT INTO marketing_media (mediaType, title, prompt, filePath, mimeType, aspectRatio, model, createdBy, createdAt) VALUES ('image', ?, ?, ?, ?, ?, ?, ?, ?)");
+                $ins->execute([
+                    $title,
+                    $res['prompt'] ?? ($params['prompt'] ?? ''),
+                    $res['filePath'],
+                    $res['mimeType'] ?? 'image/png',
+                    $res['aspectRatio'] ?? '1:1',
+                    $res['model'] ?? 'gemini',
+                    $createdBy,
+                    $createdAt
+                ]);
+                $mediaRow = [
+                    'id'          => (int)$pdo->lastInsertId(),
+                    'mediaType'   => 'image',
+                    'title'       => $title,
+                    'prompt'      => $res['prompt'] ?? '',
+                    'filePath'    => $res['filePath'],
+                    'mimeType'    => $res['mimeType'] ?? 'image/png',
+                    'aspectRatio' => $res['aspectRatio'] ?? '1:1',
+                    'model'       => $res['model'] ?? 'gemini',
+                    'createdBy'   => $createdBy,
+                    'createdAt'   => $createdAt
+                ];
+            } catch (\Throwable $e) {}
+
+            echo json_encode([
+                'ok'    => true,
+                'media' => $mediaRow ?: [
+                    'mediaType' => 'image',
+                    'title'     => $title,
+                    'filePath'  => $res['filePath'],
+                    'model'     => $res['model'] ?? 'gemini'
+                ]
+            ], JSON_UNESCAPED_UNICODE);
+        } else {
+            echo json_encode([
+                'ok'    => false,
+                'error' => $res['error'] ?? 'AI ပုံဖန်တီး၍ မရရှိပါ'
+            ], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
+    // 34. START_MARKETING_VIDEO (Start Veo Video Generation using Chat Gemini API Key)
+    if ($action === 'START_MARKETING_VIDEO') {
+        $params = is_array($body['params'] ?? null) ? $body['params'] : [];
+        $res = startMarketingVideoWithVeo($pdo, $params);
+        echo json_encode($res, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 35. POLL_MARKETING_VIDEO (Poll Veo operation & save MP4 when ready)
+    if ($action === 'POLL_MARKETING_VIDEO') {
+        $operationName = trim((string)($body['operationName'] ?? ''));
+        $title = trim((string)($body['title'] ?? 'AI Marketing Video'));
+        $prompt = trim((string)($body['prompt'] ?? ''));
+        $aspectRatio = trim((string)($body['aspectRatio'] ?? '9:16'));
+        $model = trim((string)($body['model'] ?? 'veo'));
+
+        $res = pollMarketingVideoWithVeo($pdo, $operationName);
+        if (!empty($res['ok']) && !empty($res['done']) && !empty($res['filePath'])) {
+            $mediaRow = null;
+            try {
+                $createdBy = trim((string)($sessionUser['name'] ?? $sessionUser['email'] ?? 'Admin'));
+                $createdAt = gmdate('Y-m-d\TH:i:s\Z');
+                $ins = $pdo->prepare("INSERT INTO marketing_media (mediaType, title, prompt, filePath, mimeType, aspectRatio, model, createdBy, createdAt) VALUES ('video', ?, ?, ?, ?, ?, ?, ?, ?)");
+                $ins->execute([
+                    mb_substr($title, 0, 240),
+                    $prompt,
+                    $res['filePath'],
+                    'video/mp4',
+                    $aspectRatio,
+                    $model,
+                    $createdBy,
+                    $createdAt
+                ]);
+                $mediaRow = [
+                    'id'          => (int)$pdo->lastInsertId(),
+                    'mediaType'   => 'video',
+                    'title'       => mb_substr($title, 0, 240),
+                    'prompt'      => $prompt,
+                    'filePath'    => $res['filePath'],
+                    'mimeType'    => 'video/mp4',
+                    'aspectRatio' => $aspectRatio,
+                    'model'       => $model,
+                    'createdBy'   => $createdBy,
+                    'createdAt'   => $createdAt
+                ];
+            } catch (\Throwable $e) {}
+
+            echo json_encode([
+                'ok'    => true,
+                'done'  => true,
+                'media' => $mediaRow ?: [
+                    'mediaType' => 'video',
+                    'title'     => $title,
+                    'filePath'  => $res['filePath'],
+                    'model'     => $model
+                ]
+            ], JSON_UNESCAPED_UNICODE);
+        } else {
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
+    // 36. DELETE_MARKETING_MEDIA
+    if ($action === 'DELETE_MARKETING_MEDIA') {
+        $mediaId = (int)($body['mediaId'] ?? 0);
+        if ($mediaId > 0) {
+            try {
+                $stmt = $pdo->prepare("SELECT filePath FROM marketing_media WHERE id = ? LIMIT 1");
+                $stmt->execute([$mediaId]);
+                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($row && !empty($row['filePath'])) {
+                    $rel = ltrim((string)$row['filePath'], '/');
+                    if (strpos($rel, 'assets/uploads/marketing/') === 0) {
+                        $abs = dirname(__DIR__) . '/' . $rel;
+                        if (is_file($abs)) {
+                            @unlink($abs);
+                        }
+                    }
+                }
+                $del = $pdo->prepare("DELETE FROM marketing_media WHERE id = ?");
+                $del->execute([$mediaId]);
             } catch (\Throwable $e) {}
         }
         echo json_encode(['ok' => true], JSON_UNESCAPED_UNICODE);

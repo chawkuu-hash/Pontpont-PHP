@@ -2024,7 +2024,7 @@ require_once __DIR__ . '/config/db.php';
                 </div>
 
                 <!-- Tool Selector Pills -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                     <button type="button" onclick="selectMarketingTool('full_plan')" id="mktToolBtn-full_plan" class="mkt-tool-btn p-3.5 rounded-2xl border-2 border-fuchsia-600 bg-fuchsia-50 text-left transition shadow-xs">
                         <div class="flex items-center gap-2 font-extrabold text-xs text-fuchsia-900">
                             <span>🎯</span>
@@ -2053,10 +2053,24 @@ require_once __DIR__ . '/config/db.php';
                         </div>
                         <p class="text-[11px] text-stone-500 mt-1">Bundle, Flash Sale နှင့် ရောင်းအားမြှင့် နည်းဗျူဟာ</p>
                     </button>
+                    <button type="button" onclick="selectMarketingTool('image_gen')" id="mktToolBtn-image_gen" class="mkt-tool-btn p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                        <div class="flex items-center gap-2 font-extrabold text-xs text-stone-800">
+                            <span>🖼️</span>
+                            <span>AI Image Studio</span>
+                        </div>
+                        <p class="text-[11px] text-stone-500 mt-1">ကြော်ငြာပုံ၊ Product Poster နှင့် Lifestyle ပုံများ ဖန်တီးရန်</p>
+                    </button>
+                    <button type="button" onclick="selectMarketingTool('video_gen')" id="mktToolBtn-video_gen" class="mkt-tool-btn p-3.5 rounded-2xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                        <div class="flex items-center gap-2 font-extrabold text-xs text-stone-800">
+                            <span>🎬</span>
+                            <span>AI Video Studio (Veo)</span>
+                        </div>
+                        <p class="text-[11px] text-stone-500 mt-1">TikTok / Reels / FB ကြော်ငြာ Video Clip များ ဖန်တီးရန်</p>
+                    </button>
                 </div>
 
-                <!-- Generator Form + Output Grid -->
-                <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <!-- Generator Form + Output Grid (Text Marketing Tools) -->
+                <div id="mktTextPlanGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                     <!-- Left: Generator Inputs -->
                     <form onsubmit="generateMarketingPlan(event)" class="xl:col-span-5 bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
                         <div class="flex items-center justify-between border-b pb-3">
@@ -2181,6 +2195,116 @@ require_once __DIR__ . '/config/db.php';
                                 <p class="text-[11px]">Full Plan, Content Calendar, Ad Copy သို့မဟုတ် Promo Strategy တစ်ခုခုကို ရွေးချယ်၍ ထုတ်ယူနိုင်ပါသည်။</p>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- AI Image & Video Studio Grid (Shown when image_gen or video_gen is selected) -->
+                <div id="mktMediaStudioGrid" class="hidden grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                    <!-- Left: Image / Video Form -->
+                    <form onsubmit="generateMarketingMedia(event)" class="xl:col-span-5 bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
+                        <div class="flex items-center justify-between border-b pb-3">
+                            <h5 id="mktMediaFormTitle" class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                                <i data-lucide="image" class="w-4 h-4 text-fuchsia-600"></i> AI Image Studio
+                            </h5>
+                            <span id="mktMediaEngineBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-100 text-fuchsia-800">Gemini Image</span>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-stone-700 mb-1">အိတ်/ကုန်ပစ္စည်း ရွေးချယ်ရန် (Optional Focus Product)</label>
+                            <select id="mktMediaProductId" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                <option value="all">အထွေထွေ ဖက်ရှင်/အိတ် ကြော်ငြာ (General Brand Visual)</option>
+                            </select>
+                        </div>
+
+                        <div id="mktMediaUseRefWrap" class="p-3 rounded-2xl bg-fuchsia-50/70 border border-fuchsia-200 flex items-center gap-2.5">
+                            <input type="checkbox" id="mktMediaUseRef" checked class="w-4 h-4 accent-fuchsia-600 rounded">
+                            <label for="mktMediaUseRef" class="font-bold text-fuchsia-950 cursor-pointer">
+                                ရွေးချယ်ထားသော အိတ်ပုံအစစ်ကို Reference အဖြစ် ထည့်သုံးမည် (Product Photo Fusion)
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block font-bold text-stone-700 mb-1">စတိုင် (Visual Style)</label>
+                                <select id="mktMediaStyle" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                    <option value="Luxury Studio Product Photography, warm golden lighting, marble podium">Luxury Studio (စတူဒီယို အဆင့်မြင့်)</option>
+                                    <option value="Chic Lifestyle Cafe & City Street Fashion, natural sunlight">Lifestyle Cafe / Street Fashion</option>
+                                    <option value="Modern Social Media Sale Poster, clean pastel aesthetic, high contrast">Social Media Promo Poster</option>
+                                    <option value="Minimalist Editorial Boutique Display, soft cream & beige tones">Minimalist Editorial (ရိုးရှင်းခန့်ညား)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-stone-700 mb-1">အချိုးအစား (Aspect Ratio)</label>
+                                <select id="mktMediaAspectRatio" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                    <option value="1:1">1:1 (Facebook / IG Square Post)</option>
+                                    <option value="4:5">4:5 (Facebook / IG Portrait)</option>
+                                    <option value="9:16">9:16 (TikTok / Reels / Story)</option>
+                                    <option value="16:9">16:9 (Facebook Cover / YouTube)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="mktVideoDurationWrap" class="hidden">
+                            <label class="block font-bold text-stone-700 mb-1">ဗီဒီယို ကြာချိန် (Video Duration)</label>
+                            <select id="mktVideoDuration" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-fuchsia-500 focus:outline-none">
+                                <option value="8">8 Seconds (Full Commercial Clip)</option>
+                                <option value="5">5 Seconds (Fast Social Hook)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-stone-700">မြင်ကွင်း ဖော်ပြချက် (Prompt)</label>
+                                <button type="button" onclick="fillSampleMediaPrompt()" class="text-[11px] font-bold text-fuchsia-700 hover:underline">✨ Sample Prompt ထည့်ရန်</button>
+                            </div>
+                            <textarea id="mktMediaPrompt" rows="4" placeholder="ဥပမာ - A stylish woman holding a luxury cream leather tote bag walking in a sunlit modern boutique, warm cinematic lighting, 4k..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:ring-2 focus:ring-fuchsia-500 focus:outline-none"></textarea>
+                            <span class="text-[10px] text-stone-400">အင်္ဂလိပ် သို့မဟုတ် မြန်မာဘာသာဖြင့် မြင်ကွင်းကို ရေးသားနိုင်ပါသည် (English prompt သည် ပိုမိုတိကျသော ပုံ/ဗီဒီယို ရလဒ်ရရှိစေပါသည်)။</span>
+                        </div>
+
+                        <button type="submit" id="mktMediaGenerateBtn" class="w-full py-3 rounded-xl bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-700 hover:to-indigo-700 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="image-plus" class="w-4 h-4"></i>
+                            <span>Gemini AI ဖြင့် ပုံဖန်တီးမည်</span>
+                        </button>
+                    </form>
+
+                    <!-- Right: Media Preview -->
+                    <div class="xl:col-span-7 bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                            <div>
+                                <h5 id="mktMediaOutputTitle" class="font-bold text-sm text-stone-900">AI Media Preview</h5>
+                                <p id="mktMediaOutputMeta" class="text-[11px] text-stone-400">ဖန်တီးလိုက်သော ပုံ သို့မဟုတ် ဗီဒီယိုကို ဤနေရာတွင် တိုက်ရိုက်ကြည့်ရှုနိုင်ပါသည်။</p>
+                            </div>
+                            <a id="mktMediaDownloadBtn" href="#" download class="hidden px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition">⬇️ Download</a>
+                        </div>
+
+                        <div id="mktMediaLoading" class="hidden py-16 text-center space-y-3">
+                            <div class="w-10 h-10 border-4 border-fuchsia-200 border-t-fuchsia-600 rounded-full animate-spin mx-auto"></div>
+                            <p id="mktMediaLoadingTitle" class="text-xs font-bold text-fuchsia-700">Gemini AI ဖြင့် ဖန်တီးနေပါသည်...</p>
+                            <p id="mktMediaLoadingSub" class="text-[11px] text-stone-400">ခေတ္တ စောင့်ဆိုင်းပေးပါ</p>
+                        </div>
+
+                        <div id="mktMediaError" class="hidden p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+                        <div id="mktMediaPreviewBody" class="min-h-[320px] flex items-center justify-center rounded-2xl bg-stone-50 border border-dashed border-stone-200 p-4 overflow-hidden">
+                            <div class="py-12 text-center text-stone-400 space-y-2">
+                                <i data-lucide="film" class="w-10 h-10 mx-auto text-stone-300"></i>
+                                <p class="font-bold text-stone-500 text-xs">ပုံ သို့မဟုတ် ဗီဒီယို မထုတ်ရသေးပါ</p>
+                                <p class="text-[11px]">ဘယ်ဘက်မှ Prompt ရေးသားပြီး Generate ခလုတ်ကို နှိပ်ပါ။</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generated Media Gallery -->
+                <div class="bg-white p-6 rounded-3xl border border-stone-200 shadow-sm space-y-4 text-xs">
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <h5 class="font-bold text-sm text-stone-900 flex items-center gap-2">
+                            <i data-lucide="gallery-horizontal-end" class="w-4 h-4 text-indigo-600"></i> AI ဖြင့် ဖန်တီးထားသော ပုံနှင့် ဗီဒီယိုများ (Media Gallery)
+                        </h5>
+                        <span id="mktMediaCountBadge" class="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold text-[11px]">0 items</span>
+                    </div>
+                    <div id="mktMediaGalleryList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <p class="text-stone-400 italic">Loading media...</p>
                     </div>
                 </div>
 

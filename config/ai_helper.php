@@ -1495,3 +1495,410 @@ if (!function_exists('generateDigitalMarketingPlanWithGemini')) {
         ];
     }
 }
+
+/**
+ * Ensure `assets/uploads/marketing/` directory exists and return [absDir, relPrefix].
+ */
+if (!function_exists('ensureMarketingUploadDir')) {
+    function ensureMarketingUploadDir() {
+        $rootDir = dirname(__DIR__);
+        $relPrefix = 'assets/uploads/marketing';
+        $absDir = $rootDir . '/' . $relPrefix;
+        if (!is_dir($absDir)) {
+            @mkdir($absDir, 0755, true);
+        }
+        return [$absDir, $relPrefix];
+    }
+}
+
+/**
+ * Generate a Marketing Image using Gemini API (same API key as Chat).
+ * Supports optional product context + reference product photo.
+ */
+if (!function_exists('generateMarketingImageWithGemini')) {
+    function generateMarketingImageWithGemini($pdo, $params = []) {
+        $apiKey = '';
+        try {
+            $stmt = $pdo->query("SELECT apiKey FROM chatbot_config WHERE id = 1 LIMIT 1");
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            $apiKey = trim((string)($row['apiKey'] ?? ''));
+        } catch (\Throwable $e) {}
+
+        if ($apiKey === '') {
+            return [
+                'ok'    => false,
+                'error' => 'Chat အတွက် Gemini API Key မထည့်သွင်းရသေးပါ။ "AI Chatbot ဆက်တင်များ" Tab တွင် Gemini API Key ကို ဦးစွာ ဖြည့်သွင်းပေးပါ။'
+            ];
+        }
+
+        $userPrompt = trim((string)($params['prompt'] ?? ''));
+        $style = trim((string)($params['style'] ?? 'Luxury Studio Product Photography'));
+        $aspectRatio = trim((string)($params['aspectRatio'] ?? '1:1'));
+        if (!in_array($aspectRatio, ['1:1', '4:5', '9:16', '16:9', '3:4', '4:3'], true)) {
+            $aspectRatio = '1:1';
+        }
+        $productId = trim((string)($params['productId'] ?? 'all'));
+        $useProductImage = !empty($params['useProductImage']);
+
+        $productContext = '';
+        $refImageInline = null;
+        if ($productId !== '' && $productId !== 'all') {
+            try {
+                $pStmt = $pdo->prepare("SELECT nameEn, nameMm, category, badge, price, material, image FROM products WHERE id = ? LIMIT 1");
+                $pStmt->execute([$productId]);
+                $pRow = $pStmt->fetch(PDO::FETCH_ASSOC);
+                if ($pRow) {
+                    $productContext = "Featured product: {$pRow['nameEn']} ({$pRow['category']}"
+                        . (!empty($pRow['badge']) ? ", brand {$pRow['badge']}" : "")
+                        . (!empty($pRow['material']) ? ", material {$pRow['material']}" : "")
+                        . "). ";
+                    if ($useProductImage && !empty($pRow['image'])) {
+                        $imgRel = ltrim((string)$pRow['image'], '/');
+                        $imgAbs = dirname(__DIR__) . '/' . $imgRel;
+                        if (is_file($imgAbs) && is_readable($imgAbs) && filesize($imgAbs) <= 6 * 1024 * 1024) {
+                            $rawBytes = @file_get_contents($imgAbs);
+                            if ($rawBytes !== false) {
+                                $ext = strtolower(pathinfo($imgAbs, PATHINFO_EXTENSION));
+                                $mime = ($ext === 'png') ? 'image/png' : (($ext === 'webp') ? 'image/webp' : 'image/jpeg');
+                                $refImageInline = [
+                                    'mimeType' => $mime,
+                                    'data'     => base64_encode($rawBytes)
+                                ];
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        if ($userPrompt === '' && $productContext === '') {
+            return ['ok' => false, 'error' => 'ပုံဖန်တီးရန် Prompt (မြင်ကွင်းဖော်ပြချက်) ရေးသားပေးပါ။'];
+        }
+
+        $finalPrompt = "Create a high-end commercial digital marketing visual for Pont Pont Handbag Shop. "
+            . "Style: {$style}. Aspect ratio composition: {$aspectRatio}. "
+            . $productContext
+            . ($refImageInline ? "Use the provided reference handbag photo accurately while placing it into the new marketing scene. " : "")
+            . ($userPrompt !== '' ? "Scene details: {$userPrompt}" : "Elegant boutique handbag showcase with warm studio lighting, crisp textures, and editorial luxury aesthetics.");
+
+        $parts = [['text' => $finalPrompt]];
+        if ($refImageInline) {
+            $parts[] = ['inlineData' => $refImageInline];
+        }
+
+        $geminiImageModels = [
+            'gemini-2.5-flash-image',
+            'gemini-2.0-flash-exp-image-generation',
+            'gemini-3.1-flash-image-preview'
+        ];
+
+        $payload = [
+            'contents' => [
+                [
+                    'role'  => 'user',
+                    'parts' => $parts
+                ]
+            ],
+            'generationConfig' => [
+                'responseModalities' => ['TEXT', 'IMAGE']
+            ]
+        ];
+
+        $lastError = null;
+        foreach ($geminiImageModels as $tryModel) {
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent?key=" . urlencode($apiKey);
+            $res = makeHttpRequest($url, 'POST', [
+                'Content-Type'   => 'application/json',
+                'x-goog-api-key' => $apiKey
+            ], $payload, 60);
+
+            if ($res['status'] >= 200 && $res['status'] < 300 && !empty($res['body'])) {
+                $data = json_decode($res['body'], true);
+                $candParts = $data['candidates'][0]['content']['parts'] ?? [];
+                foreach ($candParts as $cp) {
+                    $inline = $cp['inlineData'] ?? ($cp['inline_data'] ?? null);
+                    if ($inline && !empty($inline['data'])) {
+                        $mimeType = $inline['mimeType'] ?? ($inline['mime_type'] ?? 'image/png');
+                        $ext = 'png';
+                        if (strpos($mimeType, 'jpeg') !== false || strpos($mimeType, 'jpg') !== false) $ext = 'jpg';
+                        elseif (strpos($mimeType, 'webp') !== false) $ext = 'webp';
+
+                        $bin = base64_decode($inline['data']);
+                        if ($bin !== false) {
+                            [$absDir, $relPrefix] = ensureMarketingUploadDir();
+                            $fname = 'mkt_img_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                            if (@file_put_contents($absDir . '/' . $fname, $bin) !== false) {
+                                return [
+                                    'ok'          => true,
+                                    'filePath'    => $relPrefix . '/' . $fname,
+                                    'mimeType'    => $mimeType,
+                                    'aspectRatio' => $aspectRatio,
+                                    'model'       => $tryModel,
+                                    'prompt'      => $finalPrompt
+                                ];
+                            }
+                        }
+                    }
+                }
+                $lastError = "Model {$tryModel} did not return image data.";
+            } else {
+                $errDec = json_decode($res['body'] ?? '', true);
+                $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed or timed out');
+                $lastError = "Gemini Image Error (HTTP {$res['status']}, {$tryModel}): {$errMsg}";
+            }
+        }
+
+        // Fallback to Imagen :predict if native Gemini image models failed (and no inline reference image required)
+        if (!$refImageInline) {
+            $imagenModels = ['imagen-3.0-generate-002', 'imagen-4.0-generate-001'];
+            $imagenPayload = [
+                'instances' => [['prompt' => $finalPrompt]],
+                'parameters' => [
+                    'sampleCount' => 1,
+                    'aspectRatio' => in_array($aspectRatio, ['1:1', '3:4', '4:3', '9:16', '16:9'], true) ? $aspectRatio : '1:1'
+                ]
+            ];
+            foreach ($imagenModels as $imModel) {
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$imModel}:predict?key=" . urlencode($apiKey);
+                $res = makeHttpRequest($url, 'POST', [
+                    'Content-Type'   => 'application/json',
+                    'x-goog-api-key' => $apiKey
+                ], $imagenPayload, 60);
+                if ($res['status'] >= 200 && $res['status'] < 300 && !empty($res['body'])) {
+                    $data = json_decode($res['body'], true);
+                    $b64 = $data['predictions'][0]['bytesBase64Encoded'] ?? '';
+                    $mimeType = $data['predictions'][0]['mimeType'] ?? 'image/png';
+                    if ($b64 !== '') {
+                        $bin = base64_decode($b64);
+                        if ($bin !== false) {
+                            [$absDir, $relPrefix] = ensureMarketingUploadDir();
+                            $ext = (strpos($mimeType, 'jpeg') !== false) ? 'jpg' : 'png';
+                            $fname = 'mkt_img_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+                            if (@file_put_contents($absDir . '/' . $fname, $bin) !== false) {
+                                return [
+                                    'ok'          => true,
+                                    'filePath'    => $relPrefix . '/' . $fname,
+                                    'mimeType'    => $mimeType,
+                                    'aspectRatio' => $aspectRatio,
+                                    'model'       => $imModel,
+                                    'prompt'      => $finalPrompt
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return [
+            'ok'    => false,
+            'error' => $lastError ?: 'Gemini API ဖြင့် ပုံဖန်တီး၍ မရရှိပါ (API Key ၏ Image Generation ခွင့်ပြုချက်ကို စစ်ဆေးပါ)'
+        ];
+    }
+}
+
+/**
+ * Start a Marketing Video Generation job using Google Veo via Gemini API (:predictLongRunning).
+ */
+if (!function_exists('startMarketingVideoWithVeo')) {
+    function startMarketingVideoWithVeo($pdo, $params = []) {
+        $apiKey = '';
+        try {
+            $stmt = $pdo->query("SELECT apiKey FROM chatbot_config WHERE id = 1 LIMIT 1");
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            $apiKey = trim((string)($row['apiKey'] ?? ''));
+        } catch (\Throwable $e) {}
+
+        if ($apiKey === '') {
+            return [
+                'ok'    => false,
+                'error' => 'Chat အတွက် Gemini API Key မထည့်သွင်းရသေးပါ။ "AI Chatbot ဆက်တင်များ" Tab တွင် Gemini API Key ကို ဦးစွာ ဖြည့်သွင်းပေးပါ။'
+            ];
+        }
+
+        $userPrompt = trim((string)($params['prompt'] ?? ''));
+        $style = trim((string)($params['style'] ?? 'Cinematic Luxury Commercial'));
+        $aspectRatio = trim((string)($params['aspectRatio'] ?? '9:16'));
+        if (!in_array($aspectRatio, ['9:16', '16:9'], true)) {
+            $aspectRatio = '9:16';
+        }
+        $durationSeconds = (int)($params['durationSeconds'] ?? 8);
+        if (!in_array($durationSeconds, [5, 6, 8], true)) {
+            $durationSeconds = 8;
+        }
+        $productId = trim((string)($params['productId'] ?? 'all'));
+
+        $productContext = '';
+        if ($productId !== '' && $productId !== 'all') {
+            try {
+                $pStmt = $pdo->prepare("SELECT nameEn, category, badge, material FROM products WHERE id = ? LIMIT 1");
+                $pStmt->execute([$productId]);
+                $pRow = $pStmt->fetch(PDO::FETCH_ASSOC);
+                if ($pRow) {
+                    $productContext = "Featuring a luxury {$pRow['nameEn']} ({$pRow['category']}"
+                        . (!empty($pRow['material']) ? ", {$pRow['material']}" : "")
+                        . "). ";
+                }
+            } catch (\Throwable $e) {}
+        }
+
+        if ($userPrompt === '' && $productContext === '') {
+            return ['ok' => false, 'error' => 'ဗီဒီယိုဖန်တီးရန် Prompt (မြင်ကွင်းဖော်ပြချက်) ရေးသားပေးပါ။'];
+        }
+
+        $finalPrompt = "Commercial marketing video for a luxury women's handbag boutique. "
+            . "Style: {$style}. "
+            . $productContext
+            . ($userPrompt !== '' ? $userPrompt : "Smooth slow-motion orbital camera shot of a stylish women's handbag on a marble pedestal with warm golden hour sunlight and soft bokeh.");
+
+        $veoModels = [
+            'veo-3.1-fast-generate-preview',
+            'veo-3.1-generate-preview',
+            'veo-3.0-fast-generate-preview',
+            'veo-2.0-generate-001'
+        ];
+
+        $payload = [
+            'instances' => [
+                ['prompt' => $finalPrompt]
+            ],
+            'parameters' => [
+                'sampleCount'     => 1,
+                'aspectRatio'     => $aspectRatio,
+                'durationSeconds' => $durationSeconds
+            ]
+        ];
+
+        $lastError = null;
+        foreach ($veoModels as $tryModel) {
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:predictLongRunning";
+            $res = makeHttpRequest($url, 'POST', [
+                'Content-Type'   => 'application/json',
+                'x-goog-api-key' => $apiKey
+            ], $payload, 30);
+
+            if ($res['status'] >= 200 && $res['status'] < 300 && !empty($res['body'])) {
+                $data = json_decode($res['body'], true);
+                if (!empty($data['name'])) {
+                    return [
+                        'ok'            => true,
+                        'operationName' => $data['name'],
+                        'model'         => $tryModel,
+                        'aspectRatio'   => $aspectRatio,
+                        'prompt'        => $finalPrompt
+                    ];
+                }
+            } else {
+                $errDec = json_decode($res['body'] ?? '', true);
+                $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed');
+                $lastError = "Veo API Error (HTTP {$res['status']}, {$tryModel}): {$errMsg}";
+            }
+        }
+
+        return [
+            'ok'    => false,
+            'error' => $lastError ?: 'Veo Video API ဖြင့် စတင်၍ မရရှိပါ (API Key ၏ Veo Video ခွင့်ပြုချက်နှင့် Billing ကို စစ်ဆေးပါ)'
+        ];
+    }
+}
+
+/**
+ * Poll a Veo long-running operation and download the finished MP4 into `assets/uploads/marketing/`.
+ */
+if (!function_exists('pollMarketingVideoWithVeo')) {
+    function pollMarketingVideoWithVeo($pdo, $operationName) {
+        $operationName = trim((string)$operationName);
+        if ($operationName === '' || !preg_match('/^[a-zA-Z0-9_\-\/\.]+$/', $operationName)) {
+            return ['ok' => false, 'done' => true, 'error' => 'Invalid operation name'];
+        }
+
+        $apiKey = '';
+        try {
+            $stmt = $pdo->query("SELECT apiKey FROM chatbot_config WHERE id = 1 LIMIT 1");
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            $apiKey = trim((string)($row['apiKey'] ?? ''));
+        } catch (\Throwable $e) {}
+
+        if ($apiKey === '') {
+            return ['ok' => false, 'done' => true, 'error' => 'Gemini API Key not configured'];
+        }
+
+        $url = "https://generativelanguage.googleapis.com/v1beta/" . ltrim($operationName, '/');
+        $res = makeHttpRequest($url, 'GET', [
+            'x-goog-api-key' => $apiKey
+        ], null, 20);
+
+        if ($res['status'] < 200 || $res['status'] >= 300 || empty($res['body'])) {
+            return ['ok' => false, 'done' => false, 'error' => 'Operation status check failed (HTTP ' . $res['status'] . ')'];
+        }
+
+        $data = json_decode($res['body'], true);
+        if (empty($data['done'])) {
+            return ['ok' => true, 'done' => false];
+        }
+
+        if (!empty($data['error'])) {
+            return [
+                'ok'    => false,
+                'done'  => true,
+                'error' => $data['error']['message'] ?? 'Video generation failed'
+            ];
+        }
+
+        $videoUri = $data['response']['generateVideoResponse']['generatedSamples'][0]['video']['uri']
+            ?? ($data['response']['generatedVideos'][0]['video']['uri'] ?? '');
+
+        if ($videoUri === '') {
+            return [
+                'ok'    => false,
+                'done'  => true,
+                'error' => 'Video generation finished but no video URI was returned.'
+            ];
+        }
+
+        // Download MP4 binary using curl with x-goog-api-key header
+        if (!isSafeExternalUrl($videoUri)) {
+            return ['ok' => false, 'done' => true, 'error' => 'Unsafe video download URI'];
+        }
+
+        [$absDir, $relPrefix] = ensureMarketingUploadDir();
+        $fname = 'mkt_vid_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.mp4';
+        $destPath = $absDir . '/' . $fname;
+
+        $fp = @fopen($destPath, 'wb');
+        if (!$fp) {
+            return ['ok' => false, 'done' => true, 'error' => 'Cannot write video file to uploads directory'];
+        }
+
+        $ch = curl_init($videoUri);
+        curl_setopt_array($ch, [
+            CURLOPT_FILE           => $fp,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS      => 5,
+            CURLOPT_TIMEOUT        => 60,
+            CURLOPT_CONNECTTIMEOUT => 15,
+            CURLOPT_HTTPHEADER     => ['x-goog-api-key: ' . $apiKey]
+        ]);
+        curl_exec($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr = curl_error($ch);
+        curl_close($ch);
+        fclose($fp);
+
+        if ($httpCode < 200 || $httpCode >= 300 || !is_file($destPath) || filesize($destPath) < 1024) {
+            @unlink($destPath);
+            return [
+                'ok'    => false,
+                'done'  => true,
+                'error' => 'Video download failed (HTTP ' . $httpCode . ($curlErr ? ": {$curlErr}" : '') . ')'
+            ];
+        }
+
+        return [
+            'ok'       => true,
+            'done'     => true,
+            'filePath' => $relPrefix . '/' . $fname,
+            'mimeType' => 'video/mp4'
+        ];
+    }
+}

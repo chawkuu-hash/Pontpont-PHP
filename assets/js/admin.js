@@ -5064,6 +5064,8 @@ Store Information:
         let currentMarketingOutputText = '';
         let currentMarketingOutputTitle = 'marketing-plan';
         let savedMarketingPlans = [];
+        let savedMarketingMedia = [];
+        let mktVideoPollTimer = null;
 
         const MARKETING_TOOL_META = {
             full_plan: {
@@ -5081,6 +5083,14 @@ Store Information:
             promo_strategy: {
                 title: 'Promo & Sales Boost Strategy ဆွဲရန်',
                 btnText: 'Gemini AI ဖြင့် Promo Strategy ရေးဆွဲမည်'
+            },
+            image_gen: {
+                title: 'AI Image Studio (ကြော်ငြာပုံ ဖန်တီးရန်)',
+                btnText: 'Gemini AI ဖြင့် ပုံဖန်တီးမည်'
+            },
+            video_gen: {
+                title: 'AI Video Studio (Veo ကြော်ငြာဗီဒီယို)',
+                btnText: 'Veo AI ဖြင့် ဗီဒီယို ဖန်တီးမည်'
             }
         };
 
@@ -5101,33 +5111,75 @@ Store Information:
                 if (heading) heading.className = 'flex items-center gap-2 font-extrabold text-xs text-fuchsia-900';
                 if (desc) desc.className = 'text-[11px] text-fuchsia-700/80 mt-1';
             }
+
+            const isMediaTool = currentMarketingTool === 'image_gen' || currentMarketingTool === 'video_gen';
+            const textGrid = document.getElementById('mktTextPlanGrid');
+            const mediaGrid = document.getElementById('mktMediaStudioGrid');
+            if (textGrid) textGrid.classList.toggle('hidden', isMediaTool);
+            if (mediaGrid) mediaGrid.classList.toggle('hidden', !isMediaTool);
+
             const meta = MARKETING_TOOL_META[currentMarketingTool];
-            const formTitle = document.getElementById('mktFormTitle');
-            const genBtn = document.getElementById('mktGenerateBtn');
-            if (formTitle) {
-                formTitle.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4 text-fuchsia-600"></i> ${escapeHtml(meta.title)}`;
-            }
-            if (genBtn) {
-                genBtn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i> <span>${escapeHtml(meta.btnText)}</span>`;
+            if (isMediaTool) {
+                const isVideo = currentMarketingTool === 'video_gen';
+                const mTitle = document.getElementById('mktMediaFormTitle');
+                const mBadge = document.getElementById('mktMediaEngineBadge');
+                const mBtn = document.getElementById('mktMediaGenerateBtn');
+                const refWrap = document.getElementById('mktMediaUseRefWrap');
+                const durWrap = document.getElementById('mktVideoDurationWrap');
+                const ratioSel = document.getElementById('mktMediaAspectRatio');
+
+                if (mTitle) mTitle.innerHTML = `<i data-lucide="${isVideo ? 'film' : 'image'}" class="w-4 h-4 text-fuchsia-600"></i> ${escapeHtml(meta.title)}`;
+                if (mBadge) mBadge.innerText = isVideo ? 'Veo Video' : 'Gemini Image';
+                if (mBtn) mBtn.innerHTML = `<i data-lucide="${isVideo ? 'video' : 'image-plus'}" class="w-4 h-4"></i> <span>${escapeHtml(meta.btnText)}</span>`;
+                if (refWrap) refWrap.classList.toggle('hidden', isVideo);
+                if (durWrap) durWrap.classList.toggle('hidden', !isVideo);
+                if (ratioSel) {
+                    if (isVideo) {
+                        ratioSel.innerHTML = `
+                            <option value="9:16">9:16 (TikTok / Reels / Story)</option>
+                            <option value="16:9">16:9 (Facebook / YouTube)</option>
+                        `;
+                    } else {
+                        ratioSel.innerHTML = `
+                            <option value="1:1">1:1 (Facebook / IG Square Post)</option>
+                            <option value="4:5">4:5 (Facebook / IG Portrait)</option>
+                            <option value="9:16">9:16 (TikTok / Reels / Story)</option>
+                            <option value="16:9">16:9 (Facebook Cover / YouTube)</option>
+                        `;
+                    }
+                }
+            } else {
+                const formTitle = document.getElementById('mktFormTitle');
+                const genBtn = document.getElementById('mktGenerateBtn');
+                if (formTitle) {
+                    formTitle.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4 text-fuchsia-600"></i> ${escapeHtml(meta.title)}`;
+                }
+                if (genBtn) {
+                    genBtn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i> <span>${escapeHtml(meta.btnText)}</span>`;
+                }
             }
             lucide.createIcons();
         }
 
         function populateMarketingProductOptions() {
-            const sel = document.getElementById('mktProductId');
-            if (!sel) return;
-            const prevVal = sel.value || 'all';
             const products = Array.isArray(shopData?.products) ? shopData.products : [];
-            let opts = '<option value="all">ဆိုင်ရှိ ပစ္စည်းအားလုံး / Best Sellers (All Products)</option>';
-            products.forEach(p => {
-                const name = p.nameMm || p.nameEn || p.id;
-                const price = Number(p.price || 0).toLocaleString();
-                opts += `<option value="${escapeHtml(String(p.id))}">${escapeHtml(name)} (${price} Ks)</option>`;
+            ['mktProductId', 'mktMediaProductId'].forEach(selId => {
+                const sel = document.getElementById(selId);
+                if (!sel) return;
+                const prevVal = sel.value || 'all';
+                let opts = selId === 'mktMediaProductId'
+                    ? '<option value="all">အထွေထွေ ဖက်ရှင်/အိတ် ကြော်ငြာ (General Brand Visual)</option>'
+                    : '<option value="all">ဆိုင်ရှိ ပစ္စည်းအားလုံး / Best Sellers (All Products)</option>';
+                products.forEach(p => {
+                    const name = p.nameMm || p.nameEn || p.id;
+                    const price = Number(p.price || 0).toLocaleString();
+                    opts += `<option value="${escapeHtml(String(p.id))}">${escapeHtml(name)} (${price} Ks)</option>`;
+                });
+                sel.innerHTML = opts;
+                if ([...sel.options].some(o => o.value === prevVal)) {
+                    sel.value = prevVal;
+                }
             });
-            sel.innerHTML = opts;
-            if ([...sel.options].some(o => o.value === prevVal)) {
-                sel.value = prevVal;
-            }
         }
 
         async function loadMarketingPlans() {
@@ -5157,7 +5209,9 @@ Store Information:
                 }
 
                 savedMarketingPlans = Array.isArray(data.plans) ? data.plans : [];
+                savedMarketingMedia = Array.isArray(data.media) ? data.media : [];
                 renderSavedMarketingPlans();
+                renderSavedMarketingMedia();
             } catch (err) {
                 if (listEl) listEl.innerHTML = '<p class="text-red-500 text-xs">မှတ်တမ်းများ ဆွဲယူ၍ မရရှိပါ။</p>';
             }
@@ -5429,4 +5483,231 @@ Store Information:
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+        }
+
+        function fillSampleMediaPrompt() {
+            const promptEl = document.getElementById('mktMediaPrompt');
+            if (!promptEl) return;
+            if (currentMarketingTool === 'video_gen') {
+                promptEl.value = 'Slow-motion cinematic shot of an elegant woman carrying a luxury leather handbag in a sunlit boutique, warm golden hour glow, smooth camera orbit, 4k commercial style';
+            } else {
+                promptEl.value = 'Luxury women handbag displayed on a travertine marble podium with soft beige silk fabric, warm golden sunlight shadows, minimalist editorial fashion photography';
+            }
+        }
+
+        function displayMarketingMedia(media) {
+            if (!media || !media.filePath) return;
+            const previewBody = document.getElementById('mktMediaPreviewBody');
+            const titleEl = document.getElementById('mktMediaOutputTitle');
+            const metaEl = document.getElementById('mktMediaOutputMeta');
+            const dlBtn = document.getElementById('mktMediaDownloadBtn');
+
+            if (titleEl) titleEl.innerText = media.title || 'AI Generated Media';
+            if (metaEl) metaEl.innerText = `Model: ${media.model || 'gemini'} • Aspect: ${media.aspectRatio || '-'}`;
+            if (dlBtn) {
+                dlBtn.href = media.filePath;
+                dlBtn.classList.remove('hidden');
+            }
+            if (previewBody) {
+                if (media.mediaType === 'video') {
+                    previewBody.innerHTML = `<video src="${escapeHtml(media.filePath)}" controls autoplay loop muted playsinline class="max-h-[480px] w-full rounded-xl shadow-md bg-black"></video>`;
+                } else {
+                    previewBody.innerHTML = `<img src="${escapeHtml(media.filePath)}" alt="${escapeHtml(media.title || 'AI Image')}" class="max-h-[480px] w-auto max-w-full rounded-xl shadow-md object-contain">`;
+                }
+            }
+        }
+
+        async function generateMarketingMedia(e) {
+            e.preventDefault();
+            const isVideo = currentMarketingTool === 'video_gen';
+            const btn = document.getElementById('mktMediaGenerateBtn');
+            const loading = document.getElementById('mktMediaLoading');
+            const loadingTitle = document.getElementById('mktMediaLoadingTitle');
+            const loadingSub = document.getElementById('mktMediaLoadingSub');
+            const errBox = document.getElementById('mktMediaError');
+            const previewBody = document.getElementById('mktMediaPreviewBody');
+            const dlBtn = document.getElementById('mktMediaDownloadBtn');
+
+            if (mktVideoPollTimer) {
+                clearTimeout(mktVideoPollTimer);
+                mktVideoPollTimer = null;
+            }
+
+            errBox.classList.add('hidden');
+            loading.classList.remove('hidden');
+            previewBody.classList.add('hidden');
+            dlBtn.classList.add('hidden');
+            btn.disabled = true;
+
+            const params = {
+                productId: document.getElementById('mktMediaProductId').value,
+                useProductImage: document.getElementById('mktMediaUseRef')?.checked || false,
+                style: document.getElementById('mktMediaStyle').value,
+                aspectRatio: document.getElementById('mktMediaAspectRatio').value,
+                durationSeconds: Number(document.getElementById('mktVideoDuration')?.value || 8),
+                prompt: document.getElementById('mktMediaPrompt').value.trim()
+            };
+
+            if (!isVideo) {
+                loadingTitle.innerText = 'Gemini AI ဖြင့် ကြော်ငြာပုံ ဖန်တီးနေပါသည်...';
+                loadingSub.innerText = 'ခေတ္တ (၁၀ - ၂၀ စက္ကန့်ခန့်) စောင့်ဆိုင်းပေးပါ';
+                try {
+                    const res = await fetch('api/shop.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'GENERATE_MARKETING_IMAGE', params })
+                    });
+                    const data = await res.json();
+                    loading.classList.add('hidden');
+                    previewBody.classList.remove('hidden');
+                    if (data.ok && data.media) {
+                        displayMarketingMedia(data.media);
+                        savedMarketingMedia.unshift(data.media);
+                        renderSavedMarketingMedia();
+                    } else {
+                        errBox.innerText = data.error || 'ပုံဖန်တီး၍ မရရှိပါ။';
+                        errBox.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    loading.classList.add('hidden');
+                    previewBody.classList.remove('hidden');
+                    errBox.innerText = 'Network error: ' + (err.message || 'Connection failed');
+                    errBox.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                }
+                return;
+            }
+
+            // Video Generation (Veo Long-Running Operation + Polling)
+            loadingTitle.innerText = 'Veo AI ဖြင့် ဗီဒီယို စတင်ဖန်တီးနေပါသည်...';
+            loadingSub.innerText = 'ဗီဒီယို Render ပြုလုပ်ချိန် ၃၀ - ၉၀ စက္ကန့်ခန့် ကြာနိုင်ပါသည်';
+            try {
+                const startRes = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'START_MARKETING_VIDEO', params })
+                });
+                const startData = await startRes.json();
+                if (!startData.ok || !startData.operationName) {
+                    loading.classList.add('hidden');
+                    previewBody.classList.remove('hidden');
+                    errBox.innerText = startData.error || 'Veo Video စတင်၍ မရရှိပါ။';
+                    errBox.classList.remove('hidden');
+                    btn.disabled = false;
+                    return;
+                }
+
+                let attempts = 0;
+                const maxAttempts = 36; // ~3 minutes at 5s interval
+                const pollVideo = async () => {
+                    attempts++;
+                    loadingTitle.innerText = `Veo AI ဗီဒီယို Render ပြုလုပ်နေပါသည်... (${attempts * 5}s)`;
+                    try {
+                        const pRes = await fetch('api/shop.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                action: 'POLL_MARKETING_VIDEO',
+                                operationName: startData.operationName,
+                                title: 'AI Marketing Video — ' + (params.aspectRatio || '9:16'),
+                                prompt: startData.prompt || params.prompt,
+                                aspectRatio: startData.aspectRatio || params.aspectRatio,
+                                model: startData.model || 'veo'
+                            })
+                        });
+                        const pData = await pRes.json();
+                        if (pData.done) {
+                            loading.classList.add('hidden');
+                            previewBody.classList.remove('hidden');
+                            btn.disabled = false;
+                            if (pData.ok && pData.media) {
+                                displayMarketingMedia(pData.media);
+                                savedMarketingMedia.unshift(pData.media);
+                                renderSavedMarketingMedia();
+                            } else {
+                                errBox.innerText = pData.error || 'ဗီဒီယို ဖန်တီးမှု မအောင်မြင်ပါ။';
+                                errBox.classList.remove('hidden');
+                            }
+                            return;
+                        }
+                    } catch (err) {
+                        // continue polling on transient hiccup unless maxAttempts reached
+                    }
+                    if (attempts >= maxAttempts) {
+                        loading.classList.add('hidden');
+                        previewBody.classList.remove('hidden');
+                        btn.disabled = false;
+                        errBox.innerText = 'ဗီဒီယို Render အချိန် ကြာမြင့်နေပါသည်။ ခေတ္တနေပြီး ထပ်မံစမ်းသပ်ပေးပါ။';
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+                    mktVideoPollTimer = setTimeout(pollVideo, 5000);
+                };
+                mktVideoPollTimer = setTimeout(pollVideo, 5000);
+            } catch (err) {
+                loading.classList.add('hidden');
+                previewBody.classList.remove('hidden');
+                errBox.innerText = 'Network error: ' + (err.message || 'Connection failed');
+                errBox.classList.remove('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        function renderSavedMarketingMedia() {
+            const listEl = document.getElementById('mktMediaGalleryList');
+            const badgeEl = document.getElementById('mktMediaCountBadge');
+            if (badgeEl) badgeEl.innerText = `${savedMarketingMedia.length} items`;
+            if (!listEl) return;
+
+            if (savedMarketingMedia.length === 0) {
+                listEl.innerHTML = '<p class="text-stone-400 italic col-span-full py-4 text-center">AI ဖြင့် ဖန်တီးထားသော ပုံနှင့် ဗီဒီယို မရှိသေးပါ။</p>';
+                return;
+            }
+
+            listEl.innerHTML = savedMarketingMedia.map(m => {
+                const isVid = m.mediaType === 'video';
+                const thumb = isVid
+                    ? `<video src="${escapeHtml(m.filePath)}" muted loop playsinline class="w-full h-44 object-cover rounded-xl bg-black"></video>`
+                    : `<img src="${escapeHtml(m.filePath)}" alt="${escapeHtml(m.title)}" class="w-full h-44 object-cover rounded-xl bg-stone-100">`;
+                return `
+                <div class="p-3 rounded-2xl border border-stone-200 bg-stone-50/70 flex flex-col justify-between gap-2.5">
+                    <div class="space-y-2">
+                        <div class="relative cursor-pointer" onclick="viewSavedMarketingMedia(${Number(m.id)})">
+                            ${thumb}
+                            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isVid ? 'bg-indigo-600 text-white' : 'bg-fuchsia-600 text-white'}">${isVid ? '🎬 Video' : '🖼️ Image'}</span>
+                        </div>
+                        <h6 class="font-bold text-stone-900 text-xs line-clamp-1">${escapeHtml(m.title || 'AI Media')}</h6>
+                        <p class="text-[10px] text-stone-400 font-mono truncate">${escapeHtml(m.model || 'gemini')} • ${escapeHtml(m.aspectRatio || '')}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 pt-2 border-t border-stone-200/70">
+                        <button type="button" onclick="viewSavedMarketingMedia(${Number(m.id)})" class="flex-1 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-bold transition">👁️ ကြည့်မည်</button>
+                        <a href="${escapeHtml(m.filePath)}" download class="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-100 text-stone-700 text-[11px] font-bold transition">⬇️</a>
+                        <button type="button" onclick="deleteSavedMarketingMedia(${Number(m.id)})" class="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold transition">🗑️</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function viewSavedMarketingMedia(id) {
+            const m = savedMarketingMedia.find(x => Number(x.id) === Number(id));
+            if (!m) return;
+            selectMarketingTool(m.mediaType === 'video' ? 'video_gen' : 'image_gen');
+            displayMarketingMedia(m);
+            document.getElementById('mktMediaError').classList.add('hidden');
+            document.getElementById('mktMediaPreviewBody').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        async function deleteSavedMarketingMedia(id) {
+            if (!confirm('ဤ AI Media ဖိုင်ကို ဖျက်ပစ်မည်လား?')) return;
+            const res = await fetch('api/shop.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'DELETE_MARKETING_MEDIA', mediaId: id })
+            });
+            const data = await res.json();
+            if (data.ok) {
+                savedMarketingMedia = savedMarketingMedia.filter(x => Number(x.id) !== Number(id));
+                renderSavedMarketingMedia();
+            }
         }
