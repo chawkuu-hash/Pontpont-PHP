@@ -1586,32 +1586,46 @@ if (!function_exists('generateMarketingImageWithGemini')) {
             $parts[] = ['inlineData' => $refImageInline];
         }
 
-        $geminiImageModels = [
-            'gemini-2.5-flash-image',
-            'gemini-2.0-flash-exp-image-generation',
-            'gemini-3.1-flash-image-preview'
-        ];
+        $geminiImageModels = [];
+        $imagenModels = [];
+        $listModelsErr = null;
 
-        // Also dynamically discover any image-capable Gemini models available for this API key
+        // Dynamically discover image-capable Gemini & Imagen models available for this API key
         try {
-            $mListRes = makeHttpRequest("https://generativelanguage.googleapis.com/v1beta/models?key=" . urlencode($apiKey), 'GET', ['x-goog-api-key' => $apiKey], null, 12);
+            $mListRes = makeHttpRequest("https://generativelanguage.googleapis.com/v1beta/models?key=" . urlencode($apiKey), 'GET', ['x-goog-api-key' => $apiKey], null, 15);
             if ($mListRes['status'] === 200 && !empty($mListRes['body'])) {
                 $mData = json_decode($mListRes['body'], true);
                 if (!empty($mData['models']) && is_array($mData['models'])) {
-                    $discovered = [];
                     foreach ($mData['models'] as $m) {
                         $mName = str_replace('models/', '', (string)($m['name'] ?? ''));
                         $methods = $m['supportedGenerationMethods'] ?? [];
-                        if ($mName !== '' && in_array('generateContent', $methods, true) && preg_match('/(image|nano-banana)/i', $mName)) {
-                            $discovered[] = $mName;
+                        if ($mName === '') continue;
+                        if (in_array('generateContent', $methods, true) && preg_match('/(image|nano-banana)/i', $mName)) {
+                            $geminiImageModels[] = $mName;
+                        }
+                        if (in_array('predict', $methods, true) && stripos($mName, 'imagen') !== false) {
+                            $imagenModels[] = $mName;
                         }
                     }
-                    if (!empty($discovered)) {
-                        $geminiImageModels = array_values(array_unique(array_merge($discovered, $geminiImageModels)));
-                    }
                 }
+            } else {
+                $errDec = json_decode($mListRes['body'] ?? '', true);
+                $listModelsErr = $errDec['error']['message'] ?? ("ListModels HTTP " . $mListRes['status']);
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+            $listModelsErr = $e->getMessage();
+        }
+
+        $geminiImageModels = array_values(array_unique($geminiImageModels));
+        $imagenModels = array_values(array_unique($imagenModels));
+
+        if (empty($geminiImageModels) && empty($imagenModels)) {
+            return [
+                'ok'    => false,
+                'error' => 'သင်၏ Gemini API Key တွင် Image Generation Model များ မတွေ့ရှိပါ။'
+                    . ($listModelsErr ? " ({$listModelsErr})" : ' (Google AI Studio တွင် Billing / Image Generation Model ခွင့်ပြုချက်ကို စစ်ဆေးပါ)')
+            ];
+        }
 
         $payload = [
             'contents' => [
@@ -1625,7 +1639,7 @@ if (!function_exists('generateMarketingImageWithGemini')) {
             ]
         ];
 
-        $lastError = null;
+        $errors = [];
         foreach ($geminiImageModels as $tryModel) {
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$tryModel}:generateContent?key=" . urlencode($apiKey);
             $res = makeHttpRequest($url, 'POST', [
@@ -1661,17 +1675,16 @@ if (!function_exists('generateMarketingImageWithGemini')) {
                         }
                     }
                 }
-                $lastError = "Model {$tryModel} did not return image data.";
+                $errors[] = "{$tryModel}: returned no image data";
             } else {
                 $errDec = json_decode($res['body'] ?? '', true);
                 $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed or timed out');
-                $lastError = "Gemini Image Error (HTTP {$res['status']}, {$tryModel}): {$errMsg}";
+                $errors[] = "{$tryModel} (HTTP {$res['status']}): {$errMsg}";
             }
         }
 
-        // Fallback to Imagen :predict if native Gemini image models failed (and no inline reference image required)
-        if (!$refImageInline) {
-            $imagenModels = ['imagen-3.0-generate-002', 'imagen-4.0-generate-001'];
+        // Try discovered Imagen :predict models if native Gemini image models failed (and no inline reference image)
+        if (!$refImageInline && !empty($imagenModels)) {
             $imagenPayload = [
                 'instances' => [['prompt' => $finalPrompt]],
                 'parameters' => [
@@ -1707,13 +1720,17 @@ if (!function_exists('generateMarketingImageWithGemini')) {
                             }
                         }
                     }
+                } else {
+                    $errDec = json_decode($res['body'] ?? '', true);
+                    $errMsg = $errDec['error']['message'] ?? ($res['body'] ?: 'Connection failed');
+                    $errors[] = "{$imModel} (HTTP {$res['status']}): {$errMsg}";
                 }
             }
         }
 
         return [
             'ok'    => false,
-            'error' => $lastError ?: 'Gemini API ဖြင့် ပုံဖန်တီး၍ မရရှိပါ (API Key ၏ Image Generation ခွင့်ပြုချက်ကို စစ်ဆေးပါ)'
+            'error' => !empty($errors) ? implode(' | ', $errors) : 'Gemini API ဖြင့် ပုံဖန်တီး၍ မရရှိပါ'
         ];
     }
 }
