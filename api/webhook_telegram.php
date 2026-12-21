@@ -52,17 +52,19 @@ if ($method === 'POST') {
         exit;
     }
 
-    // Load Telegram Bot & AI Auto-Reply settings from MySQL
+    // Load Telegram Bot, AI Auto-Reply & Group Admin Command settings from MySQL
     $tgSettings = [
-        'token'   => '',
-        'enabled' => '0',
-        'secret'  => '',
+        'token'          => '',
+        'enabled'        => '0',
+        'groupCmds'      => '1',
+        'secret'         => '',
     ];
     try {
-        $st = $pdo->query("SELECT `key`, `value` FROM `settings` WHERE `key` IN ('telegram_bot_token', 'telegram_ai_enabled', 'telegram_webhook_secret')");
+        $st = $pdo->query("SELECT `key`, `value` FROM `settings` WHERE `key` IN ('telegram_bot_token', 'telegram_ai_enabled', 'telegram_group_cmds_enabled', 'telegram_webhook_secret')");
         while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
             if ($r['key'] === 'telegram_bot_token') $tgSettings['token'] = trim((string)$r['value']);
             if ($r['key'] === 'telegram_ai_enabled') $tgSettings['enabled'] = trim((string)$r['value']);
+            if ($r['key'] === 'telegram_group_cmds_enabled') $tgSettings['groupCmds'] = trim((string)$r['value']);
             if ($r['key'] === 'telegram_webhook_secret') $tgSettings['secret'] = trim((string)$r['value']);
         }
     } catch (\Throwable $e) {
@@ -79,10 +81,9 @@ if ($method === 'POST') {
         }
     }
 
-    // Acknowledge immediately if Telegram AI auto-reply is disabled or token is missing
-    if ($tgSettings['enabled'] !== '1' || $tgSettings['token'] === '') {
+    if ($tgSettings['token'] === '') {
         http_response_code(200);
-        echo 'EVENT_RECEIVED_AUTOREPLY_DISABLED';
+        echo 'EVENT_RECEIVED_NO_TOKEN';
         exit;
     }
 
@@ -118,6 +119,70 @@ if ($method === 'POST') {
     if ($userText === '') {
         http_response_code(200);
         echo 'EMPTY_MESSAGE';
+        exit;
+    }
+
+    // Telegram Group Admin Slash Commands (/ban, /unban, /mute, /unmute, /kick, /del, /pin, /unpin, /admincmds)
+    if ($chatType !== 'private' && $tgSettings['groupCmds'] !== '0' && preg_match('#^/(ban|unban|mute|unmute|kick|del|pin|unpin|admincmds)(?:@\S+)?(?:\s+(.*))?$#is', $userText, $cmdMatch)) {
+        $tgCmd = strtolower($cmdMatch[1]);
+        $tgArgs = trim((string)($cmdMatch[2] ?? ''));
+        $senderId = $msg['from']['id'] ?? null;
+
+        if (!$senderId || !isTelegramGroupAdmin($botToken, $chatId, $senderId)) {
+            sendTelegramTextReply($botToken, $chatId, '⛔ Telegram Group Admin များသာ ဤ Command ကို အသုံးပြုနိုင်ပါသည်။', $messageId);
+            http_response_code(200);
+            echo 'FORBIDDEN_NOT_ADMIN';
+            exit;
+        }
+
+        if ($tgCmd === 'admincmds') {
+            $helpMsg = "🛡️ Telegram Group Admin Commands:\n"
+                . "• Reply + /ban (သို့) /ban <UserID> — Group မှ Ban မည်\n"
+                . "• Reply + /unban (သို့) /unban <UserID> — Ban ပြန်ဖြုတ်မည်\n"
+                . "• Reply + /mute [နာရီ] (သို့) /mute <UserID> [နာရီ] — Mute လုပ်မည် (Default: 24h)\n"
+                . "• Reply + /unmute (သို့) /unmute <UserID> — Mute ပြန်ဖွင့်မည်\n"
+                . "• Reply + /kick (သို့) /kick <UserID> — Group မှ Kick ထုတ်မည်\n"
+                . "• Reply + /del — ထို Message ကို ဖျက်မည်\n"
+                . "• Reply + /pin | /unpin — Message ကို Pin / Unpin လုပ်မည်\n\n"
+                . "💡 မှတ်ချက်: Bot သည် Telegram Group ထဲတွင် Admin (Ban/Restrict/Delete/Pin permissions) ဖြစ်နေရပါမည်။";
+            sendTelegramTextReply($botToken, $chatId, $helpMsg, $messageId);
+            http_response_code(200);
+            echo 'OK';
+            exit;
+        }
+
+        $replyMsg = $msg['reply_to_message'] ?? null;
+        $targetUserId = $replyMsg['from']['id'] ?? null;
+        $targetMsgId = $replyMsg['message_id'] ?? null;
+        $hours = 24;
+
+        $argTokens = $tgArgs !== '' ? preg_split('/\s+/', $tgArgs) : [];
+        if (!$targetUserId && !empty($argTokens[0]) && is_numeric($argTokens[0])) {
+            $targetUserId = $argTokens[0];
+            if ($tgCmd === 'mute' && !empty($argTokens[1]) && is_numeric($argTokens[1])) {
+                $hours = (int)$argTokens[1];
+            }
+        } elseif ($tgCmd === 'mute' && !empty($argTokens[0]) && is_numeric($argTokens[0])) {
+            $hours = (int)$argTokens[0];
+        }
+
+        $modRes = executeTelegramGroupModeration($botToken, $chatId, $tgCmd, $targetUserId, $hours, $targetMsgId);
+        if ($tgCmd === 'del' && !empty($modRes['ok'])) {
+            // Also clean up the /del command message itself
+            sendTelegramBotRequest($botToken, 'deleteMessage', ['chat_id' => $chatId, 'message_id' => (int)$messageId], 5);
+        } else {
+            $replyNotice = !empty($modRes['ok']) ? ($modRes['message'] ?? '✅ Done') : ('⚠️ ' . ($modRes['error'] ?? 'Failed'));
+            sendTelegramTextReply($botToken, $chatId, $replyNotice, $messageId);
+        }
+        http_response_code(200);
+        echo 'OK';
+        exit;
+    }
+
+    // Acknowledge immediately if Telegram AI auto-reply is disabled
+    if ($tgSettings['enabled'] !== '1') {
+        http_response_code(200);
+        echo 'EVENT_RECEIVED_AUTOREPLY_DISABLED';
         exit;
     }
 

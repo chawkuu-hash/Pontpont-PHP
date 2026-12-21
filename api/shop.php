@@ -1760,6 +1760,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'TEST_TELEGRAM',
         'SETUP_TELEGRAM_WEBHOOK',
         'CHECK_TELEGRAM_WEBHOOK',
+        'TELEGRAM_GROUP_ADMIN_CMD',
         'TEST_FACEBOOK_CONNECTION',
         'TEST_CHATBOT_CONNECTION',
     ];
@@ -2705,7 +2706,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $allowedKeys = [
                 'shop_name', 'shop_name_mm', 'phone_1', 'phone_2', 'kpay_account',
                 'telegram_bot_token', 'telegram_chat_id', 'telegram_enabled',
-                'telegram_ai_enabled', 'telegram_webhook_secret',
+                'telegram_ai_enabled', 'telegram_group_cmds_enabled', 'telegram_webhook_secret',
                 'make_ai_enabled', 'make_webhook_secret',
                 'manychat_ai_enabled', 'manychat_webhook_secret',
                 'facebook_messenger_enabled', 'facebook_page_access_token', 'facebook_verify_token', 'facebook_app_id', 'facebook_app_secret',
@@ -2969,6 +2970,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $statusRes = getTelegramBotWebhookStatus($botToken);
         echo json_encode($statusRes, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 25d. TELEGRAM_GROUP_ADMIN_CMD (Execute ban/unban/mute/unmute/kick on a Telegram Group from Admin Settings)
+    if ($action === 'TELEGRAM_GROUP_ADMIN_CMD') {
+        $botToken = trim((string)($body['botToken'] ?? ''));
+        if ($botToken === '') {
+            $st = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'telegram_bot_token' LIMIT 1");
+            $st->execute();
+            $r = $st->fetch();
+            $botToken = $r ? trim((string)$r['value']) : '';
+        }
+        $chatId = trim((string)($body['chatId'] ?? ''));
+        $cmd = trim((string)($body['cmd'] ?? ''));
+        $targetUserId = trim((string)($body['targetUserId'] ?? ''));
+        $hours = (int)($body['hours'] ?? 24);
+
+        $res = executeTelegramGroupModeration($botToken, $chatId, $cmd, $targetUserId, $hours);
+        if (empty($res['ok'])) {
+            http_response_code(400);
+        }
+        echo json_encode($res, JSON_UNESCAPED_UNICODE);
         exit;
     }
 

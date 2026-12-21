@@ -1396,6 +1396,35 @@ require_once __DIR__ . '/config/db.php';
                                 <span class="text-[11px] text-stone-400 mt-1 block">အသိပေးချက် လက်ခံမည့် Telegram Chat ID / Group ID များကို + Add ID နှိပ်၍ တစ်ခုထက်ပိုထည့်နိုင်ပါသည်</span>
                             </div>
                         </div>
+
+                        <!-- Telegram Group Admin Commands Settings & Quick Moderation -->
+                        <div class="pt-3 mt-2 border-t border-stone-200 space-y-3">
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" id="setTelegramGroupCmdsEnabled" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                                <label for="setTelegramGroupCmdsEnabled" class="font-bold text-stone-800 cursor-pointer">
+                                    🛡️ Telegram Group Admin Commands (/ban, /unban, /mute, /unmute, /kick, /del, /pin, /admincmds) ကို Bot Webhook တွင် ဖွင့်ထားမည်
+                                </label>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200/80 space-y-2.5">
+                                <div class="text-[11px] text-blue-950 font-bold">
+                                    Telegram Group ထဲတွင် Reply + <code>/ban</code>, <code>/mute 24</code>, <code>/unmute</code>, <code>/kick</code>, <code>/del</code>, <code>/pin</code>, <code>/admincmds</code> ရိုက်၍ တိုက်ရိုက်သုံးနိုင်သလို ဤနေရာမှလည်း ထိန်းချုပ်နိုင်ပါသည်:
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <select id="tgModGroupId" class="px-3 py-2 rounded-xl border border-blue-200 bg-white font-mono text-xs">
+                                        <option value="">Group ID ရွေးပါ...</option>
+                                    </select>
+                                    <input type="text" id="tgModTargetUserId" placeholder="Target Telegram User ID (e.g. 123456789)" class="px-3 py-2 rounded-xl border border-blue-200 bg-white font-mono text-xs">
+                                    <input type="number" id="tgModMuteHours" value="24" min="1" max="8760" placeholder="Mute နာရီ (24)" class="px-3 py-2 rounded-xl border border-blue-200 bg-white font-mono text-xs">
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" onclick="runTelegramGroupAdminCmd('ban')" class="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] transition">🚫 Ban</button>
+                                    <button type="button" onclick="runTelegramGroupAdminCmd('unban')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">✅ Unban</button>
+                                    <button type="button" onclick="runTelegramGroupAdminCmd('mute')" class="px-3 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-[11px] transition">🔇 Mute</button>
+                                    <button type="button" onclick="runTelegramGroupAdminCmd('unmute')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] transition">🔊 Unmute</button>
+                                    <button type="button" onclick="runTelegramGroupAdminCmd('kick')" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-[11px] transition">👢 Kick</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- SEO & Search Engine Optimization Settings -->

@@ -3016,6 +3016,8 @@
             // Telegram
             setIf('setTelegramBotToken', s.telegram_bot_token);
             renderTelegramChatIdList(s.telegram_chat_id);
+            const tgGroupCmdsCb = document.getElementById('setTelegramGroupCmdsEnabled');
+            if (tgGroupCmdsCb) tgGroupCmdsCb.checked = (s.telegram_group_cmds_enabled !== '0');
             const tgCheck = document.getElementById('setTelegramEnabled');
             if (tgCheck) tgCheck.checked = (s.telegram_enabled === '1');
 
@@ -3223,6 +3225,7 @@
                 telegram_bot_token: document.getElementById('setTelegramBotToken').value.trim(),
                 telegram_chat_id: getTelegramChatIdsString(),
                 telegram_enabled: document.getElementById('setTelegramEnabled').checked ? '1' : '0',
+                telegram_group_cmds_enabled: document.getElementById('setTelegramGroupCmdsEnabled')?.checked ? '1' : '0',
                 seo_title: document.getElementById('setSeoTitle') ? document.getElementById('setSeoTitle').value.trim() : '',
                 seo_description: document.getElementById('setSeoDescription') ? document.getElementById('setSeoDescription').value.trim() : '',
                 seo_keywords: document.getElementById('setSeoKeywords') ? document.getElementById('setSeoKeywords').value.trim() : '',
@@ -3261,6 +3264,7 @@
             } else {
                 ids.forEach(id => addTelegramChatIdRow(id));
             }
+            syncTelegramModGroupOptions();
         }
 
         function addTelegramChatIdRow(value = '') {
@@ -3269,10 +3273,11 @@
             const row = document.createElement('div');
             row.className = 'telegram-chat-id-row flex items-center gap-2';
             row.innerHTML = `
-                <input type="text" value="${escapeHtml(String(value || ''))}" class="telegram-chat-id-input w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono" placeholder="12345678 သို့မဟုတ် -10012345678">
+                <input type="text" oninput="syncTelegramModGroupOptions()" value="${escapeHtml(String(value || ''))}" class="telegram-chat-id-input w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono" placeholder="12345678 သို့မဟုတ် -10012345678">
                 <button type="button" onclick="removeTelegramChatIdRow(this)" title="ဖျက်မည်" class="px-2.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold transition shrink-0">✕</button>
             `;
             container.appendChild(row);
+            syncTelegramModGroupOptions();
         }
 
         function removeTelegramChatIdRow(btn) {
@@ -3282,10 +3287,73 @@
             if (rows.length <= 1) {
                 const input = rows[0]?.querySelector('.telegram-chat-id-input');
                 if (input) input.value = '';
+                syncTelegramModGroupOptions();
                 return;
             }
             const row = btn.closest('.telegram-chat-id-row');
             if (row) row.remove();
+            syncTelegramModGroupOptions();
+        }
+
+        function syncTelegramModGroupOptions() {
+            const sel = document.getElementById('tgModGroupId');
+            if (!sel) return;
+            const prev = sel.value;
+            const ids = getTelegramChatIdsString().split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
+            let opts = '<option value="">Group ID ရွေးပါ...</option>';
+            ids.forEach(id => {
+                opts += `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`;
+            });
+            sel.innerHTML = opts;
+            if (prev && ids.includes(prev)) {
+                sel.value = prev;
+            } else if (ids.length > 0) {
+                sel.value = ids[0];
+            }
+        }
+
+        async function runTelegramGroupAdminCmd(cmd) {
+            const botToken = document.getElementById('setTelegramBotToken')?.value.trim() || '';
+            const chatId = document.getElementById('tgModGroupId')?.value.trim() || '';
+            const targetUserId = document.getElementById('tgModTargetUserId')?.value.trim() || '';
+            const hours = Number(document.getElementById('tgModMuteHours')?.value || 24);
+
+            if (!botToken) {
+                alert('Telegram Bot Token ကို ဦးစွာ ဖြည့်သွင်းပါ။');
+                return;
+            }
+            if (!chatId) {
+                alert('Telegram Group ID / Chat ID ကို ရွေးချယ်ပါ။');
+                return;
+            }
+            if (!targetUserId) {
+                alert('Target Telegram User ID ကို ဖြည့်သွင်းပါ။');
+                return;
+            }
+            if (!confirm(`Group (${chatId}) တွင် User (${targetUserId}) ကို /${cmd} ပြုလုပ်မည်လား?`)) return;
+
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'TELEGRAM_GROUP_ADMIN_CMD',
+                        botToken,
+                        chatId,
+                        cmd,
+                        targetUserId,
+                        hours
+                    })
+                });
+                const data = await res.json();
+                if (data.ok) {
+                    alert(data.message || 'Success!');
+                } else {
+                    alert('Error: ' + (data.error || 'Command failed'));
+                }
+            } catch (err) {
+                alert('Telegram API ချိတ်ဆက်မှု မအောင်မြင်ပါ: ' + err);
+            }
         }
 
         function getTelegramChatIdsString() {

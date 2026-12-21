@@ -1297,6 +1297,157 @@ if (!function_exists('getTelegramBotWebhookStatus')) {
 }
 
 /**
+ * Check if a Telegram user is an administrator or creator in a Telegram group/supergroup.
+ */
+if (!function_exists('isTelegramGroupAdmin')) {
+    function isTelegramGroupAdmin($botToken, $chatId, $userId) {
+        $res = sendTelegramBotRequest($botToken, 'getChatMember', [
+            'chat_id' => $chatId,
+            'user_id' => $userId
+        ], 10);
+        if (!$res['ok']) return false;
+        $status = $res['data']['result']['status'] ?? '';
+        return in_array($status, ['creator', 'administrator'], true);
+    }
+}
+
+/**
+ * Execute Telegram Group moderation commands (ban, unban, mute, unmute, kick, del, pin, unpin)
+ * using the Telegram Bot API.
+ */
+if (!function_exists('executeTelegramGroupModeration')) {
+    function executeTelegramGroupModeration($botToken, $chatId, $cmd, $targetUserId = null, $hours = 24, $targetMessageId = null) {
+        $botToken = trim((string)$botToken);
+        $chatId = trim((string)$chatId);
+        $cmd = strtolower(ltrim(trim((string)$cmd), '/'));
+
+        if ($botToken === '' || $chatId === '') {
+            return ['ok' => false, 'error' => 'Telegram Bot Token နှင့် Chat/Group ID လိုအပ်ပါသည်။'];
+        }
+
+        if ($cmd === 'ban') {
+            if (!$targetUserId) return ['ok' => false, 'error' => 'Ban လုပ်မည့် Telegram User ID လိုအပ်ပါသည်။'];
+            $res = sendTelegramBotRequest($botToken, 'banChatMember', [
+                'chat_id' => $chatId,
+                'user_id' => $targetUserId
+            ], 12);
+            return $res['ok']
+                ? ['ok' => true, 'message' => "🚫 User ({$targetUserId}) ကို Telegram Group မှ Ban လိုက်ပါပြီ။"]
+                : ['ok' => false, 'error' => $res['error'] ?? 'banChatMember failed'];
+        }
+
+        if ($cmd === 'unban') {
+            if (!$targetUserId) return ['ok' => false, 'error' => 'Unban လုပ်မည့် Telegram User ID လိုအပ်ပါသည်။'];
+            $res = sendTelegramBotRequest($botToken, 'unbanChatMember', [
+                'chat_id'        => $chatId,
+                'user_id'        => $targetUserId,
+                'only_if_banned' => true
+            ], 12);
+            return $res['ok']
+                ? ['ok' => true, 'message' => "✅ User ({$targetUserId}) ကို Telegram Group မှ Ban ပြန်ဖြုတ်ပေးပြီးပါပြီ။"]
+                : ['ok' => false, 'error' => $res['error'] ?? 'unbanChatMember failed'];
+        }
+
+        if ($cmd === 'mute') {
+            if (!$targetUserId) return ['ok' => false, 'error' => 'Mute လုပ်မည့် Telegram User ID လိုအပ်ပါသည်။'];
+            $hours = max(1, min(8760, (int)$hours));
+            $res = sendTelegramBotRequest($botToken, 'restrictChatMember', [
+                'chat_id'     => $chatId,
+                'user_id'     => $targetUserId,
+                'until_date'  => time() + ($hours * 3600),
+                'permissions' => [
+                    'can_send_messages'         => false,
+                    'can_send_audios'           => false,
+                    'can_send_documents'        => false,
+                    'can_send_photos'           => false,
+                    'can_send_videos'           => false,
+                    'can_send_video_notes'      => false,
+                    'can_send_voice_notes'      => false,
+                    'can_send_polls'            => false,
+                    'can_send_other_messages'   => false,
+                    'can_add_web_page_previews' => false
+                ]
+            ], 12);
+            return $res['ok']
+                ? ['ok' => true, 'message' => "🔇 User ({$targetUserId}) ကို {$hours} နာရီ စကားပြောခွင့် ပိတ် (Mute) လိုက်ပါပြီ။"]
+                : ['ok' => false, 'error' => $res['error'] ?? 'restrictChatMember failed'];
+        }
+
+        if ($cmd === 'unmute') {
+            if (!$targetUserId) return ['ok' => false, 'error' => 'Unmute လုပ်မည့် Telegram User ID လိုအပ်ပါသည်။'];
+            $res = sendTelegramBotRequest($botToken, 'restrictChatMember', [
+                'chat_id'     => $chatId,
+                'user_id'     => $targetUserId,
+                'permissions' => [
+                    'can_send_messages'         => true,
+                    'can_send_audios'           => true,
+                    'can_send_documents'        => true,
+                    'can_send_photos'           => true,
+                    'can_send_videos'           => true,
+                    'can_send_video_notes'      => true,
+                    'can_send_voice_notes'      => true,
+                    'can_send_polls'            => true,
+                    'can_send_other_messages'   => true,
+                    'can_add_web_page_previews' => true
+                ]
+            ], 12);
+            return $res['ok']
+                ? ['ok' => true, 'message' => "🔊 User ({$targetUserId}) ကို Mute ပြန်ဖွင့်ပေးလိုက်ပါပြီ။"]
+                : ['ok' => false, 'error' => $res['error'] ?? 'restrictChatMember failed'];
+        }
+
+        if ($cmd === 'kick') {
+            if (!$targetUserId) return ['ok' => false, 'error' => 'Kick လုပ်မည့် Telegram User ID လိုအပ်ပါသည်။'];
+            $banRes = sendTelegramBotRequest($botToken, 'banChatMember', [
+                'chat_id' => $chatId,
+                'user_id' => $targetUserId
+            ], 12);
+            if (!$banRes['ok']) {
+                return ['ok' => false, 'error' => $banRes['error'] ?? 'kick (banChatMember) failed'];
+            }
+            sendTelegramBotRequest($botToken, 'unbanChatMember', [
+                'chat_id' => $chatId,
+                'user_id' => $targetUserId
+            ], 12);
+            return ['ok' => true, 'message' => "👢 User ({$targetUserId}) ကို Telegram Group မှ Kick ထုတ်လိုက်ပါပြီ။"];
+        }
+
+        if ($cmd === 'del') {
+            if (!$targetMessageId) return ['ok' => false, 'error' => 'ဖျက်မည့် Message ကို Reply ပြန်၍ /del ရိုက်ပါ။'];
+            $res = sendTelegramBotRequest($botToken, 'deleteMessage', [
+                'chat_id'    => $chatId,
+                'message_id' => (int)$targetMessageId
+            ], 10);
+            return $res['ok']
+                ? ['ok' => true, 'message' => '🗑️ မက်ဆေ့ချ်ကို ဖျက်လိုက်ပါပြီ။']
+                : ['ok' => false, 'error' => $res['error'] ?? 'deleteMessage failed'];
+        }
+
+        if ($cmd === 'pin') {
+            if (!$targetMessageId) return ['ok' => false, 'error' => 'Pin လုပ်မည့် Message ကို Reply ပြန်၍ /pin ရိုက်ပါ။'];
+            $res = sendTelegramBotRequest($botToken, 'pinChatMessage', [
+                'chat_id'    => $chatId,
+                'message_id' => (int)$targetMessageId
+            ], 10);
+            return $res['ok']
+                ? ['ok' => true, 'message' => '📌 မက်ဆေ့ချ်ကို Pin လုပ်လိုက်ပါပြီ။']
+                : ['ok' => false, 'error' => $res['error'] ?? 'pinChatMessage failed'];
+        }
+
+        if ($cmd === 'unpin') {
+            $payload = ['chat_id' => $chatId];
+            if ($targetMessageId) $payload['message_id'] = (int)$targetMessageId;
+            $res = sendTelegramBotRequest($botToken, 'unpinChatMessage', $payload, 10);
+            return $res['ok']
+                ? ['ok' => true, 'message' => '📍 Pin ဖြုတ်လိုက်ပါပြီ။']
+                : ['ok' => false, 'error' => $res['error'] ?? 'unpinChatMessage failed'];
+        }
+
+        return ['ok' => false, 'error' => 'Unknown Telegram moderation command'];
+    }
+}
+
+/**
  * Generate Digital Marketing Plans, Content Calendars, Ad Copies & Promo Strategies
  * using the Gemini API key already configured for AI Chat (`chatbot_config`).
  */

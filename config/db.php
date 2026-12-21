@@ -198,6 +198,7 @@ function ensureSchemaUpdated($pdo) {
             ('telegram_chat_id', ''),
             ('telegram_enabled', '0'),
             ('telegram_ai_enabled', '0'),
+            ('telegram_group_cmds_enabled', '1'),
             ('telegram_webhook_secret', ''),
             ('facebook_messenger_enabled', '0'),
             ('facebook_page_access_token', ''),
