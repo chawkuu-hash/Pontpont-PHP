@@ -49,7 +49,36 @@ CREATE TABLE `products` (
   `dimensions` VARCHAR(100) NOT NULL,
   `descriptionEn` TEXT NOT NULL,
   `descriptionMm` TEXT NOT NULL,
-  `sortOrder` INT NOT NULL DEFAULT 0
+  `sortOrder` INT NOT NULL DEFAULT 0,
+  `createdAt` VARCHAR(50) DEFAULT NULL,
+  `updatedAt` VARCHAR(50) DEFAULT NULL,
+  `updatedBy` VARCHAR(100) DEFAULT NULL,
+  `lastAction` VARCHAR(20) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Table structure for `product_records`
+-- --------------------------------------------------------
+DROP TABLE IF EXISTS `product_records`;
+CREATE TABLE `product_records` (
+  `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `productId` VARCHAR(50) NOT NULL,
+  `productCode` VARCHAR(255) DEFAULT NULL,
+  `nameEn` VARCHAR(255) NOT NULL,
+  `nameMm` VARCHAR(255) NOT NULL,
+  `category` VARCHAR(50) NOT NULL,
+  `categoryMm` VARCHAR(100) DEFAULT NULL,
+  `price` INT NOT NULL DEFAULT 0,
+  `image` TEXT NOT NULL,
+  `hasUploadedImage` TINYINT(1) NOT NULL DEFAULT 0,
+  `actionType` VARCHAR(20) NOT NULL DEFAULT 'added',
+  `recordDate` VARCHAR(10) NOT NULL,
+  `actorName` VARCHAR(100) DEFAULT NULL,
+  `actorEmail` VARCHAR(150) DEFAULT NULL,
+  `createdAt` VARCHAR(50) NOT NULL,
+  UNIQUE KEY `uniq_pr_product_date` (`productId`, `recordDate`),
+  INDEX `idx_pr_date` (`recordDate`),
+  INDEX `idx_pr_product` (`productId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------

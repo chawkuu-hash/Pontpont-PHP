@@ -448,6 +448,75 @@ function sanitizeProductHoverVideo($val) {
     return null;
 }
 
+// Helper: Check if a product has a real uploaded image (not empty and not default placeholder logo)
+function productHasUploadedImage($image, $colors = []) {
+    $img = trim((string)$image);
+    if ($img !== '' && stripos($img, 'pontpont_logo.jpg') === false) {
+        return true;
+    }
+    if (is_array($colors)) {
+        foreach ($colors as $c) {
+            if (!is_array($c)) continue;
+            $cImg = trim((string)($c['image'] ?? ''));
+            if ($cImg !== '' && stripos($cImg, 'pontpont_logo.jpg') === false) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// Helper: Record product upload / edit activity per date (Myanmar Time UTC+6:30)
+function recordProductActivity($pdo, $prodData, $actionType, $sessionUser, $nowIso = null) {
+    try {
+        $ts = time();
+        $nowIso = $nowIso ?: gmdate('Y-m-d\TH:i:s\Z', $ts);
+        $mmDate = gmdate('Y-m-d', $ts + 23400);
+        $colors = isset($prodData['colors']) && is_array($prodData['colors']) ? $prodData['colors'] : [];
+        $hasImg = productHasUploadedImage($prodData['image'] ?? '', $colors) ? 1 : 0;
+        $actorName = trim((string)($sessionUser['name'] ?? ($sessionUser['email'] ?? 'Admin')));
+        $actorEmail = !empty($sessionUser['email']) ? trim((string)$sessionUser['email']) : null;
+        $act = ($actionType === 'added') ? 'added' : 'edited';
+
+        $stmt = $pdo->prepare("
+            INSERT INTO product_records
+                (productId, productCode, nameEn, nameMm, category, categoryMm, price, image, hasUploadedImage, actionType, recordDate, actorName, actorEmail, createdAt)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                productCode = VALUES(productCode),
+                nameEn = VALUES(nameEn),
+                nameMm = VALUES(nameMm),
+                category = VALUES(category),
+                categoryMm = VALUES(categoryMm),
+                price = VALUES(price),
+                image = VALUES(image),
+                hasUploadedImage = VALUES(hasUploadedImage),
+                actionType = IF(actionType = 'added', 'added', VALUES(actionType)),
+                actorName = VALUES(actorName),
+                actorEmail = VALUES(actorEmail),
+                createdAt = VALUES(createdAt)
+        ");
+        $stmt->execute([
+            (string)($prodData['id'] ?? ''),
+            !empty($prodData['productCode']) ? (string)$prodData['productCode'] : null,
+            (string)($prodData['nameEn'] ?? ''),
+            (string)($prodData['nameMm'] ?? ''),
+            (string)($prodData['category'] ?? ''),
+            (string)($prodData['categoryMm'] ?? ''),
+            (int)($prodData['price'] ?? 0),
+            (string)($prodData['image'] ?? ''),
+            $hasImg,
+            $act,
+            $mmDate,
+            $actorName,
+            $actorEmail,
+            $nowIso
+        ]);
+    } catch (\Throwable $e) {
+        error_log('recordProductActivity error: ' . $e->getMessage());
+    }
+}
+
 // Helper: Build complete scoped database response
 function buildScopedResponse($pdo, $sessionUser) {
     // 0. Auto-expire scheduled product promotions once promotionEndDate has passed (Myanmar Time UTC+6:30)
@@ -518,10 +587,16 @@ function buildScopedResponse($pdo, $sessionUser) {
             'isOnPromotion'    => $isPromotion,
             'salesCount'     => (int)($salesCounts[(string)$p['id']] ?? 0),
             'stock'          => $isOutOfStock ? 0 : 1,
-            'material'       => (string)$p['material'],
-            'dimensions'     => (string)$p['dimensions'],
-            'descriptionEn'  => (string)$p['descriptionEn'],
-            'descriptionMm'  => (string)$p['descriptionMm'],
+            'material'         => (string)$p['material'],
+            'dimensions'       => (string)$p['dimensions'],
+            'descriptionEn'    => (string)$p['descriptionEn'],
+            'descriptionMm'    => (string)$p['descriptionMm'],
+            'sortOrder'        => (int)($p['sortOrder'] ?? 0),
+            'hasUploadedImage' => productHasUploadedImage($p['image'] ?? '', $colors),
+            'createdAt'        => !empty($p['createdAt']) ? (string)$p['createdAt'] : null,
+            'updatedAt'        => !empty($p['updatedAt']) ? (string)$p['updatedAt'] : null,
+            'updatedBy'        => !empty($p['updatedBy']) ? (string)$p['updatedBy'] : null,
+            'lastAction'       => !empty($p['lastAction']) ? (string)$p['lastAction'] : null,
         ];
     }
 
@@ -826,6 +901,36 @@ function buildScopedResponse($pdo, $sessionUser) {
                 }
             } catch (\Throwable $e) {}
             return $methods;
+        })(),
+        'todayDateMm' => $mmToday,
+        'productRecords' => (function() use ($pdo, $isAnyAdmin) {
+            if (!$isAnyAdmin) return [];
+            try {
+                $stmt = $pdo->query("SELECT id, productId, productCode, nameEn, nameMm, category, categoryMm, price, image, hasUploadedImage, actionType, recordDate, actorName, actorEmail, createdAt FROM product_records ORDER BY recordDate DESC, createdAt DESC, id DESC LIMIT 3000");
+                $rows = [];
+                while ($r = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                    $rows[] = [
+                        'id'               => (int)$r['id'],
+                        'productId'        => (string)$r['productId'],
+                        'productCode'      => !empty($r['productCode']) ? (string)$r['productCode'] : null,
+                        'nameEn'           => (string)$r['nameEn'],
+                        'nameMm'           => (string)$r['nameMm'],
+                        'category'         => (string)$r['category'],
+                        'categoryMm'       => !empty($r['categoryMm']) ? (string)$r['categoryMm'] : '',
+                        'price'            => (int)$r['price'],
+                        'image'            => (string)$r['image'],
+                        'hasUploadedImage' => (bool)$r['hasUploadedImage'],
+                        'actionType'       => (string)$r['actionType'],
+                        'recordDate'       => (string)$r['recordDate'],
+                        'actorName'        => !empty($r['actorName']) ? (string)$r['actorName'] : 'Admin',
+                        'actorEmail'       => !empty($r['actorEmail']) ? (string)$r['actorEmail'] : null,
+                        'createdAt'        => (string)$r['createdAt'],
+                    ];
+                }
+                return $rows;
+            } catch (\Throwable $e) {
+                return [];
+            }
         })(),
     ];
 }
@@ -1951,12 +2056,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $descriptionEn = trim($p['descriptionEn'] ?? '');
         $descriptionMm = trim($p['descriptionMm'] ?? '');
 
-        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)");
+        $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+        $actorName = trim((string)($sessionUser['name'] ?? ($sessionUser['email'] ?? 'Admin')));
+
+        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder, createdAt, updatedAt, updatedBy, lastAction) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'added')");
         $insProd->execute([
             $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price,
             $image, $hoverVideo, $colorsJson, $rating, $reviewsCount,
-            $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm
+            $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm,
+            $nowIso, $nowIso, $actorName
         ]);
+
+        recordProductActivity($pdo, [
+            'id'          => $id,
+            'productCode' => $productCode,
+            'nameEn'      => $nameEn,
+            'nameMm'      => $nameMm,
+            'category'    => $category,
+            'categoryMm'  => $categoryMm,
+            'price'       => $price,
+            'image'       => $image,
+            'colors'      => $normalizedColors,
+        ], 'added', $sessionUser, $nowIso);
 
         echo json_encode([
             'ok' => true,
@@ -2016,18 +2137,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $dimensions = trim($p['dimensions'] ?? '');
             $descriptionEn = trim($p['descriptionEn'] ?? '');
             $descriptionMm = trim($p['descriptionMm'] ?? '');
+            $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+            $actorName = trim((string)($sessionUser['name'] ?? ($sessionUser['email'] ?? 'Admin')));
 
-            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, image = ?, hoverVideo = ?, colorsJson = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, hidePrice = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ? WHERE id = ?");
+            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, image = ?, hoverVideo = ?, colorsJson = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, hidePrice = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ?, createdAt = COALESCE(createdAt, ?), updatedAt = ?, updatedBy = ?, lastAction = 'edited' WHERE id = ?");
             $updProd->execute([
                 $productCode, $nameEn, $nameMm, $category, $categoryMm, $price,
                 $image, $hoverVideo, $colorsJson, $rating, $reviewsCount,
-                $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm, $id
+                $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm,
+                $nowIso, $nowIso, $actorName, $id
             ]);
+
+            recordProductActivity($pdo, [
+                'id'          => $id,
+                'productCode' => $productCode,
+                'nameEn'      => $nameEn,
+                'nameMm'      => $nameMm,
+                'category'    => $category,
+                'categoryMm'  => $categoryMm,
+                'price'       => $price,
+                'image'       => $image,
+                'colors'      => $normalizedColors,
+            ], 'edited', $sessionUser, $nowIso);
         }
 
         echo json_encode([
             'ok' => true,
             'db' => buildScopedResponse($pdo, $sessionUser)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 8a. GET_PRODUCT_RECORDS (Fetch daily product upload/edit records)
+    if ($action === 'GET_PRODUCT_RECORDS') {
+        $dateFilter = trim((string)($body['date'] ?? ''));
+        if ($dateFilter !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFilter)) {
+            $stmt = $pdo->prepare("SELECT id, productId, productCode, nameEn, nameMm, category, categoryMm, price, image, hasUploadedImage, actionType, recordDate, actorName, actorEmail, createdAt FROM product_records WHERE recordDate = ? ORDER BY createdAt DESC, id DESC");
+            $stmt->execute([$dateFilter]);
+        } else {
+            $stmt = $pdo->query("SELECT id, productId, productCode, nameEn, nameMm, category, categoryMm, price, image, hasUploadedImage, actionType, recordDate, actorName, actorEmail, createdAt FROM product_records ORDER BY recordDate DESC, createdAt DESC, id DESC LIMIT 3000");
+        }
+        $rows = [];
+        while ($r = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $rows[] = [
+                'id'               => (int)$r['id'],
+                'productId'        => (string)$r['productId'],
+                'productCode'      => !empty($r['productCode']) ? (string)$r['productCode'] : null,
+                'nameEn'           => (string)$r['nameEn'],
+                'nameMm'           => (string)$r['nameMm'],
+                'category'         => (string)$r['category'],
+                'categoryMm'       => !empty($r['categoryMm']) ? (string)$r['categoryMm'] : '',
+                'price'            => (int)$r['price'],
+                'image'            => (string)$r['image'],
+                'hasUploadedImage' => (bool)$r['hasUploadedImage'],
+                'actionType'       => (string)$r['actionType'],
+                'recordDate'       => (string)$r['recordDate'],
+                'actorName'        => !empty($r['actorName']) ? (string)$r['actorName'] : 'Admin',
+                'actorEmail'       => !empty($r['actorEmail']) ? (string)$r['actorEmail'] : null,
+                'createdAt'        => (string)$r['createdAt'],
+            ];
+        }
+        echo json_encode([
+            'ok'          => true,
+            'todayDateMm' => gmdate('Y-m-d', time() + 23400),
+            'records'     => $rows,
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -2142,6 +2315,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'descriptionEn'    => (string)($p['descriptionEn'] ?? ''),
                 'descriptionMm'    => (string)($p['descriptionMm'] ?? ''),
                 'sortOrder'        => (int)($p['sortOrder'] ?? 0),
+                'createdAt'        => !empty($p['createdAt']) ? (string)$p['createdAt'] : null,
+                'updatedAt'        => !empty($p['updatedAt']) ? (string)$p['updatedAt'] : null,
+                'updatedBy'        => !empty($p['updatedBy']) ? (string)$p['updatedBy'] : null,
+                'lastAction'       => !empty($p['lastAction']) ? (string)$p['lastAction'] : null,
             ];
         }
 
@@ -2337,8 +2514,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $upsert = $pdo->prepare("
-                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder, createdAt, updatedAt, updatedBy, lastAction)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     productCode = VALUES(productCode),
                     nameEn = VALUES(nameEn),
@@ -2360,7 +2537,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     dimensions = VALUES(dimensions),
                     descriptionEn = VALUES(descriptionEn),
                     descriptionMm = VALUES(descriptionMm),
-                    sortOrder = VALUES(sortOrder)
+                    sortOrder = VALUES(sortOrder),
+                    createdAt = COALESCE(VALUES(createdAt), createdAt),
+                    updatedAt = COALESCE(VALUES(updatedAt), updatedAt),
+                    updatedBy = COALESCE(VALUES(updatedBy), updatedBy),
+                    lastAction = COALESCE(VALUES(lastAction), lastAction)
             ");
 
             foreach ($backup['products'] as $idx => $rawProd) {
@@ -2430,13 +2611,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $descriptionEn = trim((string)($rawProd['descriptionEn'] ?? ''));
                 $descriptionMm = trim((string)($rawProd['descriptionMm'] ?? ''));
                 $sortOrder = (int)($rawProd['sortOrder'] ?? 0);
+                $createdAt = !empty($rawProd['createdAt']) ? mb_substr(trim((string)$rawProd['createdAt']), 0, 50) : null;
+                $updatedAt = !empty($rawProd['updatedAt']) ? mb_substr(trim((string)$rawProd['updatedAt']), 0, 50) : null;
+                $updatedBy = !empty($rawProd['updatedBy']) ? mb_substr(trim((string)$rawProd['updatedBy']), 0, 100) : null;
+                $lastAction = !empty($rawProd['lastAction']) ? mb_substr(trim((string)$rawProd['lastAction']), 0, 20) : null;
 
                 $isExisting = isset($existingIds[$id]);
                 $upsert->execute([
                     $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price,
                     $image, $hoverVideo, $colorsJson, $rating, $reviewsCount,
                     $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions,
-                    $descriptionEn, $descriptionMm, $sortOrder
+                    $descriptionEn, $descriptionMm, $sortOrder, $createdAt, $updatedAt, $updatedBy, $lastAction
                 ]);
 
                 if ($isExisting) {

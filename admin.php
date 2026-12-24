@@ -130,6 +130,13 @@ require_once __DIR__ . '/config/db.php';
                     </div>
                     <span id="badgeProductsCount" class="bg-stone-800 text-stone-300 text-[10px] px-2 py-0.5 rounded-full font-bold">0</span>
                 </button>
+                <button onclick="switchTab('product-records')" id="nav-product-records" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                        <span class="truncate">ယနေ့တင်သော Product များ (Record)</span>
+                    </div>
+                    <span id="badgeTodayProductsCount" class="bg-emerald-950 text-emerald-300 border border-emerald-800 text-[10px] px-2 py-0.5 rounded-full font-extrabold shrink-0">0</span>
+                </button>
                 <button onclick="switchTab('categories')" id="nav-categories" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition text-stone-400 hover:bg-stone-800 hover:text-white">
                     <div class="flex items-center gap-3">
                         <i data-lucide="tags" class="w-4 h-4"></i>
@@ -625,6 +632,9 @@ require_once __DIR__ . '/config/db.php';
                         <button type="button" onclick="openProductsRestoreModal()" class="bg-stone-800 hover:bg-stone-900 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
                             <i data-lucide="upload" class="w-4 h-4"></i> Restore (.zip / .json)
                         </button>
+                        <button type="button" onclick="switchTab('product-records')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i data-lucide="calendar-check" class="w-4 h-4"></i> ယနေ့တင်သော Record
+                        </button>
                         <button onclick="openProductForm()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-2 shadow-md shadow-amber-600/20">
                             <i data-lucide="plus" class="w-4 h-4"></i> ပစ္စည်းအသစ် ထည့်မည်
                         </button>
@@ -816,6 +826,17 @@ require_once __DIR__ . '/config/db.php';
                         </div>
                     </div>
 
+                    <!-- Photo / Edit Status Quick Filter Pills -->
+                    <div id="adminProductStatusPills" class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <div class="flex flex-wrap items-center gap-1.5" id="adminProductStatusButtons">
+                            <!-- Populated dynamically -->
+                        </div>
+                        <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full inline-flex items-center gap-1">
+                            <i data-lucide="arrow-up-wide-narrow" class="w-3.5 h-3.5"></i>
+                            ပုံတင်ပြီး / Edit ထားသော Product များ ထိပ်ဆုံးတွင် စီထားပါသည်
+                        </span>
+                    </div>
+
                     <!-- Category Pills Quick Bar -->
                     <div id="adminCategoryPills" class="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
                         <!-- Populated dynamically -->
@@ -830,6 +851,123 @@ require_once __DIR__ . '/config/db.php';
 
                 <!-- Products Table / List -->
                 <div id="adminProductsContainer" class="space-y-3">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+
+            <!-- ----------------------------------------------------------- -->
+            <!-- 3b. TODAY'S UPLOADED PRODUCTS RECORD PANE -->
+            <!-- ----------------------------------------------------------- -->
+            <section id="pane-product-records" class="pane space-y-5 hidden">
+                <div class="flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h4 class="font-extrabold text-stone-900 text-sm flex items-center gap-2">
+                            <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-600"></i>
+                            <span>ယနေ့တင်သော Product များ (Record)</span>
+                        </h4>
+                        <p class="text-xs text-stone-500">နေ့စဉ် အသစ်ထည့်သွင်းခြင်းနှင့် ပုံတင် / Edit ပြုလုပ်ထားသော Product မှတ်တမ်းများကို Date အလိုက် Record ကြည့်ရှုနိုင်ပါသည်</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" onclick="switchTab('products')" class="bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i data-lucide="package" class="w-4 h-4"></i> Products စာရင်းသို့
+                        </button>
+                        <button type="button" onclick="switchTab('products'); openProductForm();" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center gap-1.5 shadow-md shadow-amber-600/20">
+                            <i data-lucide="plus" class="w-4 h-4"></i> ပစ္စည်းအသစ် ထည့်မည်
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Record Summary Stats -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="p-4 rounded-3xl bg-gradient-to-br from-emerald-50 to-white border border-emerald-200 shadow-sm flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                            <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-emerald-800 block truncate">ယနေ့တင်သော Product</span>
+                            <h3 id="recStatToday" class="text-xl font-black text-emerald-950 leading-tight mt-0.5">0 မျိုး</h3>
+                            <span id="recStatTodayDate" class="text-[10px] font-semibold text-emerald-700">-</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-3xl bg-white border border-stone-200 shadow-sm flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="image-plus" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-stone-500 block truncate">ယနေ့ Record အသေးစိတ်</span>
+                            <h3 id="recStatTodayBreakdown" class="text-sm font-black text-stone-900 leading-tight mt-1">အသစ် 0 • Edit 0</h3>
+                            <span id="recStatTodayPhotos" class="text-[10px] font-semibold text-amber-700">📷 ပုံတင်ပြီး: 0</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-3xl bg-white border border-stone-200 shadow-sm flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="history" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-stone-500 block truncate">Record ရှိသော ရက်ပေါင်း</span>
+                            <h3 id="recStatTotalDays" class="text-xl font-black text-stone-900 leading-tight mt-0.5">0 ရက်</h3>
+                            <span class="text-[10px] font-semibold text-stone-400">Date အလိုက် စုစည်းထား</span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-3xl bg-white border border-stone-200 shadow-sm flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[11px] font-bold text-stone-500 block truncate">စုစုပေါင်း Record</span>
+                            <h3 id="recStatTotalCount" class="text-xl font-black text-stone-900 leading-tight mt-0.5">0 ခု</h3>
+                            <span id="recStatTotalUploaded" class="text-[10px] font-semibold text-purple-700">ပုံတင်ပြီး Product: 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Record Date & Search Filter Bar -->
+                <div class="bg-white p-4 rounded-3xl border border-stone-200 shadow-sm space-y-3 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <!-- Quick Date Range Pills -->
+                        <div class="flex flex-wrap items-center gap-1.5" id="recordRangeButtons">
+                            <button type="button" data-range="all" onclick="setProductRecordRange('all')" class="rec-range-btn px-3 py-1.5 rounded-xl font-bold transition bg-emerald-600 text-white shadow-xs">📅 Date အလိုက် အားလုံး</button>
+                            <button type="button" data-range="today" onclick="setProductRecordRange('today')" class="rec-range-btn px-3 py-1.5 rounded-xl font-bold transition bg-stone-100 hover:bg-stone-200 text-stone-700">ယနေ့ (Today)</button>
+                            <button type="button" data-range="yesterday" onclick="setProductRecordRange('yesterday')" class="rec-range-btn px-3 py-1.5 rounded-xl font-bold transition bg-stone-100 hover:bg-stone-200 text-stone-700">မနေ့က (Yesterday)</button>
+                            <button type="button" data-range="7days" onclick="setProductRecordRange('7days')" class="rec-range-btn px-3 py-1.5 rounded-xl font-bold transition bg-stone-100 hover:bg-stone-200 text-stone-700">၇ ရက်အတွင်း</button>
+                        </div>
+
+                        <!-- Exact Date Picker -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label for="recordDatePicker" class="font-bold text-stone-700 whitespace-nowrap flex items-center gap-1">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-600"></i> ရက်စွဲရွေးရန်:
+                            </label>
+                            <input type="date" id="recordDatePicker" onchange="handleProductRecordDatePick()" class="px-3 py-1.5 rounded-xl border border-stone-300 bg-white text-xs font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <button type="button" id="btnClearRecordDate" onclick="clearProductRecordDatePick()" class="hidden px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px] transition">
+                                ရက်စွဲဖျက်မည်
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                            <input type="text" id="recordSearchInput" oninput="renderProductRecords()" placeholder="Product အမည်၊ Code၊ အမျိုးအစား၊ တင်သူအမည် ဖြင့် ရှာဖွေရန်..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs transition">
+                        </div>
+                        <select id="recordActionFilter" onchange="renderProductRecords()" class="py-2 px-3 rounded-xl border border-stone-300 bg-white font-bold text-xs text-stone-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ALL">Record အားလုံး (All)</option>
+                            <option value="added">➕ အသစ်ထည့်ထားသော (New)</option>
+                            <option value="edited">✏️ Edit / ပုံတင်ထားသော (Edited)</option>
+                            <option value="has_photo">📷 ပုံတင်ပြီးသားသာ (With Photo)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-stone-100 text-[11px] text-stone-500">
+                        <span id="recordFilterSummary">ပြသထားသော Record: <strong class="text-stone-900">0</strong> ခု</span>
+                        <span id="recordActiveDateLabel" class="font-bold text-emerald-700"></span>
+                    </div>
+                </div>
+
+                <!-- Date-Grouped Product Records Container -->
+                <div id="productRecordsContainer" class="space-y-4">
                     <!-- Populated dynamically -->
                 </div>
             </section>

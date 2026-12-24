@@ -3420,16 +3420,43 @@ Store Information:
 
         function renderAdminProducts() {
             const container = document.getElementById('adminProductsTable');
+            if (!container) return;
             container.innerHTML = '';
-            (shopData.products || []).forEach(p => {
+            const hasUploadedImg = (p) => {
+                if (typeof p.hasUploadedImage === 'boolean') return p.hasUploadedImage;
+                const img = String(p.image || '').trim();
+                if (img && !img.toLowerCase().includes('pontpont_logo.jpg')) return true;
+                return Array.isArray(p.colors) && p.colors.some(c => {
+                    const ci = String(c && c.image ? c.image : '').trim();
+                    return ci && !ci.toLowerCase().includes('pontpont_logo.jpg');
+                });
+            };
+            const sorted = [...(shopData.products || [])].map((p, idx) => ({ p, idx })).sort((a, b) => {
+                const aImg = hasUploadedImg(a.p), bImg = hasUploadedImg(b.p);
+                const aEd = Boolean(a.p.updatedAt || a.p.createdAt || a.p.lastAction);
+                const bEd = Boolean(b.p.updatedAt || b.p.createdAt || b.p.lastAction);
+                const tA = (aImg && aEd) ? 0 : (aImg ? 1 : (aEd ? 2 : 3));
+                const tB = (bImg && bEd) ? 0 : (bImg ? 1 : (bEd ? 2 : 3));
+                if (tA !== tB) return tA - tB;
+                if (tA <= 2) {
+                    const msA = Date.parse(a.p.updatedAt || a.p.createdAt || '') || 0;
+                    const msB = Date.parse(b.p.updatedAt || b.p.createdAt || '') || 0;
+                    if (msA !== msB) return msB - msA;
+                }
+                return a.idx - b.idx;
+            }).map(x => x.p);
+
+            sorted.forEach(p => {
+                const hasImg = hasUploadedImg(p);
                 const div = document.createElement('div');
-                div.className = 'flex items-center gap-3 p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs';
+                div.className = `flex items-center gap-3 p-3 rounded-2xl bg-stone-50 border ${hasImg ? 'border-emerald-200' : 'border-stone-200'} text-xs`;
                 div.innerHTML = `
                     <img src="${escapeHtml(p.image)}" class="w-12 h-12 rounded-xl object-cover border border-stone-200">
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             ${p.productCode ? `<span class="bg-stone-900 text-amber-300 font-mono font-bold px-1.5 py-0.5 rounded text-[10px]">${escapeHtml(p.productCode)}</span>` : ''}
                             <h5 class="font-bold text-stone-900 truncate">${escapeHtml(p.nameEn)}</h5>
+                            ${hasImg ? `<span class="bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded text-[10px]">📷 ပုံတင်ပြီး</span>` : ''}
                         </div>
                         <p class="text-stone-500">${escapeHtml(p.category)} • ဈေးနှုန်း: ${p.price.toLocaleString()} Ks${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="line-through text-stone-400">${p.originalPrice.toLocaleString()} Ks</span>` : ''} • ${p.outOfStock ? '<span class="text-red-600 font-bold">Out of Stock</span>' : '<span class="text-emerald-700 font-bold">In Stock</span>'}</p>
                     </div>

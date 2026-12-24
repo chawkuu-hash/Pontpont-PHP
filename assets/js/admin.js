@@ -186,6 +186,7 @@
                 'overview': ['ခြုံငုံသုံးသပ်ချက် (Overview)', 'အရောင်းအချက်အလက်များနှင့် လုပ်ငန်းအကျဉ်းချုပ်'],
                 'orders': ['အော်ဒါများ စီမံခန့်ခွဲမှု (Orders)', 'မှာယူထားသော အော်ဒါများကို အတည်ပြုခြင်းနှင့် ပို့ဆောင်ခြင်း'],
                 'products': ['ကုန်ပစ္စည်းများ စီမံခြင်း (Products)', 'ပစ္စည်းအသစ်ထည့်သွင်းခြင်း၊ ဈေးနှုန်းနှင့် ပစ္စည်းအခြေအနေ (Out of Stock) စီမံခြင်း'],
+                'product-records': ['ယနေ့တင်သော Product များ (Record)', 'နေ့စဉ် ပုံတင်ပြီး / Edit ပြုလုပ်ထားသော ကုန်ပစ္စည်း မှတ်တမ်းများ (Date အလိုက် Record ကြည့်ရှုခြင်း)'],
                 'categories': ['အမျိုးအစားများ စီမံခန့်ခွဲမှု (Categories)', 'အိတ်အမျိုးအစား အသစ်ထည့်သွင်းခြင်းနှင့် စီမံခြင်း'],
                 'announcements': ['သတင်းနှင့် ပရိုးမိုးရှင်းများ (News)', 'စတိုးဆိုင် ကြေညာချက်များနှင့် Discount ကူပွန်များ'],
                 'chat-history': ['User AI Chat မှတ်တမ်း (AI Chat History)', 'ဝယ်ယူသူများနှင့် AI Chatbot စကားပြောဆိုထားသည့် မှတ်တမ်းများကို ကြည့်ရှုစစ်ဆေးခြင်း'],
@@ -214,6 +215,9 @@
                 populateMarketingProductOptions();
                 loadMarketingPlans();
             }
+            if (tab === 'product-records') {
+                renderProductRecords();
+            }
 
             lucide.createIcons();
         }
@@ -224,6 +228,7 @@
             renderOrders();
             renderReports();
             renderProducts();
+            renderProductRecords();
             renderCategories();
             renderAnnouncements();
             renderCoupons();
@@ -285,6 +290,12 @@
 
             document.getElementById('badgeOrdersCount').innerText = orders.length;
             document.getElementById('badgeProductsCount').innerText = (shopData.products || []).length;
+            const todayBadgeEl = document.getElementById('badgeTodayProductsCount');
+            if (todayBadgeEl) {
+                const todayYmd = getMyanmarTodayDateStr();
+                const todayRecCount = (shopData.productRecords || []).filter(r => r.recordDate === todayYmd).length;
+                todayBadgeEl.innerText = todayRecCount;
+            }
             if (document.getElementById('badgeCategoriesCount')) {
                 document.getElementById('badgeCategoriesCount').innerText = (shopData.categories || []).length;
             }
@@ -1231,6 +1242,151 @@
 
         let adminProductSearchQuery = '';
         let adminSelectedCategory = 'ALL';
+        let adminProductStatusFilter = 'ALL'; // 'ALL' | 'UPLOADED_OR_EDITED' | 'NO_IMAGE'
+
+        function isProductUploadedImage(p) {
+            if (!p) return false;
+            if (typeof p.hasUploadedImage === 'boolean') return p.hasUploadedImage;
+            const img = String(p.image || '').trim();
+            if (img && !img.toLowerCase().includes('pontpont_logo.jpg')) return true;
+            if (Array.isArray(p.colors)) {
+                return p.colors.some(c => {
+                    const cImg = String(c && c.image ? c.image : '').trim();
+                    return cImg && !cImg.toLowerCase().includes('pontpont_logo.jpg');
+                });
+            }
+            return false;
+        }
+
+        function isProductEditedOrAdded(p) {
+            return Boolean(p && (p.updatedAt || p.createdAt || p.lastAction));
+        }
+
+        function getProductActivityTimestampMs(p) {
+            if (!p) return 0;
+            const raw = p.updatedAt || p.createdAt || '';
+            if (!raw) return 0;
+            const ms = Date.parse(raw);
+            return Number.isFinite(ms) ? ms : 0;
+        }
+
+        function sortAdminProductsForView(products) {
+            return [...(products || [])].map((p, idx) => ({ p, idx })).sort((a, b) => {
+                const pa = a.p;
+                const pb = b.p;
+                const aImg = isProductUploadedImage(pa);
+                const bImg = isProductUploadedImage(pb);
+                const aEdited = isProductEditedOrAdded(pa);
+                const bEdited = isProductEditedOrAdded(pb);
+
+                // Priority tiers:
+                // 0 = Uploaded photo + Edited/Added (topmost)
+                // 1 = Uploaded photo (existing real product photos)
+                // 2 = Edited/Added (no custom photo yet)
+                // 3 = Placeholder logo & untouched Excel imports (bottom)
+                const tierA = (aImg && aEdited) ? 0 : (aImg ? 1 : (aEdited ? 2 : 3));
+                const tierB = (bImg && bEdited) ? 0 : (bImg ? 1 : (bEdited ? 2 : 3));
+                if (tierA !== tierB) return tierA - tierB;
+
+                if (tierA <= 2) {
+                    const tsA = getProductActivityTimestampMs(pa);
+                    const tsB = getProductActivityTimestampMs(pb);
+                    if (tsA !== tsB) return tsB - tsA; // Most recently edited/uploaded first
+                }
+
+                const soA = Number(pa.sortOrder ?? 0);
+                const soB = Number(pb.sortOrder ?? 0);
+                if (soA !== soB) return soA - soB;
+                return a.idx - b.idx;
+            }).map(item => item.p);
+        }
+
+        function getMyanmarTodayDateStr() {
+            if (shopData && typeof shopData.todayDateMm === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(shopData.todayDateMm)) {
+                return shopData.todayDateMm;
+            }
+            const mm = new Date(Date.now() + 23400 * 1000);
+            const y = mm.getUTCFullYear();
+            const m = String(mm.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(mm.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function shiftYmdDate(ymd, deltaDays) {
+            const parts = String(ymd || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return ymd;
+            const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + deltaDays));
+            const y = dt.getUTCFullYear();
+            const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            const d = String(dt.getUTCDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatMyanmarDateTime(isoStr, timeOnly = false) {
+            if (!isoStr) return '';
+            const ms = Date.parse(isoStr);
+            if (!Number.isFinite(ms)) return String(isoStr);
+            const mm = new Date(ms + 23400 * 1000);
+            const dd = String(mm.getUTCDate()).padStart(2, '0');
+            const mo = String(mm.getUTCMonth() + 1).padStart(2, '0');
+            const yr = mm.getUTCFullYear();
+            let hr = mm.getUTCHours();
+            const min = String(mm.getUTCMinutes()).padStart(2, '0');
+            const ampm = hr >= 12 ? 'PM' : 'AM';
+            hr = hr % 12;
+            if (hr === 0) hr = 12;
+            const timePart = `${hr}:${min} ${ampm}`;
+            return timeOnly ? timePart : `${dd}/${mo}/${yr} ${timePart}`;
+        }
+
+        function formatRecordDateHeading(ymd, todayYmd) {
+            const yesterdayYmd = shiftYmdDate(todayYmd, -1);
+            const parts = String(ymd || '').split('-').map(Number);
+            let pretty = ymd;
+            if (parts.length === 3 && !parts.some(isNaN)) {
+                const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                const dd = String(parts[2]).padStart(2, '0');
+                const mon = monthsEn[(parts[1] - 1)] || parts[1];
+                pretty = `${dd} ${mon} ${parts[0]}`;
+            }
+            if (ymd === todayYmd) {
+                return { label: `${pretty} — ယနေ့ (Today Record)`, isToday: true, isYesterday: false };
+            }
+            if (ymd === yesterdayYmd) {
+                return { label: `${pretty} — မနေ့က (Yesterday Record)`, isToday: false, isYesterday: true };
+            }
+            return { label: `${pretty} (Record)`, isToday: false, isYesterday: false };
+        }
+
+        function selectAdminProductStatus(status) {
+            adminProductStatusFilter = status || 'ALL';
+            renderProductStatusPills();
+            renderProductsList();
+        }
+
+        function renderProductStatusPills() {
+            const box = document.getElementById('adminProductStatusButtons');
+            if (!box) return;
+            const all = shopData.products || [];
+            const uploadedOrEditedCount = all.filter(p => isProductUploadedImage(p) || isProductEditedOrAdded(p)).length;
+            const noImageCount = all.filter(p => !isProductUploadedImage(p)).length;
+
+            const btnCls = (active, activeClasses) => active
+                ? `px-3 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap shadow-xs ${activeClasses}`
+                : 'px-3 py-1 rounded-full text-[11px] font-bold transition whitespace-nowrap bg-stone-100 hover:bg-stone-200 text-stone-600';
+
+            box.innerHTML = `
+                <button type="button" onclick="selectAdminProductStatus('ALL')" class="${btnCls(adminProductStatusFilter === 'ALL', 'bg-stone-900 text-white')}">
+                    အားလုံး (${all.length})
+                </button>
+                <button type="button" onclick="selectAdminProductStatus('UPLOADED_OR_EDITED')" class="${btnCls(adminProductStatusFilter === 'UPLOADED_OR_EDITED', 'bg-emerald-600 text-white')}">
+                    📷 ပုံတင်ပြီး / Edit ပြီး (${uploadedOrEditedCount})
+                </button>
+                <button type="button" onclick="selectAdminProductStatus('NO_IMAGE')" class="${btnCls(adminProductStatusFilter === 'NO_IMAGE', 'bg-amber-600 text-white')}">
+                    🖼️ ပုံမတင်ရသေး (${noImageCount})
+                </button>
+            `;
+        }
 
         function handleAdminProductFilter() {
             const searchInput = document.getElementById('adminProductSearch');
@@ -1244,6 +1400,7 @@
                 else clearBtn.classList.add('hidden');
             }
 
+            renderProductStatusPills();
             renderCategoryPills();
             renderProductsList();
             updateLastProductsBackupLabel();
@@ -1270,6 +1427,7 @@
             if (searchInput) searchInput.value = '';
             const catSelect = document.getElementById('adminProductCategoryFilter');
             if (catSelect) catSelect.value = 'ALL';
+            adminProductStatusFilter = 'ALL';
             handleAdminProductFilter();
         }
 
@@ -1308,6 +1466,7 @@
                 catSelect.value = currentVal;
             }
 
+            renderProductStatusPills();
             renderCategoryPills();
             renderProductsList();
             updateLastProductsBackupLabel();
@@ -1318,8 +1477,14 @@
             if (!container) return;
             container.innerHTML = '';
 
-            const allProducts = shopData.products || [];
+            const allProducts = sortAdminProductsForView(shopData.products || []);
             const filtered = allProducts.filter(p => {
+                // Photo / Edit status filter
+                if (adminProductStatusFilter === 'UPLOADED_OR_EDITED') {
+                    if (!isProductUploadedImage(p) && !isProductEditedOrAdded(p)) return false;
+                } else if (adminProductStatusFilter === 'NO_IMAGE') {
+                    if (isProductUploadedImage(p)) return false;
+                }
                 // Category match
                 if (adminSelectedCategory !== 'ALL') {
                     const matchCat = (p.category === adminSelectedCategory) ||
@@ -1352,7 +1517,7 @@
             }
             const filterState = document.getElementById('adminProductsFilterState');
             if (filterState) {
-                if (adminSelectedCategory !== 'ALL' || adminProductSearchQuery) {
+                if (adminSelectedCategory !== 'ALL' || adminProductSearchQuery || adminProductStatusFilter !== 'ALL') {
                     filterState.innerHTML = `<button type="button" onclick="clearAllProductFilters()" class="text-amber-700 hover:text-amber-800 underline font-bold flex items-center gap-1">Filter ဖျက်မည် (Reset)</button>`;
                 } else {
                     filterState.innerHTML = '';
@@ -1377,8 +1542,10 @@
             }
 
             filtered.forEach(p => {
+                const hasImg = isProductUploadedImage(p);
+                const actTime = p.updatedAt || p.createdAt || '';
                 const div = document.createElement('div');
-                div.className = 'bg-white p-4 rounded-3xl border border-stone-200 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-xs hover:border-amber-200 transition';
+                div.className = `bg-white p-4 rounded-3xl border ${hasImg ? 'border-emerald-200/80' : 'border-stone-200'} shadow-sm flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-xs hover:border-amber-200 transition`;
                 div.innerHTML = `
                     <div class="flex items-start sm:items-center gap-3 flex-1 min-w-0">
                     <img src="${escapeHtml(p.image)}" class="w-14 h-14 rounded-2xl object-cover border border-stone-200 flex-shrink-0" onerror="this.src='https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=200'">
@@ -1386,6 +1553,11 @@
                         <div class="flex items-center gap-2 flex-wrap">
                             ${p.productCode ? `<span class="bg-stone-900 text-amber-300 font-mono font-bold px-2 py-0.5 rounded text-[10px]">${escapeHtml(p.productCode)}</span>` : ''}
                             <h5 class="font-extrabold text-stone-900 text-sm truncate">${escapeHtml(p.nameEn)}</h5>
+                            ${hasImg
+                                ? `<span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-[10px]">📷 ပုံတင်ပြီး</span>`
+                                : `<span class="bg-stone-100 text-stone-500 font-bold px-2 py-0.5 rounded text-[10px]">🖼️ ပုံမတင်ရသေး</span>`
+                            }
+                            ${actTime ? `<span class="bg-amber-50 text-amber-800 border border-amber-200 font-semibold px-2 py-0.5 rounded text-[10px]">${p.lastAction === 'added' ? '✨ အသစ်ထည့်' : '✏️ Edit ပြီး'}: ${escapeHtml(formatMyanmarDateTime(actTime))}</span>` : ''}
                             ${p.badge ? `<span class="bg-amber-100 text-amber-900 font-bold px-2 py-0.5 rounded text-[10px]">${escapeHtml(p.badge)}</span>` : ''}
                             ${p.isOnPromotion ? `<span class="bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded text-[10px]">🔥 Promo${p.promotionEndDate ? ` (${escapeHtml(p.promotionEndDate)} ထိ)` : ''}</span>` : ''}
                             ${p.hoverVideo ? `<span class="bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded text-[10px]">🎬 Hover Video</span>` : ''}
@@ -1423,6 +1595,280 @@
                 `;
                 container.appendChild(div);
             });
+            lucide.createIcons();
+        }
+
+        // ===================================================================
+        // TODAY'S UPLOADED PRODUCTS RECORD (DATE-GROUPED RECORD PAGE)
+        // ===================================================================
+        let productRecordRange = 'all'; // 'all' | 'today' | 'yesterday' | '7days' | 'custom'
+        let productRecordPickedDate = '';
+
+        function setProductRecordRange(range) {
+            productRecordRange = range || 'all';
+            if (range !== 'custom') {
+                productRecordPickedDate = '';
+                const picker = document.getElementById('recordDatePicker');
+                if (picker) picker.value = '';
+                const clearBtn = document.getElementById('btnClearRecordDate');
+                if (clearBtn) clearBtn.classList.add('hidden');
+            }
+            document.querySelectorAll('.rec-range-btn').forEach(btn => {
+                const isAct = btn.getAttribute('data-range') === productRecordRange;
+                btn.className = isAct
+                    ? 'rec-range-btn px-3 py-1.5 rounded-xl font-bold transition bg-emerald-600 text-white shadow-xs'
+                    : 'rec-range-btn px-3 py-1.5 rounded-xl font-bold transition bg-stone-100 hover:bg-stone-200 text-stone-700';
+            });
+            renderProductRecords();
+        }
+
+        function handleProductRecordDatePick() {
+            const picker = document.getElementById('recordDatePicker');
+            const val = picker ? picker.value.trim() : '';
+            const clearBtn = document.getElementById('btnClearRecordDate');
+            if (val) {
+                productRecordPickedDate = val;
+                productRecordRange = 'custom';
+                if (clearBtn) clearBtn.classList.remove('hidden');
+                document.querySelectorAll('.rec-range-btn').forEach(btn => {
+                    btn.className = 'rec-range-btn px-3 py-1.5 rounded-xl font-bold transition bg-stone-100 hover:bg-stone-200 text-stone-700';
+                });
+                renderProductRecords();
+            } else {
+                clearProductRecordDatePick();
+            }
+        }
+
+        function clearProductRecordDatePick() {
+            productRecordPickedDate = '';
+            const picker = document.getElementById('recordDatePicker');
+            if (picker) picker.value = '';
+            const clearBtn = document.getElementById('btnClearRecordDate');
+            if (clearBtn) clearBtn.classList.add('hidden');
+            setProductRecordRange('all');
+        }
+
+        function openProductEditFromRecord(productId) {
+            const exists = (shopData.products || []).some(p => p.id === productId);
+            if (!exists) {
+                alert('ဤ Product ကို Products စာရင်းမှ ဖျက်ပြီးဖြစ်နေပါသည်။');
+                return;
+            }
+            switchTab('products');
+            editProduct(productId);
+        }
+
+        function renderProductRecords() {
+            const container = document.getElementById('productRecordsContainer');
+            const allRecords = Array.isArray(shopData.productRecords) ? shopData.productRecords : [];
+            const todayYmd = getMyanmarTodayDateStr();
+            const yesterdayYmd = shiftYmdDate(todayYmd, -1);
+            const sevenDaysStart = shiftYmdDate(todayYmd, -6);
+
+            // Compute summary stats
+            const todayRecs = allRecords.filter(r => r.recordDate === todayYmd);
+            const todayAdded = todayRecs.filter(r => r.actionType === 'added').length;
+            const todayEdited = todayRecs.length - todayAdded;
+            const todayPhotos = todayRecs.filter(r => Boolean(r.hasUploadedImage)).length;
+            const uniqueDates = new Set(allRecords.map(r => r.recordDate).filter(Boolean));
+            const totalUploadedProds = (shopData.products || []).filter(p => isProductUploadedImage(p)).length;
+
+            const setTxt = (id, text) => { const el = document.getElementById(id); if (el) el.innerText = text; };
+            setTxt('recStatToday', `${todayRecs.length.toLocaleString()} မျိုး`);
+            setTxt('recStatTodayDate', `Date: ${todayYmd}`);
+            setTxt('recStatTodayBreakdown', `အသစ် ${todayAdded} • Edit ${todayEdited}`);
+            setTxt('recStatTodayPhotos', `📷 ပုံတင်ပြီး: ${todayPhotos} မျိုး`);
+            setTxt('recStatTotalDays', `${uniqueDates.size.toLocaleString()} ရက်`);
+            setTxt('recStatTotalCount', `${allRecords.length.toLocaleString()} ခု`);
+            setTxt('recStatTotalUploaded', `ပုံတင်ပြီး Product: ${totalUploadedProds.toLocaleString()} မျိုး`);
+            setTxt('badgeTodayProductsCount', todayRecs.length);
+
+            if (!container) return;
+
+            const searchVal = (document.getElementById('recordSearchInput')?.value || '').trim().toLowerCase();
+            const actionFilter = document.getElementById('recordActionFilter')?.value || 'ALL';
+
+            const filtered = allRecords.filter(r => {
+                if (productRecordRange === 'today' && r.recordDate !== todayYmd) return false;
+                if (productRecordRange === 'yesterday' && r.recordDate !== yesterdayYmd) return false;
+                if (productRecordRange === '7days' && (r.recordDate < sevenDaysStart || r.recordDate > todayYmd)) return false;
+                if (productRecordRange === 'custom' && productRecordPickedDate && r.recordDate !== productRecordPickedDate) return false;
+
+                if (actionFilter === 'added' && r.actionType !== 'added') return false;
+                if (actionFilter === 'edited' && r.actionType !== 'edited') return false;
+                if (actionFilter === 'has_photo' && !r.hasUploadedImage) return false;
+
+                if (searchVal) {
+                    const hit = (r.nameEn && r.nameEn.toLowerCase().includes(searchVal)) ||
+                                (r.nameMm && r.nameMm.toLowerCase().includes(searchVal)) ||
+                                (r.productCode && r.productCode.toLowerCase().includes(searchVal)) ||
+                                (r.productId && r.productId.toLowerCase().includes(searchVal)) ||
+                                (r.category && r.category.toLowerCase().includes(searchVal)) ||
+                                (r.actorName && r.actorName.toLowerCase().includes(searchVal)) ||
+                                (r.recordDate && r.recordDate.includes(searchVal));
+                    if (!hit) return false;
+                }
+                return true;
+            });
+
+            // Group by recordDate (DESC)
+            const grouped = new Map();
+            filtered.forEach(r => {
+                const dt = r.recordDate || 'Unknown';
+                if (!grouped.has(dt)) grouped.set(dt, []);
+                grouped.get(dt).push(r);
+            });
+            const sortedDates = Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a));
+
+            const summaryEl = document.getElementById('recordFilterSummary');
+            if (summaryEl) {
+                summaryEl.innerHTML = `ပြသထားသော Record: <strong class="text-stone-900 font-extrabold">${filtered.length}</strong> ခု (${sortedDates.length} ရက်)`;
+            }
+            const activeLabelEl = document.getElementById('recordActiveDateLabel');
+            if (activeLabelEl) {
+                const modeLabels = {
+                    'all': 'Date အလိုက် Record အားလုံး (အသစ်ဆုံးရက် ထိပ်ဆုံး)',
+                    'today': `ယနေ့ Record (${todayYmd})`,
+                    'yesterday': `မနေ့က Record (${yesterdayYmd})`,
+                    '7days': `၇ ရက်အတွင်း Record (${sevenDaysStart} မှ ${todayYmd})`,
+                    'custom': `ရွေးချယ်ထားသော ရက်စွဲ Record: ${productRecordPickedDate}`
+                };
+                activeLabelEl.innerText = modeLabels[productRecordRange] || '';
+            }
+
+            const existingProductIds = new Set((shopData.products || []).map(p => p.id));
+            let html = '';
+
+            // Always show Today's Record section at the top when viewing 'all' or 'today' and Today has 0 records yet (no search/action filter hiding it)
+            const showEmptyTodayBanner = (productRecordRange === 'all' || productRecordRange === 'today') &&
+                                         !grouped.has(todayYmd) &&
+                                         !searchVal &&
+                                         actionFilter === 'ALL';
+            if (showEmptyTodayBanner) {
+                const todayHead = formatRecordDateHeading(todayYmd, todayYmd);
+                html += `
+                    <div class="bg-white rounded-3xl border-2 border-emerald-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 bg-gradient-to-r from-emerald-50 to-white border-b border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                    <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                                </span>
+                                <div>
+                                    <h5 class="font-black text-emerald-950 text-sm">${escapeHtml(todayHead.label)}</h5>
+                                    <p class="text-[11px] text-emerald-700 font-semibold">Date: ${escapeHtml(todayYmd)}</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">Record: 0 မျိုး</span>
+                        </div>
+                        <div class="p-6 text-center space-y-2.5">
+                            <p class="text-xs font-bold text-stone-600">ယနေ့ (${escapeHtml(todayYmd)}) အတွက် Product အသစ် (သို့) Edit / ပုံတင်ထားသော Record မရှိသေးပါ။</p>
+                            <p class="text-[11px] text-stone-400">Product အသစ်ထည့်ခြင်း သို့မဟုတ် Edit ပြီး ပုံတင်လိုက်ပါက ဤနေရာတွင် ယနေ့ Record အဖြစ် အလိုအလျောက် မှတ်တမ်းတင်ပေးပါမည်။</p>
+                            <div class="pt-1 flex items-center justify-center gap-2">
+                                <button type="button" onclick="switchTab('products'); openProductForm();" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">+ ပစ္စည်းအသစ် ထည့်မည်</button>
+                                <button type="button" onclick="switchTab('products')" class="px-4 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition">Products Edit လုပ်မည်</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (sortedDates.length === 0 && !showEmptyTodayBanner) {
+                html += `
+                    <div class="bg-white p-12 rounded-3xl border border-stone-200 text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                            <i data-lucide="calendar-x" class="w-6 h-6"></i>
+                        </div>
+                        <h5 class="font-extrabold text-stone-800 text-sm">ရွေးချယ်ထားသော ရက်စွဲ / ရှာဖွေမှုအတွက် Record မတွေ့ရှိပါ</h5>
+                        <p class="text-xs text-stone-500">အခြားရက်စွဲ သို့မဟုတ် "Date အလိုက် အားလုံး" ကို ရွေးချယ်ကြည့်ပါ</p>
+                        <button type="button" onclick="clearProductRecordDatePick()" class="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-stone-800 transition">
+                            Record အားလုံး ပြန်ကြည့်မည်
+                        </button>
+                    </div>
+                `;
+                container.innerHTML = html;
+                lucide.createIcons();
+                return;
+            }
+
+            sortedDates.forEach(dateKey => {
+                const items = grouped.get(dateKey) || [];
+                const head = formatRecordDateHeading(dateKey, todayYmd);
+                const addedCnt = items.filter(r => r.actionType === 'added').length;
+                const editedCnt = items.length - addedCnt;
+                const photoCnt = items.filter(r => Boolean(r.hasUploadedImage)).length;
+
+                const borderCls = head.isToday ? 'border-2 border-emerald-300' : 'border border-stone-200';
+                const headerBg = head.isToday
+                    ? 'bg-gradient-to-r from-emerald-50 via-emerald-50/60 to-white border-emerald-200'
+                    : 'bg-stone-50/90 border-stone-200';
+                const iconBg = head.isToday ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-amber-300';
+
+                html += `
+                    <div class="bg-white rounded-3xl ${borderCls} shadow-sm overflow-hidden">
+                        <div class="px-4 sm:px-5 py-3.5 ${headerBg} border-b flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+                                    <i data-lucide="${head.isToday ? 'calendar-check' : 'calendar'}" class="w-4 h-4"></i>
+                                </span>
+                                <div>
+                                    <h5 class="font-black ${head.isToday ? 'text-emerald-950' : 'text-stone-900'} text-sm">${escapeHtml(head.label)}</h5>
+                                    <p class="text-[11px] ${head.isToday ? 'text-emerald-700' : 'text-stone-500'} font-semibold">Date: ${escapeHtml(dateKey)} • ➕ အသစ် ${addedCnt} • ✏️ Edit ${editedCnt} • 📷 ပုံတင်ပြီး ${photoCnt}</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full ${head.isToday ? 'bg-emerald-600 text-white' : 'bg-stone-900 text-amber-300'} text-xs font-extrabold whitespace-nowrap">
+                                Record: ${items.length} မျိုး
+                            </span>
+                        </div>
+
+                        <div class="divide-y divide-stone-100">
+                            ${items.map((r, idx) => {
+                                const stillExists = existingProductIds.has(r.productId);
+                                const isAdded = r.actionType === 'added';
+                                const hasImg = Boolean(r.hasUploadedImage);
+                                const timeLabel = formatMyanmarDateTime(r.createdAt, true);
+                                return `
+                                    <div class="p-3.5 sm:px-5 hover:bg-stone-50/70 transition flex flex-col sm:flex-row sm:items-center gap-3 text-xs">
+                                        <div class="flex items-start sm:items-center gap-3 flex-1 min-w-0">
+                                            <span class="w-6 h-6 rounded-full bg-stone-100 text-stone-600 font-black text-[10px] flex items-center justify-center shrink-0">${idx + 1}</span>
+                                            <img src="${escapeHtml(r.image || 'assets/images/pontpont_logo.jpg')}" class="w-12 h-12 rounded-2xl object-cover border border-stone-200 shrink-0" onerror="this.src='assets/images/pontpont_logo.jpg'">
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    ${r.productCode ? `<span class="bg-stone-900 text-amber-300 font-mono font-bold px-2 py-0.5 rounded text-[10px]">${escapeHtml(r.productCode)}</span>` : ''}
+                                                    <h6 class="font-extrabold text-stone-900 text-xs sm:text-sm truncate">${escapeHtml(r.nameEn || r.nameMm)}</h6>
+                                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold ${isAdded ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">
+                                                        ${isAdded ? '➕ အသစ်ထည့် Record' : '✏️ Edit Record'}
+                                                    </span>
+                                                    ${hasImg
+                                                        ? `<span class="bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded text-[10px]">📷 ပုံတင်ပြီး</span>`
+                                                        : `<span class="bg-stone-100 text-stone-500 font-bold px-2 py-0.5 rounded text-[10px]">🖼️ ပုံမတင်ရသေး</span>`
+                                                    }
+                                                </div>
+                                                ${r.nameMm && r.nameMm !== r.nameEn ? `<p class="text-stone-500 text-[11px] truncate mt-0.5">${escapeHtml(r.nameMm)}</p>` : ''}
+                                                <div class="flex flex-wrap items-center gap-2 sm:gap-3 mt-1 text-[11px] text-stone-500 font-semibold">
+                                                    <span class="bg-stone-100 text-stone-700 px-2 py-0.5 rounded text-[10px] font-bold">${escapeHtml(r.categoryMm || r.category)}</span>
+                                                    <span>ဈေးနှုန်း: <strong class="text-amber-700">${Number(r.price || 0).toLocaleString()} Ks</strong></span>
+                                                    ${timeLabel ? `<span>🕒 ${escapeHtml(timeLabel)}</span>` : ''}
+                                                    ${r.actorName ? `<span>👤 ${escapeHtml(r.actorName)}</span>` : ''}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center gap-2 shrink-0 pl-9 sm:pl-0">
+                                            ${stillExists
+                                                ? `<button type="button" onclick="openProductEditFromRecord('${escapeHtml(r.productId)}')" class="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 rounded-xl font-bold text-xs transition flex items-center gap-1">
+                                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+                                                </button>`
+                                                : `<span class="px-2.5 py-1 rounded-xl bg-red-50 text-red-600 border border-red-200 text-[10px] font-bold">ဖျက်ပြီး</span>`
+                                            }
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
             lucide.createIcons();
         }
 

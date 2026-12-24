@@ -116,6 +116,129 @@ function ensureSchemaUpdated($pdo) {
         if (!$colHoverVideo->fetch()) {
             $pdo->exec("ALTER TABLE `products` ADD COLUMN `hoverVideo` VARCHAR(500) DEFAULT NULL AFTER `image`");
         }
+        $colProdCreated = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'createdAt'");
+        if (!$colProdCreated->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `createdAt` VARCHAR(50) DEFAULT NULL AFTER `sortOrder`");
+        }
+        $colProdUpdated = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'updatedAt'");
+        if (!$colProdUpdated->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `updatedAt` VARCHAR(50) DEFAULT NULL AFTER `createdAt`");
+        }
+        $colProdUpdatedBy = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'updatedBy'");
+        if (!$colProdUpdatedBy->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `updatedBy` VARCHAR(100) DEFAULT NULL AFTER `updatedAt`");
+        }
+        $colProdLastAction = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'lastAction'");
+        if (!$colProdLastAction->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `lastAction` VARCHAR(20) DEFAULT NULL AFTER `updatedBy`");
+        }
+
+        // 1d. Ensure product_records table exists (Daily product upload/edit record log)
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `product_records` (
+            `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            `productId` VARCHAR(50) NOT NULL,
+            `productCode` VARCHAR(255) DEFAULT NULL,
+            `nameEn` VARCHAR(255) NOT NULL,
+            `nameMm` VARCHAR(255) NOT NULL,
+            `category` VARCHAR(50) NOT NULL,
+            `categoryMm` VARCHAR(100) DEFAULT NULL,
+            `price` INT NOT NULL DEFAULT 0,
+            `image` TEXT NOT NULL,
+            `hasUploadedImage` TINYINT(1) NOT NULL DEFAULT 0,
+            `actionType` VARCHAR(20) NOT NULL DEFAULT 'added',
+            `recordDate` VARCHAR(10) NOT NULL,
+            `actorName` VARCHAR(100) DEFAULT NULL,
+            `actorEmail` VARCHAR(150) DEFAULT NULL,
+            `createdAt` VARCHAR(50) NOT NULL,
+            UNIQUE KEY `uniq_pr_product_date` (`productId`, `recordDate`),
+            INDEX `idx_pr_date` (`recordDate`),
+            INDEX `idx_pr_product` (`productId`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+        // 1e. One-time smart backfill for previously uploaded products (extracts timestamp from uploaded image filenames or filemtime)
+        try {
+            $bfStmt = $pdo->prepare("SELECT `value` FROM `settings` WHERE `key` = 'product_records_backfilled_v1' LIMIT 1");
+            $bfStmt->execute();
+            if ($bfStmt->fetchColumn() !== '1') {
+                $pRows = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, price, image, colorsJson, createdAt, updatedAt FROM products")->fetchAll(PDO::FETCH_ASSOC);
+                $updProdTs = $pdo->prepare("UPDATE products SET createdAt = COALESCE(createdAt, ?), updatedAt = COALESCE(updatedAt, ?), lastAction = COALESCE(lastAction, ?) WHERE id = ?");
+                $insRec = $pdo->prepare("INSERT IGNORE INTO product_records (productId, productCode, nameEn, nameMm, category, categoryMm, price, image, hasUploadedImage, actionType, recordDate, actorName, actorEmail, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                $rootDir = realpath(__DIR__ . '/..') ?: (__DIR__ . '/..');
+                $nowMax = time() + 86400;
+
+                foreach ($pRows as $pr) {
+                    $img = trim((string)($pr['image'] ?? ''));
+                    $colors = json_decode((string)($pr['colorsJson'] ?? '[]'), true);
+                    if (!is_array($colors)) $colors = [];
+
+                    $imgCandidates = [];
+                    if ($img !== '' && stripos($img, 'pontpont_logo.jpg') === false) {
+                        $imgCandidates[] = $img;
+                    }
+                    foreach ($colors as $c) {
+                        $cImg = trim((string)($c['image'] ?? ''));
+                        if ($cImg !== '' && stripos($cImg, 'pontpont_logo.jpg') === false) {
+                            $imgCandidates[] = $cImg;
+                        }
+                    }
+
+                    if (empty($imgCandidates)) {
+                        continue; // Placeholder logo only (unedited Excel import)
+                    }
+
+                    $bestTs = 0;
+                    foreach ($imgCandidates as $cand) {
+                        if (preg_match('/_(\d{10})\.(?:jpg|jpeg|png|webp|gif)(?:\?.*)?$/i', $cand, $m)) {
+                            $ts = (int)$m[1];
+                            if ($ts > 1600000000 && $ts <= $nowMax && $ts > $bestTs) {
+                                $bestTs = $ts;
+                            }
+                        } elseif (strpos($cand, 'assets/uploads/') === 0) {
+                            $fullPath = $rootDir . '/' . ltrim($cand, '/');
+                            if (is_file($fullPath)) {
+                                $mt = (int)@filemtime($fullPath);
+                                if ($mt > 1600000000 && $mt <= $nowMax && $mt > $bestTs) {
+                                    $bestTs = $mt;
+                                }
+                            }
+                        }
+                    }
+
+                    if ($bestTs === 0 && preg_match('/^pp-bag-(\d{10,13})$/', (string)$pr['id'], $m)) {
+                        $rawTs = (int)$m[1];
+                        if ($rawTs > 9999999999) $rawTs = (int)floor($rawTs / 1000);
+                        if ($rawTs > 1600000000 && $rawTs <= $nowMax) {
+                            $bestTs = $rawTs;
+                        }
+                    }
+
+                    if ($bestTs > 0) {
+                        $isoUtc = gmdate('Y-m-d\TH:i:s\Z', $bestTs);
+                        $mmDate = gmdate('Y-m-d', $bestTs + 23400);
+                        $actType = (strpos((string)$pr['id'], 'pp-item-') === 0) ? 'edited' : 'added';
+                        $updProdTs->execute([$isoUtc, $isoUtc, $actType, (string)$pr['id']]);
+                        $insRec->execute([
+                            (string)$pr['id'],
+                            !empty($pr['productCode']) ? (string)$pr['productCode'] : null,
+                            (string)($pr['nameEn'] ?? ''),
+                            (string)($pr['nameMm'] ?? ''),
+                            (string)($pr['category'] ?? ''),
+                            (string)($pr['categoryMm'] ?? ''),
+                            (int)($pr['price'] ?? 0),
+                            $img !== '' ? $img : $imgCandidates[0],
+                            1,
+                            $actType,
+                            $mmDate,
+                            'Admin',
+                            null,
+                            $isoUtc
+                        ]);
+                    }
+                }
+
+                $pdo->exec("INSERT INTO `settings` (`key`, `value`) VALUES ('product_records_backfilled_v1', '1') ON DUPLICATE KEY UPDATE `value` = '1'");
+            }
+        } catch (\Throwable $bfErr) {}
 
         // 2. Ensure coupons table exists
         $pdo->exec("CREATE TABLE IF NOT EXISTS `coupons` (
