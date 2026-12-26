@@ -77,11 +77,14 @@ $seo = buildStorefrontSeoContext($pdo, [
     <script>
       window.fbAsyncInit = function() {
         FB.init({
-          appId      : '1682127363554400',
+          appId      : '<?php echo htmlspecialchars((!empty($seo['facebookAppId']) && preg_match('/^\d+$/', $seo['facebookAppId'])) ? $seo['facebookAppId'] : '1008552955061918', ENT_QUOTES, 'UTF-8'); ?>',
+          cookie     : true,
           xfbml      : true,
           version    : 'v27.0'
         });
+
         FB.AppEvents.logPageView();
+
       };
 
       (function(d, s, id){

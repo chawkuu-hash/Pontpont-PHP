@@ -61,6 +61,8 @@ try {
     }
 }
 require_once __DIR__ . '/config/seo_helper.php';
+$seoSettings = loadShopSeoSettings($pdo);
+$fbAppIdDel = preg_match('/^\d+$/', trim($seoSettings['facebook_app_id'] ?? '')) ? trim($seoSettings['facebook_app_id']) : '1008552955061918';
 $seoDataDeletion = [
     'title' => 'User Data Deletion | ' . $shopName,
     'description' => 'User Data Deletion instructions and request status lookup for ' . $shopName . ' (' . $shopNameMm . ') and its Facebook Messenger integration.',
@@ -68,6 +70,7 @@ $seoDataDeletion = [
     'robots' => 'index, follow',
     'ogType' => 'website',
     'shopName' => $shopName,
+    'facebookAppId' => $fbAppIdDel,
     'logoAbs' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
     'ogImage' => toAbsoluteSeoUrl('assets/images/pontpont_logo.jpg', $baseUrl),
     'jsonLd' => encodeJsonLd([
@@ -98,6 +101,29 @@ $seoDataDeletion = [
     </style>
 </head>
 <body class="text-stone-800 antialiased">
+    <!-- Facebook JavaScript SDK -->
+    <div id="fb-root"></div>
+    <script>
+      window.fbAsyncInit = function() {
+        FB.init({
+          appId      : '<?php echo htmlspecialchars($fbAppIdDel, ENT_QUOTES, 'UTF-8'); ?>',
+          cookie     : true,
+          xfbml      : true,
+          version    : 'v27.0'
+        });
+
+        FB.AppEvents.logPageView();
+
+      };
+
+      (function(d, s, id){
+         var js, fjs = d.getElementsByTagName(s)[0];
+         if (d.getElementById(id)) {return;}
+         js = d.createElement(s); js.id = id;
+         js.src = "https://connect.facebook.net/en_US/sdk.js";
+         fjs.parentNode.insertBefore(js, fjs);
+       }(document, 'script', 'facebook-jssdk'));
+    </script>
     <header class="bg-stone-900 text-white border-b border-stone-800">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
             <a href="index.php" class="flex items-center gap-3">

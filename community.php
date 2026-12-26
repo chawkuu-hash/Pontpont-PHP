@@ -2,12 +2,14 @@
 require_once __DIR__ . '/config/db.php';
 $shopName = 'Pont Pont Community';
 $shopLogo = 'assets/images/pontpont_logo.jpg';
+$fbAppIdComm = '1008552955061918';
 try {
     $pdo = getDb();
-    $st = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('shop_name', 'shop_logo')");
+    $st = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('shop_name', 'shop_logo', 'facebook_app_id')");
     while ($r = $st->fetch()) {
         if ($r['key'] === 'shop_name' && trim($r['value']) !== '') $shopName = trim($r['value']) . ' • Community';
         if ($r['key'] === 'shop_logo' && trim($r['value']) !== '') $shopLogo = trim($r['value']);
+        if ($r['key'] === 'facebook_app_id' && preg_match('/^\d+$/', trim($r['value']))) $fbAppIdComm = trim($r['value']);
     }
 } catch (\Throwable $e) {}
 ?>
@@ -26,6 +28,30 @@ try {
     </style>
 </head>
 <body class="bg-stone-100 text-stone-900 min-h-screen flex flex-col">
+
+    <!-- Facebook JavaScript SDK -->
+    <div id="fb-root"></div>
+    <script>
+      window.fbAsyncInit = function() {
+        FB.init({
+          appId      : '<?php echo htmlspecialchars($fbAppIdComm, ENT_QUOTES, 'UTF-8'); ?>',
+          cookie     : true,
+          xfbml      : true,
+          version    : 'v27.0'
+        });
+
+        FB.AppEvents.logPageView();
+
+      };
+
+      (function(d, s, id){
+         var js, fjs = d.getElementsByTagName(s)[0];
+         if (d.getElementById(id)) {return;}
+         js = d.createElement(s); js.id = id;
+         js.src = "https://connect.facebook.net/en_US/sdk.js";
+         fjs.parentNode.insertBefore(js, fjs);
+       }(document, 'script', 'facebook-jssdk'));
+    </script>
 
     <!-- Top Navigation -->
     <header class="bg-stone-950 text-white border-b border-amber-500/30 sticky top-0 z-30">

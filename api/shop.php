@@ -2907,6 +2907,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($incomingSettings as $k => $v) {
                 if (in_array($k, $allowedKeys)) {
                     $valStr = (string)$v;
+                    if ($k === 'facebook_app_id') {
+                        $valStr = trim($valStr);
+                        // Ignore accidental browser-autofilled emails/non-numeric strings
+                        if ($valStr !== '' && !preg_match('/^\d+$/', $valStr)) {
+                            continue;
+                        }
+                    }
                     $stmt->execute([$k, $valStr, $valStr]);
                 }
             }

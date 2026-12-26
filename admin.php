@@ -1872,7 +1872,7 @@ require_once __DIR__ . '/config/db.php';
                             </label>
                             <div class="flex gap-2">
                                 <div class="relative flex-1">
-                                    <input type="password" id="adminFbToken" placeholder="EAA... (Meta Developer မှ Page Access Token ထည့်ပါ)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 pr-10 text-[11px]">
+                                    <input type="password" id="adminFbToken" autocomplete="new-password" placeholder="EAA... (Meta Developer မှ Page Access Token ထည့်ပါ)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 pr-10 text-[11px]">
                                     <button type="button" onclick="toggleFbTokenVisibility()" class="absolute right-3 top-2.5 text-stone-400 hover:text-stone-700 p-1">
                                         <i data-lucide="eye" id="fbTokenEyeIcon" class="w-4 h-4"></i>
                                     </button>
@@ -1891,13 +1891,13 @@ require_once __DIR__ . '/config/db.php';
                             <div class="grid md:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">Facebook App ID (Meta App ID / fb:app_id)</label>
-                                    <input type="text" id="adminFbAppId" placeholder="Meta App Dashboard > App Settings > Basic > App ID ထည့်ပါ" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 text-[11px]">
-                                    <span class="text-[11px] text-stone-400 block mt-1">Facebook Sharing (<code>fb:app_id</code>) နှင့် Meta App ချိတ်ဆက်မှုအတွက် အသုံးပြုပါမည်။</span>
+                                    <input type="text" id="adminFbAppId" autocomplete="off" inputmode="numeric" placeholder="1008552955061918 (Meta App Dashboard > App Settings > Basic > App ID)" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 text-[11px]">
+                                    <span class="text-[11px] text-stone-400 block mt-1">Facebook Sharing (<code>fb:app_id</code>) နှင့် Facebook JS SDK (v27.0) ချိတ်ဆက်မှုအတွက် အသုံးပြုပါမည်။</span>
                                 </div>
                                 <div>
                                     <label class="block font-bold mb-1.5 uppercase tracking-wider text-stone-700">Facebook App Secret (Data Deletion &amp; Webhook Signature စစ်ရန်)</label>
                                     <div class="relative">
-                                        <input type="password" id="adminFbAppSecret" placeholder="Meta App Dashboard > App Settings > Basic > App Secret ထည့်ပါ" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 pr-10 text-[11px]">
+                                        <input type="password" id="adminFbAppSecret" autocomplete="new-password" placeholder="Meta App Dashboard > App Settings > Basic > App Secret ထည့်ပါ" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-mono text-stone-800 pr-10 text-[11px]">
                                         <button type="button" onclick="toggleInputPasswordVisibility('adminFbAppSecret', 'fbSecretEyeIcon')" class="absolute right-3 top-2.5 text-stone-400 hover:text-stone-700 p-1">
                                             <i data-lucide="eye" id="fbSecretEyeIcon" class="w-4 h-4"></i>
                                         </button>

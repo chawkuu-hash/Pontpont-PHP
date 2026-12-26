@@ -6,9 +6,16 @@
 
 require_once __DIR__ . '/config/db.php';
 
+$fbAppIdProf = '1008552955061918';
 try {
     $pdo = getDb();
     $pdo->query("SELECT 1 FROM users LIMIT 1");
+    $stFb = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'facebook_app_id' LIMIT 1");
+    $stFb->execute();
+    $fbVal = trim((string)($stFb->fetchColumn() ?: ''));
+    if (preg_match('/^\d+$/', $fbVal)) {
+        $fbAppIdProf = $fbVal;
+    }
 } catch (Exception $e) {
     header("Location: install.php");
     exit;
@@ -50,6 +57,30 @@ try {
     </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- Facebook JavaScript SDK -->
+    <div id="fb-root"></div>
+    <script>
+      window.fbAsyncInit = function() {
+        FB.init({
+          appId      : '<?php echo htmlspecialchars($fbAppIdProf, ENT_QUOTES, 'UTF-8'); ?>',
+          cookie     : true,
+          xfbml      : true,
+          version    : 'v27.0'
+        });
+
+        FB.AppEvents.logPageView();
+
+      };
+
+      (function(d, s, id){
+         var js, fjs = d.getElementsByTagName(s)[0];
+         if (d.getElementById(id)) {return;}
+         js = d.createElement(s); js.id = id;
+         js.src = "https://connect.facebook.net/en_US/sdk.js";
+         fjs.parentNode.insertBefore(js, fjs);
+       }(document, 'script', 'facebook-jssdk'));
+    </script>
 
     <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-xs">

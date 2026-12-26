@@ -432,7 +432,7 @@ function buildStorefrontSeoContext($pdo = null, $options = []) {
         'baseUrl' => $baseUrl,
         'googleSiteVerification' => trim($settings['google_site_verification'] ?? ''),
         'facebookDomainVerification' => trim($settings['facebook_domain_verification'] ?? ''),
-        'facebookAppId' => trim($settings['facebook_app_id'] ?? ''),
+        'facebookAppId' => preg_match('/^\d+$/', trim($settings['facebook_app_id'] ?? '')) ? trim($settings['facebook_app_id']) : '1008552955061918',
         'focusedProduct' => $focusedProduct,
         'products' => $allProducts,
         'categories' => $allCategories,
@@ -474,8 +474,11 @@ function renderSeoHeadTags($seo) {
     }
 
     // Open Graph
-    if (!empty($seo['facebookAppId'])) {
-        $lines[] = '<meta property="fb:app_id" content="' . $e($seo['facebookAppId']) . '">';
+    $fbAppIdMeta = (!empty($seo['facebookAppId']) && preg_match('/^\d+$/', trim((string)$seo['facebookAppId'])))
+        ? trim((string)$seo['facebookAppId'])
+        : '1008552955061918';
+    if (!empty($fbAppIdMeta)) {
+        $lines[] = '<meta property="fb:app_id" content="' . $e($fbAppIdMeta) . '">';
     }
     $lines[] = '<meta property="og:site_name" content="' . $e($seo['shopName']) . '">';
     $lines[] = '<meta property="og:type" content="' . $e($seo['ogType'] ?? 'website') . '">';

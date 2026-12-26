@@ -326,7 +326,7 @@ function ensureSchemaUpdated($pdo) {
             ('facebook_messenger_enabled', '0'),
             ('facebook_page_access_token', ''),
             ('facebook_verify_token', 'pontpont_fb_verify_2026'),
-            ('facebook_app_id', ''),
+            ('facebook_app_id', '1008552955061918'),
             ('facebook_app_secret', ''),
             ('app_version', '1.2.0'),
             ('app_min_version', '1.0.0'),
@@ -340,6 +340,9 @@ function ensureSchemaUpdated($pdo) {
             ('seo_og_image', ''),
             ('google_site_verification', ''),
             ('facebook_domain_verification', '')");
+
+        // Ensure facebook_app_id uses a valid numeric App ID (replaces empty, previous App ID, or browser-autofilled email)
+        $pdo->exec("UPDATE `settings` SET `value` = '1008552955061918' WHERE `key` = 'facebook_app_id' AND (`value` = '' OR `value` = '1682127363554400' OR `value` NOT REGEXP '^[0-9]+$')");
 
         $seedSettingsStmt = $pdo->prepare("INSERT IGNORE INTO `settings` (`key`, `value`) VALUES (?, ?)");
         $seedSettingsStmt->execute([
