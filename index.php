@@ -73,15 +73,20 @@ $seo = buildStorefrontSeoContext($pdo, [
 <body class="text-stone-800 antialiased min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900 overflow-x-hidden" id="appBody">
 
     <!-- Facebook JavaScript SDK -->
+    <?php $fbLoginConfigId = (!empty($seo['facebookLoginConfigId']) && preg_match('/^\d+$/', $seo['facebookLoginConfigId'])) ? $seo['facebookLoginConfigId'] : ''; ?>
     <div id="fb-root"></div>
     <script>
+      window.PONTPONT_FB_CONFIG_ID = '<?php echo htmlspecialchars($fbLoginConfigId, ENT_QUOTES, 'UTF-8'); ?>';
       window.fbAuthStatusResponse = null;
+      window.__fbManualLoginTrigger = false;
 
       function statusChangeCallback(response) {
         window.fbAuthStatusResponse = response || null;
+        var isManual = Boolean(window.__fbManualLoginTrigger);
+        window.__fbManualLoginTrigger = false;
         if (response && response.status === 'connected' && response.authResponse) {
           if (typeof window.onFbConnected === 'function') {
-            window.onFbConnected(response, false);
+            window.onFbConnected(response, isManual);
           }
         }
         if (typeof window.onFacebookStatusChange === 'function') {
@@ -90,6 +95,8 @@ $seo = buildStorefrontSeoContext($pdo, [
       }
 
       function checkLoginState() {
+        window.__fbManualLoginTrigger = true;
+        try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
         if (typeof FB !== 'undefined' && typeof FB.getLoginStatus === 'function') {
           FB.getLoginStatus(function(response) {
             statusChangeCallback(response);
@@ -1110,15 +1117,32 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </button>
             </div>
 
-            <!-- Facebook One-Click Login -->
-            <div class="space-y-4 mb-4">
+            <!-- Facebook One-Click Login & Official XFBML fb:login-button -->
+            <div id="fbAuthContainer" class="space-y-3 mb-4">
                 <button type="button" id="fbLoginBtn" onclick="loginWithFacebook()" class="w-full bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-md shadow-blue-600/20 flex items-center justify-center gap-2.5 cursor-pointer">
                     <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
                     </svg>
                     <span id="fbLoginBtnText" data-i18n="auth.fbLoginBtn">Facebook ဖြင့် အကောင့်ဝင်မည်</span>
                 </button>
-                <div class="relative flex items-center justify-center">
+                <div class="flex justify-center">
+                    <?php if ($fbLoginConfigId !== ''): ?>
+                    <fb:login-button
+                      config_id="<?php echo htmlspecialchars($fbLoginConfigId, ENT_QUOTES, 'UTF-8'); ?>"
+                      size="large"
+                      button_type="continue_with"
+                      onlogin="checkLoginState();">
+                    </fb:login-button>
+                    <?php else: ?>
+                    <fb:login-button
+                      scope="public_profile,email"
+                      size="large"
+                      button_type="continue_with"
+                      onlogin="checkLoginState();">
+                    </fb:login-button>
+                    <?php endif; ?>
+                </div>
+                <div class="relative flex items-center justify-center pt-1">
                     <div class="border-t border-stone-200 w-full"></div>
                     <span data-i18n="auth.fbOrEmail" class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ်ဖြင့်</span>
                     <div class="border-t border-stone-200 w-full"></div>

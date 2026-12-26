@@ -3,13 +3,15 @@ require_once __DIR__ . '/config/db.php';
 $shopName = 'Pont Pont Community';
 $shopLogo = 'assets/images/pontpont_logo.jpg';
 $fbAppIdComm = '1008552955061918';
+$fbConfigIdComm = '';
 try {
     $pdo = getDb();
-    $st = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('shop_name', 'shop_logo', 'facebook_app_id')");
+    $st = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('shop_name', 'shop_logo', 'facebook_app_id', 'facebook_login_config_id')");
     while ($r = $st->fetch()) {
         if ($r['key'] === 'shop_name' && trim($r['value']) !== '') $shopName = trim($r['value']) . ' • Community';
         if ($r['key'] === 'shop_logo' && trim($r['value']) !== '') $shopLogo = trim($r['value']);
         if ($r['key'] === 'facebook_app_id' && preg_match('/^\d+$/', trim($r['value']))) $fbAppIdComm = trim($r['value']);
+        if ($r['key'] === 'facebook_login_config_id' && preg_match('/^\d+$/', trim($r['value']))) $fbConfigIdComm = trim($r['value']);
     }
 } catch (\Throwable $e) {}
 ?>
@@ -32,13 +34,17 @@ try {
     <!-- Facebook JavaScript SDK -->
     <div id="fb-root"></div>
     <script>
+      window.PONTPONT_FB_CONFIG_ID = '<?php echo htmlspecialchars($fbConfigIdComm, ENT_QUOTES, 'UTF-8'); ?>';
       window.fbAuthStatusResponse = null;
+      window.__fbManualLoginTrigger = false;
 
       function statusChangeCallback(response) {
         window.fbAuthStatusResponse = response || null;
+        var isManual = Boolean(window.__fbManualLoginTrigger);
+        window.__fbManualLoginTrigger = false;
         if (response && response.status === 'connected' && response.authResponse) {
           if (typeof window.onFbConnected === 'function') {
-            window.onFbConnected(response, false);
+            window.onFbConnected(response, isManual);
           }
         }
         if (typeof window.onFacebookStatusChange === 'function') {
@@ -47,6 +53,8 @@ try {
       }
 
       function checkLoginState() {
+        window.__fbManualLoginTrigger = true;
+        try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
         if (typeof FB !== 'undefined' && typeof FB.getLoginStatus === 'function') {
           FB.getLoginStatus(function(response) {
             statusChangeCallback(response);
@@ -131,6 +139,23 @@ try {
                     </svg>
                     <span id="commFbLoginBtnText">Facebook ဖြင့် အကောင့်ဝင်မည်</span>
                 </button>
+                <div class="flex justify-center">
+                    <?php if ($fbConfigIdComm !== ''): ?>
+                    <fb:login-button
+                      config_id="<?php echo htmlspecialchars($fbConfigIdComm, ENT_QUOTES, 'UTF-8'); ?>"
+                      size="large"
+                      button_type="continue_with"
+                      onlogin="checkLoginState();">
+                    </fb:login-button>
+                    <?php else: ?>
+                    <fb:login-button
+                      scope="public_profile,email"
+                      size="large"
+                      button_type="continue_with"
+                      onlogin="checkLoginState();">
+                    </fb:login-button>
+                    <?php endif; ?>
+                </div>
                 <div class="relative flex items-center justify-center">
                     <div class="border-t border-stone-200 w-full"></div>
                     <span class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ်ဖြင့်</span>

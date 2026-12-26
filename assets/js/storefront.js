@@ -2839,8 +2839,12 @@
         }
 
         function openAuthModal() {
-            document.getElementById('authModal').classList.remove('hidden');
+            const modal = document.getElementById('authModal');
+            modal.classList.remove('hidden');
             switchAuthTab('login');
+            if (typeof FB !== 'undefined' && FB.XFBML && typeof FB.XFBML.parse === 'function') {
+                try { FB.XFBML.parse(modal); } catch (e) {}
+            }
         }
 
         function closeAuthModal() {
@@ -2944,6 +2948,9 @@
                 if (statusRes && statusRes.status === 'connected' && statusRes.authResponse) {
                     syncFacebookAuthToShop(statusRes.authResponse, true);
                 } else {
+                    const loginOpts = window.PONTPONT_FB_CONFIG_ID
+                        ? { config_id: window.PONTPONT_FB_CONFIG_ID }
+                        : { scope: 'public_profile,email' };
                     FB.login(function (loginRes) {
                         if (typeof statusChangeCallback === 'function') {
                             statusChangeCallback(loginRes);
@@ -2951,7 +2958,7 @@
                         if (loginRes && loginRes.status === 'connected' && loginRes.authResponse) {
                             syncFacebookAuthToShop(loginRes.authResponse, true);
                         }
-                    }, { scope: 'public_profile,email' });
+                    }, loginOpts);
                 }
             });
         }

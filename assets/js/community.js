@@ -52,10 +52,14 @@ async function socialApi(action, payload = {}) {
 }
 
 function showAuthGate() {
-    document.getElementById('communityAuthGate').classList.remove('hidden');
+    const gate = document.getElementById('communityAuthGate');
+    gate.classList.remove('hidden');
     document.getElementById('communityWorkspace').classList.add('hidden');
     document.getElementById('headerProfileLink').classList.add('hidden');
     document.getElementById('headerLogoutBtn').classList.add('hidden');
+    if (typeof FB !== 'undefined' && FB.XFBML && typeof FB.XFBML.parse === 'function') {
+        try { FB.XFBML.parse(gate); } catch (e) {}
+    }
 }
 
 function showWorkspace() {
@@ -148,12 +152,15 @@ function handleCommFacebookLogin() {
         if (statusRes && statusRes.status === 'connected' && statusRes.authResponse) {
             syncCommFacebookAuth(statusRes.authResponse, true);
         } else {
+            const loginOpts = window.PONTPONT_FB_CONFIG_ID
+                ? { config_id: window.PONTPONT_FB_CONFIG_ID }
+                : { scope: 'public_profile,email' };
             FB.login(function (loginRes) {
                 if (typeof statusChangeCallback === 'function') statusChangeCallback(loginRes);
                 if (loginRes && loginRes.status === 'connected' && loginRes.authResponse) {
                     syncCommFacebookAuth(loginRes.authResponse, true);
                 }
-            }, { scope: 'public_profile,email' });
+            }, loginOpts);
         }
     });
 }

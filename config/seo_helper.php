@@ -433,6 +433,7 @@ function buildStorefrontSeoContext($pdo = null, $options = []) {
         'googleSiteVerification' => trim($settings['google_site_verification'] ?? ''),
         'facebookDomainVerification' => trim($settings['facebook_domain_verification'] ?? ''),
         'facebookAppId' => preg_match('/^\d+$/', trim($settings['facebook_app_id'] ?? '')) ? trim($settings['facebook_app_id']) : '1008552955061918',
+        'facebookLoginConfigId' => preg_match('/^\d+$/', trim($settings['facebook_login_config_id'] ?? '')) ? trim($settings['facebook_login_config_id']) : '',
         'focusedProduct' => $focusedProduct,
         'products' => $allProducts,
         'categories' => $allCategories,

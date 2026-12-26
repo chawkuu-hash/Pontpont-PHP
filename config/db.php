@@ -333,6 +333,7 @@ function ensureSchemaUpdated($pdo) {
             ('facebook_page_access_token', ''),
             ('facebook_verify_token', 'pontpont_fb_verify_2026'),
             ('facebook_app_id', '1008552955061918'),
+            ('facebook_login_config_id', ''),
             ('facebook_app_secret', ''),
             ('app_version', '1.2.0'),
             ('app_min_version', '1.0.0'),

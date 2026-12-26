@@ -4109,6 +4109,11 @@ Store Information:
                 fbAppIdEl.value = sets.facebook_app_id || '';
             }
 
+            const fbLoginConfigEl = document.getElementById('adminFbLoginConfigId');
+            if (fbLoginConfigEl) {
+                fbLoginConfigEl.value = sets.facebook_login_config_id || '';
+            }
+
             const fbSecretEl = document.getElementById('adminFbAppSecret');
             if (fbSecretEl) {
                 fbSecretEl.value = sets.facebook_app_secret || '';
@@ -4224,6 +4229,7 @@ Store Information:
                 const fbToken = document.getElementById('adminFbToken')?.value.trim() || '';
                 const fbVerifyToken = document.getElementById('adminFbVerifyToken')?.value.trim() || 'pontpont_fb_verify_2026';
                 const fbAppId = document.getElementById('adminFbAppId')?.value.trim() || '';
+                const fbLoginConfigId = document.getElementById('adminFbLoginConfigId')?.value.trim() || '';
                 const fbAppSecret = document.getElementById('adminFbAppSecret')?.value.trim() || '';
 
                 const tgAiEnabled = document.getElementById('adminTgAiEnabled')?.checked ? '1' : '0';
@@ -4241,6 +4247,7 @@ Store Information:
                     facebook_page_access_token: fbToken,
                     facebook_verify_token: fbVerifyToken,
                     facebook_app_id: fbAppId,
+                    facebook_login_config_id: fbLoginConfigId,
                     facebook_app_secret: fbAppSecret,
                     telegram_ai_enabled: tgAiEnabled,
                     telegram_webhook_secret: tgWebhookSecret,

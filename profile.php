@@ -7,14 +7,14 @@
 require_once __DIR__ . '/config/db.php';
 
 $fbAppIdProf = '1008552955061918';
+$fbConfigIdProf = '';
 try {
     $pdo = getDb();
     $pdo->query("SELECT 1 FROM users LIMIT 1");
-    $stFb = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'facebook_app_id' LIMIT 1");
-    $stFb->execute();
-    $fbVal = trim((string)($stFb->fetchColumn() ?: ''));
-    if (preg_match('/^\d+$/', $fbVal)) {
-        $fbAppIdProf = $fbVal;
+    $stFb = $pdo->query("SELECT `key`, `value` FROM settings WHERE `key` IN ('facebook_app_id', 'facebook_login_config_id')");
+    while ($r = $stFb->fetch()) {
+        if ($r['key'] === 'facebook_app_id' && preg_match('/^\d+$/', trim($r['value']))) $fbAppIdProf = trim($r['value']);
+        if ($r['key'] === 'facebook_login_config_id' && preg_match('/^\d+$/', trim($r['value']))) $fbConfigIdProf = trim($r['value']);
     }
 } catch (Exception $e) {
     header("Location: install.php");
@@ -61,13 +61,17 @@ try {
     <!-- Facebook JavaScript SDK -->
     <div id="fb-root"></div>
     <script>
+      window.PONTPONT_FB_CONFIG_ID = '<?php echo htmlspecialchars($fbConfigIdProf, ENT_QUOTES, 'UTF-8'); ?>';
       window.fbAuthStatusResponse = null;
+      window.__fbManualLoginTrigger = false;
 
       function statusChangeCallback(response) {
         window.fbAuthStatusResponse = response || null;
+        var isManual = Boolean(window.__fbManualLoginTrigger);
+        window.__fbManualLoginTrigger = false;
         if (response && response.status === 'connected' && response.authResponse) {
           if (typeof window.onFbConnected === 'function') {
-            window.onFbConnected(response, false);
+            window.onFbConnected(response, isManual);
           }
         }
         if (typeof window.onFacebookStatusChange === 'function') {
@@ -76,6 +80,8 @@ try {
       }
 
       function checkLoginState() {
+        window.__fbManualLoginTrigger = true;
+        try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
         if (typeof FB !== 'undefined' && typeof FB.getLoginStatus === 'function') {
           FB.getLoginStatus(function(response) {
             statusChangeCallback(response);
@@ -163,6 +169,23 @@ try {
                 </svg>
                 <span id="profileFbLoginBtnText" data-i18n="auth.fbLoginBtn">Facebook ဖြင့် အကောင့်ဝင်မည်</span>
             </button>
+            <div class="flex justify-center">
+                <?php if ($fbConfigIdProf !== ''): ?>
+                <fb:login-button
+                  config_id="<?php echo htmlspecialchars($fbConfigIdProf, ENT_QUOTES, 'UTF-8'); ?>"
+                  size="large"
+                  button_type="continue_with"
+                  onlogin="checkLoginState();">
+                </fb:login-button>
+                <?php else: ?>
+                <fb:login-button
+                  scope="public_profile,email"
+                  size="large"
+                  button_type="continue_with"
+                  onlogin="checkLoginState();">
+                </fb:login-button>
+                <?php endif; ?>
+            </div>
             <a href="index.php" class="inline-flex items-center justify-center gap-2 w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-5 rounded-xl text-xs transition shadow-md shadow-amber-600/20">
                 <i data-lucide="log-in" class="w-4 h-4"></i>
                 <span data-i18n="profile.guestLoginBtn">ပင်မစာမျက်နှာသို့ သွား၍ အကောင့်ဝင်မည်</span>
@@ -499,12 +522,15 @@ try {
                 if (statusRes && statusRes.status === 'connected' && statusRes.authResponse) {
                     syncProfileFacebookAuth(statusRes.authResponse, true);
                 } else {
+                    const loginOpts = window.PONTPONT_FB_CONFIG_ID
+                        ? { config_id: window.PONTPONT_FB_CONFIG_ID }
+                        : { scope: 'public_profile,email' };
                     FB.login(function (loginRes) {
                         if (typeof statusChangeCallback === 'function') statusChangeCallback(loginRes);
                         if (loginRes && loginRes.status === 'connected' && loginRes.authResponse) {
                             syncProfileFacebookAuth(loginRes.authResponse, true);
                         }
-                    }, { scope: 'public_profile,email' });
+                    }, loginOpts);
                 }
             });
         }
@@ -520,8 +546,12 @@ try {
                 document.getElementById('loadingState').classList.add('hidden');
 
                 if (!profileData.currentUser) {
-                    document.getElementById('guestState').classList.remove('hidden');
+                    const guestEl = document.getElementById('guestState');
+                    guestEl.classList.remove('hidden');
                     lucide.createIcons();
+                    if (typeof FB !== 'undefined' && FB.XFBML && typeof FB.XFBML.parse === 'function') {
+                        try { FB.XFBML.parse(guestEl); } catch (e) {}
+                    }
                     if (window.fbAuthStatusResponse && window.fbAuthStatusResponse.status === 'connected' && window.fbAuthStatusResponse.authResponse) {
                         window.onFbConnected(window.fbAuthStatusResponse, false);
                     }
