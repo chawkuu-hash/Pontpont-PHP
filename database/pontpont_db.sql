@@ -93,9 +93,11 @@ CREATE TABLE `users` (
   `phone` VARCHAR(50) NOT NULL,
   `city` VARCHAR(100) NOT NULL,
   `address` TEXT NOT NULL,
-  `avatar` VARCHAR(255) DEFAULT NULL,
+  `avatar` VARCHAR(500) DEFAULT NULL,
+  `facebookId` VARCHAR(100) DEFAULT NULL,
   `role` VARCHAR(20) NOT NULL DEFAULT 'customer',
-  `createdAt` VARCHAR(50) NOT NULL
+  `createdAt` VARCHAR(50) NOT NULL,
+  INDEX `idx_users_fb_id` (`facebookId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------

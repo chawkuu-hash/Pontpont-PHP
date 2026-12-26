@@ -80,6 +80,84 @@ function switchCommAuthTab(tab) {
         : 'flex-1 py-2 rounded-lg text-stone-500 hover:text-stone-900 transition';
 }
 
+let commInitialAuthChecked = false;
+let commFbSyncInFlight = false;
+let commFbAutoAttempted = false;
+
+async function syncCommFacebookAuth(authResponse, isManualClick = false) {
+    if (!authResponse || !authResponse.accessToken || commFbSyncInFlight) return;
+    commFbSyncInFlight = true;
+    const btn = document.getElementById('commFbLoginBtn');
+    const txt = document.getElementById('commFbLoginBtnText');
+    if (isManualClick && btn && txt) {
+        btn.disabled = true;
+        txt.innerText = 'Facebook ဖြင့် ချိတ်ဆက်နေပါသည်...';
+    }
+    try {
+        const res = await fetch('api/shop.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'FACEBOOK_LOGIN',
+                accessToken: authResponse.accessToken,
+                userID: authResponse.userID || '',
+                signedRequest: authResponse.signedRequest || '',
+                expiresIn: authResponse.expiresIn || ''
+            })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+            try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
+            await initCommunity();
+        } else if (isManualClick) {
+            alert(data.error || 'Facebook Login မအောင်မြင်ပါ');
+        }
+    } catch (err) {
+        if (isManualClick) alert('Facebook Login error: ' + err);
+    } finally {
+        commFbSyncInFlight = false;
+        if (btn && txt) {
+            btn.disabled = false;
+            txt.innerText = 'Facebook ဖြင့် အကောင့်ဝင်မည်';
+        }
+    }
+}
+
+window.onFbConnected = function (response, isManual = false) {
+    if (!response || response.status !== 'connected' || !response.authResponse) return;
+    if (isManual) {
+        syncCommFacebookAuth(response.authResponse, true);
+        return;
+    }
+    if (!commInitialAuthChecked || socialState.currentUser || commFbAutoAttempted) return;
+    let loggedOut = false;
+    try { loggedOut = localStorage.getItem('pontpont_fb_manual_logout') === '1'; } catch (e) {}
+    if (loggedOut) return;
+    commFbAutoAttempted = true;
+    syncCommFacebookAuth(response.authResponse, false);
+};
+
+function handleCommFacebookLogin() {
+    try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
+    if (typeof FB === 'undefined' || typeof FB.login !== 'function') {
+        alert('Facebook SDK ချိတ်ဆက်၍ မရသေးပါ။ Ad-Blocker ပိတ်၍ ထပ်မံကြိုးစားပေးပါ။');
+        return;
+    }
+    FB.getLoginStatus(function (statusRes) {
+        if (typeof statusChangeCallback === 'function') statusChangeCallback(statusRes);
+        if (statusRes && statusRes.status === 'connected' && statusRes.authResponse) {
+            syncCommFacebookAuth(statusRes.authResponse, true);
+        } else {
+            FB.login(function (loginRes) {
+                if (typeof statusChangeCallback === 'function') statusChangeCallback(loginRes);
+                if (loginRes && loginRes.status === 'connected' && loginRes.authResponse) {
+                    syncCommFacebookAuth(loginRes.authResponse, true);
+                }
+            }, { scope: 'public_profile,email' });
+        }
+    });
+}
+
 async function handleCommLogin(e) {
     e.preventDefault();
     const email = document.getElementById('commLoginEmail').value.trim();
@@ -95,6 +173,7 @@ async function handleCommLogin(e) {
             alert(data.error || 'Login မအောင်မြင်ပါ');
             return;
         }
+        try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (err) {}
         await initCommunity();
     } catch (err) {
         alert('Login error: ' + err);
@@ -118,6 +197,7 @@ async function handleCommRegister(e) {
             alert(data.error || 'အကောင့်ဖွင့်မှု မအောင်မြင်ပါ');
             return;
         }
+        try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (err) {}
         await initCommunity();
     } catch (err) {
         alert('Register error: ' + err);
@@ -125,6 +205,7 @@ async function handleCommRegister(e) {
 }
 
 async function handleCommunityLogout() {
+    try { localStorage.setItem('pontpont_fb_manual_logout', '1'); } catch (e) {}
     await fetch('api/shop.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -674,9 +755,14 @@ async function initCommunity() {
     try {
         const { status, data } = await socialApi('GET_BOOTSTRAP');
         if (status === 401 || (data && data.authRequired)) {
+            commInitialAuthChecked = true;
             showAuthGate();
+            if (window.fbAuthStatusResponse && window.fbAuthStatusResponse.status === 'connected' && window.fbAuthStatusResponse.authResponse) {
+                window.onFbConnected(window.fbAuthStatusResponse, false);
+            }
             return;
         }
+        commInitialAuthChecked = true;
         if (status === 403 && data && (data.banned || data.communityDisabled)) {
             document.getElementById('communityAuthGate').classList.add('hidden');
             document.getElementById('communityWorkspace').classList.add('hidden');

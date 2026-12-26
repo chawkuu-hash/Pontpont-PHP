@@ -66,7 +66,7 @@ $seo = buildStorefrontSeoContext($pdo, [
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <!-- Bilingual i18n (Myanmar / English) -->
-    <script src="assets/js/i18n.js?v=3"></script>
+    <script src="assets/js/i18n.js?v=<?php echo filemtime(__DIR__ . '/assets/js/i18n.js'); ?>"></script>
 
     <link rel="stylesheet" href="assets/css/storefront.css?v=<?php echo filemtime(__DIR__ . '/assets/css/storefront.css'); ?>">
 </head>
@@ -75,6 +75,28 @@ $seo = buildStorefrontSeoContext($pdo, [
     <!-- Facebook JavaScript SDK -->
     <div id="fb-root"></div>
     <script>
+      window.fbAuthStatusResponse = null;
+
+      function statusChangeCallback(response) {
+        window.fbAuthStatusResponse = response || null;
+        if (response && response.status === 'connected' && response.authResponse) {
+          if (typeof window.onFbConnected === 'function') {
+            window.onFbConnected(response, false);
+          }
+        }
+        if (typeof window.onFacebookStatusChange === 'function') {
+          window.onFacebookStatusChange(response);
+        }
+      }
+
+      function checkLoginState() {
+        if (typeof FB !== 'undefined' && typeof FB.getLoginStatus === 'function') {
+          FB.getLoginStatus(function(response) {
+            statusChangeCallback(response);
+          });
+        }
+      }
+
       window.fbAsyncInit = function() {
         FB.init({
           appId      : '<?php echo htmlspecialchars((!empty($seo['facebookAppId']) && preg_match('/^\d+$/', $seo['facebookAppId'])) ? $seo['facebookAppId'] : '1008552955061918', ENT_QUOTES, 'UTF-8'); ?>',
@@ -85,6 +107,9 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         FB.AppEvents.logPageView();
 
+        FB.getLoginStatus(function(response) {
+          statusChangeCallback(response);
+        });
       };
 
       (function(d, s, id){
@@ -1076,13 +1101,28 @@ $seo = buildStorefrontSeoContext($pdo, [
             </button>
 
             <!-- Tabs -->
-            <div class="flex border-b border-stone-200 mb-6">
+            <div class="flex border-b border-stone-200 mb-5">
                 <button id="authTabLogin" onclick="switchAuthTab('login')" data-i18n="auth.tabLogin" class="flex-1 pb-3 text-sm font-bold text-amber-600 border-b-2 border-amber-600 text-center">
                     အကောင့်ဝင်ရန် (Login)
                 </button>
                 <button id="authTabRegister" onclick="switchAuthTab('register')" data-i18n="auth.tabRegister" class="flex-1 pb-3 text-sm font-bold text-stone-500 border-b-2 border-transparent text-center hover:text-stone-800">
                     အကောင့်သစ်ဖွင့်ရန် (Sign Up)
                 </button>
+            </div>
+
+            <!-- Facebook One-Click Login -->
+            <div class="space-y-4 mb-4">
+                <button type="button" id="fbLoginBtn" onclick="loginWithFacebook()" class="w-full bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-md shadow-blue-600/20 flex items-center justify-center gap-2.5 cursor-pointer">
+                    <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    </svg>
+                    <span id="fbLoginBtnText" data-i18n="auth.fbLoginBtn">Facebook ဖြင့် အကောင့်ဝင်မည်</span>
+                </button>
+                <div class="relative flex items-center justify-center">
+                    <div class="border-t border-stone-200 w-full"></div>
+                    <span data-i18n="auth.fbOrEmail" class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ်ဖြင့်</span>
+                    <div class="border-t border-stone-200 w-full"></div>
+                </div>
             </div>
 
             <!-- Login Form -->

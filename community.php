@@ -32,6 +32,28 @@ try {
     <!-- Facebook JavaScript SDK -->
     <div id="fb-root"></div>
     <script>
+      window.fbAuthStatusResponse = null;
+
+      function statusChangeCallback(response) {
+        window.fbAuthStatusResponse = response || null;
+        if (response && response.status === 'connected' && response.authResponse) {
+          if (typeof window.onFbConnected === 'function') {
+            window.onFbConnected(response, false);
+          }
+        }
+        if (typeof window.onFacebookStatusChange === 'function') {
+          window.onFacebookStatusChange(response);
+        }
+      }
+
+      function checkLoginState() {
+        if (typeof FB !== 'undefined' && typeof FB.getLoginStatus === 'function') {
+          FB.getLoginStatus(function(response) {
+            statusChangeCallback(response);
+          });
+        }
+      }
+
       window.fbAsyncInit = function() {
         FB.init({
           appId      : '<?php echo htmlspecialchars($fbAppIdComm, ENT_QUOTES, 'UTF-8'); ?>',
@@ -42,6 +64,9 @@ try {
 
         FB.AppEvents.logPageView();
 
+        FB.getLoginStatus(function(response) {
+          statusChangeCallback(response);
+        });
       };
 
       (function(d, s, id){
@@ -97,6 +122,20 @@ try {
             <div class="flex bg-stone-100 p-1 rounded-xl text-xs font-bold">
                 <button type="button" id="commTabLogin" onclick="switchCommAuthTab('login')" class="flex-1 py-2 rounded-lg bg-white text-stone-900 shadow-xs transition">အကောင့်ဝင်ရန်</button>
                 <button type="button" id="commTabRegister" onclick="switchCommAuthTab('register')" class="flex-1 py-2 rounded-lg text-stone-500 hover:text-stone-900 transition">အကောင့်သစ်ဖွင့်ရန်</button>
+            </div>
+
+            <div class="space-y-3">
+                <button type="button" id="commFbLoginBtn" onclick="handleCommFacebookLogin()" class="w-full bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold py-3 px-4 rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2.5 cursor-pointer">
+                    <svg class="w-5 h-5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                    </svg>
+                    <span id="commFbLoginBtnText">Facebook ဖြင့် အကောင့်ဝင်မည်</span>
+                </button>
+                <div class="relative flex items-center justify-center">
+                    <div class="border-t border-stone-200 w-full"></div>
+                    <span class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ်ဖြင့်</span>
+                    <div class="border-t border-stone-200 w-full"></div>
+                </div>
             </div>
 
             <form id="commLoginForm" onsubmit="handleCommLogin(event)" class="space-y-3.5">

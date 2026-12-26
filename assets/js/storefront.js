@@ -250,6 +250,13 @@
                 renderCheckoutPaymentMethods();
                 updateUserUI();
 
+                if (!shopInitialAuthChecked) {
+                    shopInitialAuthChecked = true;
+                    if (!shopData.currentUser && window.fbAuthStatusResponse && window.fbAuthStatusResponse.status === 'connected' && window.fbAuthStatusResponse.authResponse) {
+                        window.onFbConnected(window.fbAuthStatusResponse, false);
+                    }
+                }
+
                 if (data.chatbotConfig) {
                     applyDynamicChatbotTexts();
                     const botBtn = document.getElementById('chatbotToggleBtn');
@@ -2852,6 +2859,103 @@
             document.getElementById('loginPassword').value = pass;
         }
 
+        let shopInitialAuthChecked = false;
+        let fbAuthSyncInFlight = false;
+        let fbAutoSyncAttempted = false;
+
+        async function syncFacebookAuthToShop(authResponse, isManualClick = false) {
+            if (!authResponse || !authResponse.accessToken || fbAuthSyncInFlight) return;
+            fbAuthSyncInFlight = true;
+            const fbBtn = document.getElementById('fbLoginBtn');
+            const fbBtnText = document.getElementById('fbLoginBtnText');
+            if (isManualClick && fbBtn && fbBtnText) {
+                fbBtn.disabled = true;
+                fbBtn.classList.add('opacity-75');
+                fbBtnText.innerText = t('auth.fbConnecting');
+            }
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'FACEBOOK_LOGIN',
+                        accessToken: authResponse.accessToken,
+                        userID: authResponse.userID || '',
+                        signedRequest: authResponse.signedRequest || '',
+                        expiresIn: authResponse.expiresIn || ''
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.ok && data.user) {
+                    try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
+                    shopData.currentUser = data.user;
+                    if (data.db && data.db.orders) {
+                        shopData.orders = data.db.orders;
+                    }
+                    closeAuthModal();
+                    updateUserUI();
+                    loadShopData();
+                    if (isManualClick) {
+                        alert(t('auth.loginSuccess', { name: data.user.name }));
+                    }
+                } else if (isManualClick) {
+                    alert(data.error || t('auth.loginError'));
+                }
+            } catch (err) {
+                if (isManualClick) {
+                    alert('Error: ' + err);
+                }
+            } finally {
+                fbAuthSyncInFlight = false;
+                if (fbBtn && fbBtnText) {
+                    fbBtn.disabled = false;
+                    fbBtn.classList.remove('opacity-75');
+                    fbBtnText.innerText = t('auth.fbLoginBtn');
+                }
+            }
+        }
+
+        window.onFbConnected = function (response, isManual = false) {
+            if (!response || response.status !== 'connected' || !response.authResponse) return;
+            if (isManual) {
+                syncFacebookAuthToShop(response.authResponse, true);
+                return;
+            }
+            if (!shopInitialAuthChecked || shopData.currentUser || fbAutoSyncAttempted) return;
+            let loggedOutManually = false;
+            try {
+                loggedOutManually = localStorage.getItem('pontpont_fb_manual_logout') === '1';
+            } catch (e) {}
+            if (loggedOutManually) return;
+            fbAutoSyncAttempted = true;
+            syncFacebookAuthToShop(response.authResponse, false);
+        };
+
+        function loginWithFacebook() {
+            try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
+            if (typeof FB === 'undefined' || typeof FB.login !== 'function') {
+                alert(t('auth.fbSdkBlocked'));
+                return;
+            }
+            FB.getLoginStatus(function (statusRes) {
+                if (typeof statusChangeCallback === 'function') {
+                    statusChangeCallback(statusRes);
+                }
+                if (statusRes && statusRes.status === 'connected' && statusRes.authResponse) {
+                    syncFacebookAuthToShop(statusRes.authResponse, true);
+                } else {
+                    FB.login(function (loginRes) {
+                        if (typeof statusChangeCallback === 'function') {
+                            statusChangeCallback(loginRes);
+                        }
+                        if (loginRes && loginRes.status === 'connected' && loginRes.authResponse) {
+                            syncFacebookAuthToShop(loginRes.authResponse, true);
+                        }
+                    }, { scope: 'public_profile,email' });
+                }
+            });
+        }
+
         async function handleLogin(e) {
             e.preventDefault();
             const email = document.getElementById('loginEmail').value.trim();
@@ -2865,6 +2969,7 @@
                 });
                 const data = await res.json();
                 if (data.ok) {
+                    try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (err) {}
                     shopData.currentUser = data.user;
                     closeAuthModal();
                     loadShopData();
@@ -2894,6 +2999,7 @@
                 });
                 const data = await res.json();
                 if (data.ok) {
+                    try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (err) {}
                     shopData.currentUser = data.user;
                     closeAuthModal();
                     loadShopData();
@@ -2907,6 +3013,7 @@
         }
 
         async function handleLogout() {
+            try { localStorage.setItem('pontpont_fb_manual_logout', '1'); } catch (e) {}
             try {
                 await fetch('api/shop.php', {
                     method: 'POST',

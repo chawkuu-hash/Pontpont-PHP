@@ -83,6 +83,23 @@ $seoPrivacy = [
     <!-- Facebook JavaScript SDK -->
     <div id="fb-root"></div>
     <script>
+      window.fbAuthStatusResponse = null;
+
+      function statusChangeCallback(response) {
+        window.fbAuthStatusResponse = response || null;
+        if (typeof window.onFacebookStatusChange === 'function') {
+          window.onFacebookStatusChange(response);
+        }
+      }
+
+      function checkLoginState() {
+        if (typeof FB !== 'undefined' && typeof FB.getLoginStatus === 'function') {
+          FB.getLoginStatus(function(response) {
+            statusChangeCallback(response);
+          });
+        }
+      }
+
       window.fbAsyncInit = function() {
         FB.init({
           appId      : '<?php echo htmlspecialchars($seoPrivacy['facebookAppId'], ENT_QUOTES, 'UTF-8'); ?>',
@@ -93,6 +110,9 @@ $seoPrivacy = [
 
         FB.AppEvents.logPageView();
 
+        FB.getLoginStatus(function(response) {
+          statusChangeCallback(response);
+        });
       };
 
       (function(d, s, id){

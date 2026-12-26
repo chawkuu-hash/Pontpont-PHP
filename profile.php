@@ -42,7 +42,7 @@ try {
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <!-- Bilingual i18n (Myanmar / English) -->
-    <script src="assets/js/i18n.js?v=1"></script>
+    <script src="assets/js/i18n.js?v=<?php echo filemtime(__DIR__ . '/assets/js/i18n.js'); ?>"></script>
 
     <style>
         body {
@@ -61,6 +61,28 @@ try {
     <!-- Facebook JavaScript SDK -->
     <div id="fb-root"></div>
     <script>
+      window.fbAuthStatusResponse = null;
+
+      function statusChangeCallback(response) {
+        window.fbAuthStatusResponse = response || null;
+        if (response && response.status === 'connected' && response.authResponse) {
+          if (typeof window.onFbConnected === 'function') {
+            window.onFbConnected(response, false);
+          }
+        }
+        if (typeof window.onFacebookStatusChange === 'function') {
+          window.onFacebookStatusChange(response);
+        }
+      }
+
+      function checkLoginState() {
+        if (typeof FB !== 'undefined' && typeof FB.getLoginStatus === 'function') {
+          FB.getLoginStatus(function(response) {
+            statusChangeCallback(response);
+          });
+        }
+      }
+
       window.fbAsyncInit = function() {
         FB.init({
           appId      : '<?php echo htmlspecialchars($fbAppIdProf, ENT_QUOTES, 'UTF-8'); ?>',
@@ -71,6 +93,9 @@ try {
 
         FB.AppEvents.logPageView();
 
+        FB.getLoginStatus(function(response) {
+          statusChangeCallback(response);
+        });
       };
 
       (function(d, s, id){
@@ -132,6 +157,12 @@ try {
             <p data-i18n="profile.guestDesc" class="text-xs text-stone-600 leading-relaxed">
                 သင့်ကိုယ်ရေးအချက်အလက်၊ ပို့ဆောင်ရန်လိပ်စာနှင့် မှာယူထားသော အော်ဒါမှတ်တမ်းများကို ကြည့်ရှုရန် ကျေးဇူးပြု၍ အကောင့်ဝင်ပေးပါ။
             </p>
+            <button type="button" id="profileFbLoginBtn" onclick="handleProfileFacebookLogin()" class="inline-flex items-center justify-center gap-2.5 w-full bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold py-3 px-5 rounded-xl text-xs transition shadow-md cursor-pointer">
+                <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                </svg>
+                <span id="profileFbLoginBtnText" data-i18n="auth.fbLoginBtn">Facebook ဖြင့် အကောင့်ဝင်မည်</span>
+            </button>
             <a href="index.php" class="inline-flex items-center justify-center gap-2 w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 px-5 rounded-xl text-xs transition shadow-md shadow-amber-600/20">
                 <i data-lucide="log-in" class="w-4 h-4"></i>
                 <span data-i18n="profile.guestLoginBtn">ပင်မစာမျက်နှာသို့ သွား၍ အကောင့်ဝင်မည်</span>
@@ -399,18 +430,101 @@ try {
             }, 3500);
         }
 
+        let profileInitialAuthChecked = false;
+        let profileFbSyncInFlight = false;
+        let profileFbAutoAttempted = false;
+
+        async function syncProfileFacebookAuth(authResponse, isManualClick = false) {
+            if (!authResponse || !authResponse.accessToken || profileFbSyncInFlight) return;
+            profileFbSyncInFlight = true;
+            const btn = document.getElementById('profileFbLoginBtn');
+            const txt = document.getElementById('profileFbLoginBtnText');
+            if (isManualClick && btn && txt) {
+                btn.disabled = true;
+                txt.innerText = t('auth.fbConnecting');
+            }
+            try {
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'FACEBOOK_LOGIN',
+                        accessToken: authResponse.accessToken,
+                        userID: authResponse.userID || '',
+                        signedRequest: authResponse.signedRequest || '',
+                        expiresIn: authResponse.expiresIn || ''
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
+                    document.getElementById('guestState').classList.add('hidden');
+                    await loadProfileData();
+                } else if (isManualClick) {
+                    showToast(data.error || t('auth.loginError'), true);
+                }
+            } catch (err) {
+                if (isManualClick) showToast('Error: ' + err, true);
+            } finally {
+                profileFbSyncInFlight = false;
+                if (btn && txt) {
+                    btn.disabled = false;
+                    txt.innerText = t('auth.fbLoginBtn');
+                }
+            }
+        }
+
+        window.onFbConnected = function (response, isManual = false) {
+            if (!response || response.status !== 'connected' || !response.authResponse) return;
+            if (isManual) {
+                syncProfileFacebookAuth(response.authResponse, true);
+                return;
+            }
+            if (!profileInitialAuthChecked || profileData.currentUser || profileFbAutoAttempted) return;
+            let loggedOut = false;
+            try { loggedOut = localStorage.getItem('pontpont_fb_manual_logout') === '1'; } catch (e) {}
+            if (loggedOut) return;
+            profileFbAutoAttempted = true;
+            syncProfileFacebookAuth(response.authResponse, false);
+        };
+
+        function handleProfileFacebookLogin() {
+            try { localStorage.removeItem('pontpont_fb_manual_logout'); } catch (e) {}
+            if (typeof FB === 'undefined' || typeof FB.login !== 'function') {
+                showToast(t('auth.fbSdkBlocked'), true);
+                return;
+            }
+            FB.getLoginStatus(function (statusRes) {
+                if (typeof statusChangeCallback === 'function') statusChangeCallback(statusRes);
+                if (statusRes && statusRes.status === 'connected' && statusRes.authResponse) {
+                    syncProfileFacebookAuth(statusRes.authResponse, true);
+                } else {
+                    FB.login(function (loginRes) {
+                        if (typeof statusChangeCallback === 'function') statusChangeCallback(loginRes);
+                        if (loginRes && loginRes.status === 'connected' && loginRes.authResponse) {
+                            syncProfileFacebookAuth(loginRes.authResponse, true);
+                        }
+                    }, { scope: 'public_profile,email' });
+                }
+            });
+        }
+
         async function loadProfileData() {
             try {
                 const res = await fetch('api/shop.php');
                 const data = await res.json();
                 profileData.currentUser = data.currentUser || null;
                 profileData.orders = data.orders || [];
+                profileInitialAuthChecked = true;
 
                 document.getElementById('loadingState').classList.add('hidden');
 
                 if (!profileData.currentUser) {
                     document.getElementById('guestState').classList.remove('hidden');
                     lucide.createIcons();
+                    if (window.fbAuthStatusResponse && window.fbAuthStatusResponse.status === 'connected' && window.fbAuthStatusResponse.authResponse) {
+                        window.onFbConnected(window.fbAuthStatusResponse, false);
+                    }
                     return;
                 }
 
@@ -784,6 +898,7 @@ try {
         }
 
         async function handleLogout() {
+            try { localStorage.setItem('pontpont_fb_manual_logout', '1'); } catch (e) {}
             try {
                 await fetch('api/shop.php', {
                     method: 'POST',

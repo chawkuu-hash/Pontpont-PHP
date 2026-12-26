@@ -611,8 +611,14 @@ function buildScopedResponse($pdo, $sessionUser) {
         $orderStmt = $pdo->query("SELECT * FROM orders ORDER BY createdAt DESC");
         $rawOrders = $orderStmt->fetchAll();
     } elseif ($sessionUser) {
-        $orderStmt = $pdo->prepare("SELECT * FROM orders WHERE (userEmail = ? OR phone = ?) ORDER BY createdAt DESC");
-        $orderStmt->execute([$sessionUser['email'], $sessionUser['phone']]);
+        $uPhone = trim((string)($sessionUser['phone'] ?? ''));
+        if ($uPhone !== '') {
+            $orderStmt = $pdo->prepare("SELECT * FROM orders WHERE (userEmail = ? OR phone = ?) ORDER BY createdAt DESC");
+            $orderStmt->execute([$sessionUser['email'], $uPhone]);
+        } else {
+            $orderStmt = $pdo->prepare("SELECT * FROM orders WHERE userEmail = ? ORDER BY createdAt DESC");
+            $orderStmt->execute([$sessionUser['email']]);
+        }
         $rawOrders = $orderStmt->fetchAll();
     } else {
         $rawOrders = [];
@@ -1162,6 +1168,180 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $clrRate = $pdo->prepare("DELETE FROM login_attempts WHERE ip = ?");
             $clrRate->execute([$clientIp]);
         } catch (Exception $e) {}
+
+        $token = createSessionToken($foundUser['id']);
+        setcookie($SESSION_COOKIE_NAME, $token, [
+            'expires'  => time() + (86400 * 7),
+            'path'     => '/',
+            'httponly' => true,
+            'secure'   => isHttpsRequest(),
+            'samesite' => 'Lax'
+        ]);
+
+        echo json_encode([
+            'ok' => true,
+            'token' => $token,
+            'user' => sanitizeUser($foundUser),
+            'db' => buildScopedResponse($pdo, $foundUser)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 3b. FACEBOOK_LOGIN (Verify Facebook JS SDK authResponse via Graph API v27.0 & Sign In)
+    if ($action === 'FACEBOOK_LOGIN') {
+        $accessToken = trim((string)($body['accessToken'] ?? ''));
+        $claimedUserId = trim((string)($body['userID'] ?? ''));
+
+        if ($accessToken === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Missing Facebook accessToken.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        // Helper for Graph API GET request
+        $fbGraphGet = static function ($url) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 15,
+                CURLOPT_CONNECTTIMEOUT => 8,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            ]);
+            $raw = curl_exec($ch);
+            $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlErr = curl_error($ch);
+            curl_close($ch);
+            if ($raw === false) {
+                return ['ok' => false, 'httpCode' => $httpCode, 'error' => $curlErr ?: 'Network error contacting Facebook Graph API'];
+            }
+            $decoded = json_decode($raw, true);
+            if (!is_array($decoded)) {
+                return ['ok' => false, 'httpCode' => $httpCode, 'error' => 'Invalid JSON from Facebook Graph API'];
+            }
+            if ($httpCode >= 400 || !empty($decoded['error'])) {
+                $errMsg = $decoded['error']['message'] ?? 'Facebook token verification failed';
+                return ['ok' => false, 'httpCode' => $httpCode, 'error' => $errMsg];
+            }
+            return ['ok' => true, 'httpCode' => $httpCode, 'data' => $decoded];
+        };
+
+        // 1) Confirm accessToken was issued specifically for our Facebook App ID
+        $expectedAppId = '1008552955061918';
+        try {
+            $stApp = $pdo->prepare("SELECT `value` FROM settings WHERE `key` = 'facebook_app_id' LIMIT 1");
+            $stApp->execute();
+            $cfgAppId = trim((string)($stApp->fetchColumn() ?: ''));
+            if (preg_match('/^\d+$/', $cfgAppId)) {
+                $expectedAppId = $cfgAppId;
+            }
+        } catch (\Throwable $e) {}
+
+        $appCheck = $fbGraphGet('https://graph.facebook.com/v27.0/app?fields=id,name&access_token=' . urlencode($accessToken));
+        if (!$appCheck['ok'] || empty($appCheck['data']['id'])) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Facebook Login token အတည်ပြုမှု မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပေးပါ။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ((string)$appCheck['data']['id'] !== $expectedAppId) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Facebook App ID ကိုက်ညီမှု မရှိပါ။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        // 2) Fetch verified user identity from Graph API /me
+        $meCheck = $fbGraphGet('https://graph.facebook.com/v27.0/me?fields=id,name,email,picture.width(320).height(320)&access_token=' . urlencode($accessToken));
+        if (!$meCheck['ok'] || empty($meCheck['data']['id'])) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Facebook အကောင့်အချက်အလက် ရယူ၍မရပါ။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $me = $meCheck['data'];
+        $fbId = trim((string)$me['id']);
+        if ($claimedUserId !== '' && $claimedUserId !== $fbId) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Facebook User ID ကိုက်ညီမှု မရှိပါ။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $fbName = trim((string)($me['name'] ?? '')) ?: 'Facebook User';
+        $fbEmail = strtolower(trim((string)($me['email'] ?? '')));
+        $fbAvatar = '';
+        if (!empty($me['picture']['data']['url']) && empty($me['picture']['data']['is_silhouette'])) {
+            $fbAvatar = trim((string)$me['picture']['data']['url']);
+        }
+
+        // 3) Find or create local customer user
+        $foundUser = null;
+        $stmtFb = $pdo->prepare("SELECT * FROM users WHERE facebookId = ? LIMIT 1");
+        $stmtFb->execute([$fbId]);
+        $foundUser = $stmtFb->fetch();
+
+        if (!$foundUser && $fbEmail !== '') {
+            $stmtEm = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1");
+            $stmtEm->execute([$fbEmail]);
+            $emailCandidate = $stmtEm->fetch();
+            if ($emailCandidate) {
+                if (($emailCandidate['role'] ?? 'customer') === 'customer') {
+                    $foundUser = $emailCandidate;
+                } else {
+                    // Do not auto-link admin/sale_admin accounts via OAuth email match
+                    $fbEmail = 'fb_' . preg_replace('/[^0-9a-zA-Z]/', '', $fbId) . '@facebook.pontpontbagshop.com';
+                }
+            }
+        }
+
+        $fallbackEmail = 'fb_' . preg_replace('/[^0-9a-zA-Z]/', '', $fbId) . '@facebook.pontpontbagshop.com';
+        $emailToUse = ($fbEmail !== '') ? $fbEmail : $fallbackEmail;
+
+        if (!$foundUser) {
+            $stmtFbEm = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1");
+            $stmtFbEm->execute([$emailToUse]);
+            $existingFallback = $stmtFbEm->fetch();
+            if ($existingFallback && ($existingFallback['role'] ?? 'customer') === 'customer') {
+                $foundUser = $existingFallback;
+            }
+        }
+
+        if ($foundUser) {
+            $newAvatar = $foundUser['avatar'] ?? null;
+            if ((empty($newAvatar) || strpos((string)$newAvatar, 'http') === 0) && $fbAvatar !== '') {
+                $newAvatar = mb_substr($fbAvatar, 0, 500);
+            }
+            $upd = $pdo->prepare("UPDATE users SET facebookId = ?, avatar = ? WHERE id = ?");
+            $upd->execute([$fbId, $newAvatar, $foundUser['id']]);
+            $foundUser['facebookId'] = $fbId;
+            $foundUser['avatar'] = $newAvatar;
+        } else {
+            $cleanFbId = preg_replace('/[^0-9a-zA-Z]/', '', $fbId);
+            $userId = 'usr-fb-' . substr($cleanFbId, 0, 36);
+            $chkId = $pdo->prepare("SELECT id FROM users WHERE id = ? LIMIT 1");
+            $chkId->execute([$userId]);
+            if ($chkId->fetch()) {
+                $userId = 'usr-fb-' . round(microtime(true) * 1000);
+            }
+            $hashedPassword = password_hash(bin2hex(random_bytes(24)), PASSWORD_BCRYPT);
+            $defaultCity = 'Mandalay (မန္တလေး - မြို့တွင်း)';
+            $createdAt = gmdate('Y-m-d\TH:i:s\Z');
+            $avatarVal = ($fbAvatar !== '') ? mb_substr($fbAvatar, 0, 500) : null;
+
+            $ins = $pdo->prepare("INSERT INTO users (id, name, email, password, phone, city, address, avatar, facebookId, role, createdAt) VALUES (?, ?, ?, ?, '', ?, '', ?, ?, 'customer', ?)");
+            $ins->execute([
+                $userId,
+                mb_substr($fbName, 0, 80),
+                mb_substr($emailToUse, 0, 140),
+                $hashedPassword,
+                $defaultCity,
+                $avatarVal,
+                $fbId,
+                $createdAt
+            ]);
+
+            $stmtNew = $pdo->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
+            $stmtNew->execute([$userId]);
+            $foundUser = $stmtNew->fetch();
+        }
 
         $token = createSessionToken($foundUser['id']);
         setcookie($SESSION_COOKIE_NAME, $token, [

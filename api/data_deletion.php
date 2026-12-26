@@ -136,11 +136,28 @@ $nowUtc = gmdate('Y-m-d\TH:i:s\Z');
 // Record the deletion confirmation so the user and Meta can inspect status on data-deletion.php.
 if ($pdo) {
     try {
+        $deletionDetails = 'Meta signed_request verified; no persistent Facebook user record found.';
+        if ($fbUserId !== '' && $fbUserId !== 'unknown') {
+            $uStmt = $pdo->prepare("SELECT id, email, role FROM `users` WHERE `facebookId` = ? LIMIT 1");
+            $uStmt->execute([$fbUserId]);
+            $fbLinkedUser = $uStmt->fetch(PDO::FETCH_ASSOC);
+            if ($fbLinkedUser) {
+                if (($fbLinkedUser['role'] ?? 'customer') === 'customer' && strpos((string)$fbLinkedUser['email'], '@facebook.pontpontbagshop.com') !== false) {
+                    $delStmt = $pdo->prepare("DELETE FROM `users` WHERE `id` = ?");
+                    $delStmt->execute([$fbLinkedUser['id']]);
+                    $deletionDetails = 'Meta signed_request verified; Facebook Login customer profile deleted.';
+                } else {
+                    $unStmt = $pdo->prepare("UPDATE `users` SET `facebookId` = NULL WHERE `id` = ?");
+                    $unStmt->execute([$fbLinkedUser['id']]);
+                    $deletionDetails = 'Meta signed_request verified; Facebook Login link and Facebook data removed from account.';
+                }
+            }
+        }
         $ins = $pdo->prepare("INSERT INTO `data_deletion_requests` (`confirmation_code`, `fb_user_id`, `status`, `details`, `requested_at`, `completed_at`) VALUES (?, ?, 'completed', ?, ?, ?)");
         $ins->execute([
             $confirmationCode,
             substr($fbUserId, 0, 128),
-            'Meta signed_request verified; no persistent Facebook Messenger user data retained.',
+            $deletionDetails,
             $nowUtc,
             $nowUtc
         ]);

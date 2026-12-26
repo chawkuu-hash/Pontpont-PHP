@@ -64,10 +64,16 @@ function ensureSchemaUpdated($pdo) {
             $pdo->exec("ALTER TABLE `orders` ADD COLUMN `couponCode` VARCHAR(50) DEFAULT NULL AFTER `paymentSlip`");
         }
 
-        // 1b. Ensure avatar column exists in users table
-        $colAvatar = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'avatar'");
-        if (!$colAvatar->fetch()) {
-            $pdo->exec("ALTER TABLE `users` ADD COLUMN `avatar` VARCHAR(255) DEFAULT NULL AFTER `address`");
+        // 1b. Ensure avatar and facebookId columns exist in users table
+        $colAvatar = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'avatar'")->fetch();
+        if (!$colAvatar) {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `avatar` VARCHAR(500) DEFAULT NULL AFTER `address`");
+        } elseif (stripos((string)($colAvatar['Type'] ?? ''), 'varchar(255)') !== false) {
+            $pdo->exec("ALTER TABLE `users` MODIFY COLUMN `avatar` VARCHAR(500) DEFAULT NULL");
+        }
+        $colFbId = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'facebookId'");
+        if (!$colFbId->fetch()) {
+            $pdo->exec("ALTER TABLE `users` ADD COLUMN `facebookId` VARCHAR(100) DEFAULT NULL AFTER `avatar`, ADD INDEX `idx_users_fb_id` (`facebookId`)");
         }
         $colLastActive = $pdo->query("SHOW COLUMNS FROM `users` LIKE 'lastActiveAt'");
         if (!$colLastActive->fetch()) {

@@ -200,6 +200,11 @@
             'auth.loginError': 'အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။',
             'auth.regSuccess': 'အကောင့်အသစ် အောင်မြင်စွာ ဖွင့်ပြီးပါပြီ။',
             'auth.regError': 'အကောင့်ဖွင့်ခြင်း မအောင်မြင်ပါ။',
+            'auth.fbLoginBtn': 'Facebook ဖြင့် အကောင့်ဝင်မည်',
+            'auth.fbOrEmail': 'သို့မဟုတ် အီးမေးလ်ဖြင့်',
+            'auth.fbConnecting': 'Facebook ဖြင့် ချိတ်ဆက်နေပါသည်...',
+            'auth.fbSdkBlocked': 'Facebook SDK ချိတ်ဆက်၍ မရသေးပါ။ Ad-Blocker ပိတ်ထားကြောင်း စစ်ဆေးပြီး ထပ်မံကြိုးစားပေးပါ။',
+            'auth.fbCancelled': 'Facebook Login အတည်ပြုမှု မပြီးမြောက်သေးပါ။',
 
             // Live Chat Widget
             'chat.toggleTitle': 'Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)',
@@ -481,6 +486,11 @@
             'auth.loginError': 'Invalid email or password.',
             'auth.regSuccess': 'Account created successfully!',
             'auth.regError': 'Registration failed.',
+            'auth.fbLoginBtn': 'Continue with Facebook',
+            'auth.fbOrEmail': 'or continue with email',
+            'auth.fbConnecting': 'Connecting with Facebook...',
+            'auth.fbSdkBlocked': 'Facebook SDK could not load. Please check any ad-blocker and try again.',
+            'auth.fbCancelled': 'Facebook Login was cancelled or not authorized.',
 
             // Live Chat Widget
             'chat.toggleTitle': 'Click to open Live Chat (Drag to move)',
