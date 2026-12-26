@@ -67,7 +67,7 @@ if ($method === 'GET') {
         'ok' => true,
         'service' => 'Pont Pont Handbag Shop - Meta Data Deletion Callback',
         'instructions_url' => $baseUrl . '/data-deletion.php',
-        'privacy_policy_url' => $baseUrl . '/privacy.php',
+        'privacy_policy_url' => $baseUrl . '/privacy-policy.php',
         'usage' => 'Send POST with form parameter signed_request from Meta Platform.'
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;

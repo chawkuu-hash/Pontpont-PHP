@@ -71,7 +71,7 @@
 Development Mode တွင် Admin/Tester များသာ Bot စာပြန်ရပြီး Customer အားလုံးထံ Reply ရောက်စေရန် **App Settings > Basic** တွင် အောက်ပါတို့ကို ဖြည့်သွင်းပါ:
 
 1. **App Domains:** `pontpontbagshop.com` နှင့် `fgk.ije.mybluehost.me`
-2. **Privacy Policy URL:** `https://pontpontbagshop.com/privacy.php` *(သို့မဟုတ် `https://fgk.ije.mybluehost.me/privacy.php`)*
+2. **Privacy Policy URL:** `https://pontpontbagshop.com/privacy-policy.php` *(သို့မဟုတ် `https://fgk.ije.mybluehost.me/privacy-policy.php`)*
 3. **User Data Deletion:**
    - **Data Deletion Callback URL** ကို ရွေးချယ်ပြီး `https://fgk.ije.mybluehost.me/api/data_deletion.php` *(သို့မဟုတ် `https://pontpontbagshop.com/api/data_deletion.php`)* ကို ထည့်ပါ။
    - *(Data Deletion Instructions URL လိုအပ်ပါက `https://pontpontbagshop.com/data-deletion.php` ကို ထည့်နိုင်ပါသည်)*
@@ -104,7 +104,7 @@ Meta Reviewer များ ချက်ချင်းနားလည်ပြ�
 1. **Admin Setup ပြသခြင်း:** `admin.php` > AI Chatbot ထဲတွင် Facebook Auto-Reply ဖွင့်ထားပုံနှင့် Page Access Token စစ်ဆေးအောင်မြင်ပုံကို ပြပါ။
 2. **Test Message ပို့ခြင်း:** App Roles > Testers ထဲ ထည့်ထားသော Test Facebook Account ဖြင့် Pont Pont Facebook Page Messenger သို့ *"Show me handbag prices and photos"* (သို့) *"အိတ်ပုံလေးတွေ ပြပေးပါ"* ဟု ပို့ပါ။
 3. **Auto-Reply & Carousel ပြသခြင်း:** စက္ကန့်ပိုင်းအတွင်း Bot မှ အိတ်ဈေးနှုန်းအဖြေနှင့် Product Carousel Card (ပုံ + ဆိုင်လင့်ခ်) ပြန်ပို့ပေးပုံကို ပြပါ။
-4. **Privacy & Data Deletion ပြသခြင်း:** `privacy.php` နှင့် `data-deletion.php` စာမျက်နှာများ ပွင့်ကြောင်း ခဏပြပါ။
+4. **Privacy & Data Deletion ပြသခြင်း:** `privacy-policy.php` နှင့် `data-deletion.php` စာမျက်နှာများ ပွင့်ကြောင်း ခဏပြပါ။
 
 ### အဆင့် (၄) — Live Mode ပြောင်းလဲခြင်း
 - App Review Approve ဖြစ်ပြီးပါက Meta App Dashboard အပေါ်ဘက်ရှိ **App Mode** ခလုတ်ကို **Development** မှ **Live** သို့ ပြောင်းလိုက်ပါ။ ထို့နောက် Customer မည်သူမဆို စာပို့တိုင်း ၂၄ နာရီ Auto-Reply ရရှိပါမည်။

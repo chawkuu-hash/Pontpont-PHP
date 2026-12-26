@@ -24,7 +24,7 @@ done
 if [[ ${#FILES[@]} -eq 0 ]]; then
   FILES=(
     index.php promotions.php community.php admin.php profile.php install.php
-    privacy.php data-deletion.php sitemap.php robots.txt .htaccess
+    privacy-policy.php data-deletion.php sitemap.php robots.txt .htaccess
     config api database assets
   )
 fi

@@ -43,7 +43,7 @@ $seoPrivacy = [
     'title' => 'Privacy Policy | ' . $shopName,
     'description' => 'Privacy Policy for ' . $shopName . ' (' . $shopNameMm . ') website, mobile services, and Facebook Messenger customer support integration.',
     'keywords' => $seoKeywords,
-    'canonical' => rtrim($baseUrl, '/') . '/privacy',
+    'canonical' => rtrim($baseUrl, '/') . '/privacy-policy.php',
     'robots' => 'index, follow',
     'ogType' => 'website',
     'shopName' => $shopName,
@@ -57,7 +57,7 @@ $seoPrivacy = [
         '@type' => 'BreadcrumbList',
         'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => rtrim($baseUrl, '/') . '/'],
-            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Privacy Policy', 'item' => rtrim($baseUrl, '/') . '/privacy'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Privacy Policy', 'item' => rtrim($baseUrl, '/') . '/privacy-policy.php'],
         ],
     ]),
 ];
@@ -156,6 +156,7 @@ $seoPrivacy = [
                 <h2 class="text-lg font-bold text-stone-900">1. Information We Collect (ကျွန်ုပ်တို့ စုဆောင်းသော အချက်အလက်များ)</h2>
                 <ul class="list-disc pl-5 text-sm text-stone-700 space-y-2 leading-relaxed">
                     <li><strong>Website &amp; Order Information:</strong> When you register or place an order on our storefront, we collect your name, phone number, delivery address, selected products, and optional payment transfer reference/slip solely to fulfill and deliver your order.</li>
+                    <li><strong>Facebook Login (<code>public_profile</code>, <code>email</code>):</strong> When you choose to sign in using Facebook Login, we receive your app-scoped Facebook User ID, display name, profile picture, and email address (if shared) solely to authenticate your customer account on our storefront and community.</li>
                     <li><strong>Facebook Messenger Data (<code>pages_messaging</code>):</strong> When you message our official Facebook Page, Meta sends us your Page-Scoped User ID (PSID) and the text or postback payload of your inquiry so our automated assistant can reply in real time.</li>
                     <li><strong>Technical Logs:</strong> Basic server request logs (such as IP address for login rate limiting and security) are maintained temporarily to protect our service against abuse.</li>
                 </ul>
@@ -208,7 +209,7 @@ $seoPrivacy = [
 
     <footer class="max-w-4xl mx-auto px-4 sm:px-6 pb-10 text-center text-xs text-stone-500">
         &copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($shopName); ?> &middot;
-        <a href="privacy.php" class="hover:underline">Privacy Policy</a> &middot;
+        <a href="privacy-policy.php" class="hover:underline">Privacy Policy</a> &middot;
         <a href="data-deletion.php" class="hover:underline">User Data Deletion</a> &middot;
         <a href="index.php" class="hover:underline">Storefront</a>
     </footer>

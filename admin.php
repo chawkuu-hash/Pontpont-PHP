@@ -1915,7 +1915,7 @@ require_once __DIR__ . '/config/db.php';
                                 <div>
                                     <label class="block font-bold mb-1 uppercase tracking-wider text-stone-700">Privacy Policy URL (Meta App Basic)</label>
                                     <div class="flex gap-1.5">
-                                        <input type="text" id="adminFbPrivacyUrl" readonly value="https://pontpontbagshop.com/privacy.php" class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 font-mono text-stone-700">
+                                        <input type="text" id="adminFbPrivacyUrl" readonly value="https://pontpontbagshop.com/privacy-policy.php" class="w-full px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 font-mono text-stone-700">
                                         <button type="button" onclick="copyAdminInputValue('adminFbPrivacyUrl', 'Privacy Policy URL')" class="px-3 py-2 bg-stone-200 hover:bg-stone-300 rounded-xl font-bold text-stone-700 shrink-0">Copy</button>
                                     </div>
                                 </div>

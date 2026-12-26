@@ -154,7 +154,7 @@ $seoDataDeletion = [
                 </div>
             </a>
             <div class="flex items-center gap-2 text-xs">
-                <a href="privacy.php" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold transition">Privacy Policy</a>
+                <a href="privacy-policy.php" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold transition">Privacy Policy</a>
                 <a href="index.php" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold transition">Back to Shop</a>
             </div>
         </div>
@@ -238,7 +238,7 @@ $seoDataDeletion = [
 
     <footer class="max-w-4xl mx-auto px-4 sm:px-6 pb-10 text-center text-xs text-stone-500">
         &copy; <?php echo date('Y'); ?> <?php echo htmlspecialchars($shopName); ?> &middot;
-        <a href="privacy.php" class="hover:underline">Privacy Policy</a> &middot;
+        <a href="privacy-policy.php" class="hover:underline">Privacy Policy</a> &middot;
         <a href="data-deletion.php" class="hover:underline">User Data Deletion</a> &middot;
         <a href="index.php" class="hover:underline">Storefront</a>
     </footer>

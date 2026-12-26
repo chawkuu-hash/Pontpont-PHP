@@ -56,7 +56,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         <priority>0.9</priority>
     </url>
     <url>
-        <loc><?php echo $xmlEsc($baseUrl . '/privacy'); ?></loc>
+        <loc><?php echo $xmlEsc($baseUrl . '/privacy-policy.php'); ?></loc>
         <lastmod><?php echo $today; ?></lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.4</priority>
