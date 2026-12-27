@@ -77,6 +77,9 @@
             'best.subtitle': 'အော်ဒါအတက်ဆုံး Top 10 ဒီဇိုင်းများ (Slideshow)',
             'best.soldCount': '{count} ခု',
 
+            'catSlide.subtitle': 'စုစုပေါင်း ({total}) မျိုးထဲမှ အထူးရွေးချယ်ထားသော ဒီဇိုင်းများ (Slideshow)',
+            'catSlide.viewAll': 'အားလုံးကြည့်မည် ({total})',
+
             'homePromo.title': '🎁 Promotion ပေးထားသော အိတ်များ',
             'homePromo.subtitle': 'အထူးလျှော့ဈေးနှင့် Promotion ပေးထားသော ဒီဇိုင်းများ',
             'homePromo.viewAll': 'ဆက်လက်ကြည့်ရှုရန်',
@@ -362,6 +365,9 @@
             'best.title': '🔥 Best Selling Bags',
             'best.subtitle': 'Top 10 Most Ordered Designs (Slideshow)',
             'best.soldCount': '{count} sold',
+
+            'catSlide.subtitle': 'Featured designs from {total} items (Slideshow)',
+            'catSlide.viewAll': 'View All ({total})',
 
             'homePromo.title': '🎁 Promotion Items',
             'homePromo.subtitle': 'Handbags with special discounts and limited deals',

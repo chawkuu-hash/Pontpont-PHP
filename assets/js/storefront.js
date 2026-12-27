@@ -140,6 +140,7 @@
             } else {
                 renderAnnouncements();
                 renderBestSellers();
+                renderCategorySlideshows();
                 renderHomePromotions();
                 renderTiktokVideos();
             }
@@ -239,6 +240,7 @@
                 } else {
                     renderAnnouncements();
                     renderBestSellers();
+                    renderCategorySlideshows();
                     renderHomePromotions();
                     renderTiktokVideos();
                 }
@@ -468,6 +470,14 @@
                     slide.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, mediaDelay));
                 });
             }
+
+            document.querySelectorAll('#categorySlideshowsSection .category-slideshow-block').forEach((catBlock) => {
+                markAppleRevealItem(catBlock, 0);
+                catBlock.querySelectorAll('.category-slideshow-track > div').forEach((slide, idx) => {
+                    const mediaDelay = Math.min(idx, 3) * 150 + 130;
+                    slide.querySelectorAll('img').forEach(img => markAppleRevealMedia(img, mediaDelay));
+                });
+            });
 
             document.querySelectorAll('#homePromotionsGrid > div').forEach((card, idx) => {
                 const delay = (idx % 4) * 155;
@@ -1710,10 +1720,14 @@
                 ? `<span class="absolute top-1.5 left-1.5 ${options.tagClass || 'bg-amber-500 text-stone-950'} font-black text-[9px] px-1.5 py-0.5 rounded-full leading-none shadow-xs">${escapeHtml(options.tagText)}</span>`
                 : '';
             const isOutOfStock = isWholeProductOutOfStock(p);
+            const defaultClrObj = getFirstAvailableColor(p);
+            const displayImg = (defaultClrObj && defaultClrObj.image && !/pontpont[_-]logo/i.test(defaultClrObj.image) && /pontpont[_-]logo/i.test(p.image || ''))
+                ? defaultClrObj.image
+                : p.image;
             const hoverVideoUrl = p.hoverVideo ? String(p.hoverVideo).trim() : '';
             card.innerHTML = `
                 <div class="card-media-box relative w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-stone-50 overflow-hidden flex-shrink-0 cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}')">
-                    <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameEn)}" class="w-full h-full object-contain p-1 group-hover:scale-105 transition duration-300 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
+                    <img src="${escapeHtml(displayImg)}" alt="${escapeHtml(p.nameEn)}" loading="lazy" class="w-full h-full object-contain p-1 group-hover:scale-105 transition duration-300 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                     ${hoverVideoUrl ? `<video class="card-hover-video absolute inset-0 w-full h-full object-contain p-1 bg-stone-50 opacity-0 pointer-events-none transition-opacity duration-300" muted loop playsinline preload="none" data-hover-video-src="${escapeHtml(hoverVideoUrl)}"></video>` : ''}
                     ${tagHtml}
                     ${hoverVideoUrl ? `<span class="absolute bottom-1 right-1 bg-stone-900/80 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none">▶</span>` : ''}
@@ -1836,7 +1850,271 @@
             if (bestSellerTotalItems > 0) {
                 updateBestSellerSlidePosition();
             }
+            Object.keys(categorySlideshowState).forEach(key => {
+                updateCategorySlidePosition(key);
+            });
         });
+
+        // ==================== CATEGORY-WISE SLIDESHOWS (BELOW BEST SELLERS) ====================
+        let categorySlideshowState = {};
+
+        function clearAllCategorySlideshowTimers() {
+            Object.keys(categorySlideshowState).forEach(key => {
+                const st = categorySlideshowState[key];
+                if (st && st.timer) {
+                    clearInterval(st.timer);
+                    st.timer = null;
+                }
+            });
+        }
+
+        function getCategorySlideshowIcon(catId) {
+            const id = String(catId || '').toLowerCase();
+            if (id.includes('tote') || id.includes('handbag')) return 'shopping-bag';
+            if (id.includes('crossbody') || id.includes('sling')) return 'sparkles';
+            if (id.includes('shoulder')) return 'gem';
+            if (id.includes('clutch') || id.includes('wallet')) return 'wallet';
+            if (id.includes('backpack')) return 'backpack';
+            return 'layers';
+        }
+
+        function updateCategorySlidePosition(key) {
+            const st = categorySlideshowState[key];
+            if (!st) return;
+            const track = document.getElementById(`catSlideTrack_${key}`);
+            const dotsEl = document.getElementById(`catSlideDots_${key}`);
+            const navControls = document.getElementById(`catSlideNav_${key}`);
+            if (!track) return;
+
+            const visible = getBestSellerVisibleCount();
+            const maxIdx = Math.max(0, st.total - visible);
+            if (st.index > maxIdx) st.index = 0;
+            if (st.index < 0) st.index = maxIdx;
+
+            const stepPct = 100 / visible;
+            track.style.transform = `translateX(-${st.index * stepPct}%)`;
+
+            if (navControls) {
+                navControls.classList.toggle('hidden', maxIdx === 0);
+            }
+
+            if (dotsEl) {
+                if (maxIdx <= 0) {
+                    dotsEl.innerHTML = '';
+                } else {
+                    const totalPositions = maxIdx + 1;
+                    dotsEl.innerHTML = Array.from({ length: totalPositions }, (_, idx) => {
+                        const active = idx === st.index;
+                        return `<button type="button" onclick="goToCategorySlide('${key}', ${idx})" aria-label="Slide ${idx + 1}" class="h-1.5 rounded-full transition-all cursor-pointer ${active ? 'w-5 bg-amber-600' : 'w-1.5 bg-stone-300 hover:bg-amber-400'}"></button>`;
+                    }).join('');
+                }
+            }
+        }
+
+        function nextCategorySlide(key) {
+            const st = categorySlideshowState[key];
+            if (!st) return;
+            const visible = getBestSellerVisibleCount();
+            const maxIdx = Math.max(0, st.total - visible);
+            if (maxIdx === 0) return;
+            st.index = (st.index >= maxIdx) ? 0 : st.index + 1;
+            updateCategorySlidePosition(key);
+        }
+
+        function prevCategorySlide(key) {
+            const st = categorySlideshowState[key];
+            if (!st) return;
+            const visible = getBestSellerVisibleCount();
+            const maxIdx = Math.max(0, st.total - visible);
+            if (maxIdx === 0) return;
+            st.index = (st.index <= 0) ? maxIdx : st.index - 1;
+            updateCategorySlidePosition(key);
+        }
+
+        function goToCategorySlide(key, idx) {
+            const st = categorySlideshowState[key];
+            if (!st) return;
+            st.index = idx;
+            updateCategorySlidePosition(key);
+            startCategoryAutoSlide(key);
+        }
+
+        function pauseCategoryAutoSlide(key) {
+            const st = categorySlideshowState[key];
+            if (st && st.timer) {
+                clearInterval(st.timer);
+                st.timer = null;
+            }
+        }
+
+        function startCategoryAutoSlide(key) {
+            const st = categorySlideshowState[key];
+            if (!st) return;
+            pauseCategoryAutoSlide(key);
+            const visible = getBestSellerVisibleCount();
+            if (st.total > visible) {
+                st.timer = setInterval(() => nextCategorySlide(key), st.intervalMs || 4500);
+            }
+        }
+
+        function selectCategoryFromSlideshow(catId) {
+            activeCategory = catId;
+            currentProductPage = 1;
+            renderCategories();
+            renderMenuCategories();
+            renderSideMenuCategories();
+            renderCkMenus();
+            updateHeroMenuActiveState();
+            renderProducts();
+            scrollToSectionSmooth('catalogSection');
+        }
+
+        function renderCategorySlideshows() {
+            const container = document.getElementById('categorySlideshowsSection');
+            if (!container) return;
+
+            clearAllCategorySlideshowTimers();
+            categorySlideshowState = {};
+            container.innerHTML = '';
+
+            if (IS_PROMO_PAGE) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            const allProducts = shopData.products || [];
+            const rawCategories = (shopData.categories || []).filter(c => c && String(c.id).toLowerCase() !== 'all');
+            if (allProducts.length === 0 || rawCategories.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
+            let renderedCount = 0;
+
+            rawCategories.forEach((cat, catIdx) => {
+                const catProducts = allProducts.filter(p => String(p.category || '').toLowerCase() === String(cat.id).toLowerCase());
+                if (catProducts.length === 0) return;
+
+                // Prioritize in-stock & real-photo items first while preserving featured order
+                const sortedForShowcase = [...catProducts].sort((a, b) => {
+                    const aStock = isWholeProductOutOfStock(a) ? 0 : 1;
+                    const bStock = isWholeProductOutOfStock(b) ? 0 : 1;
+                    if (bStock !== aStock) return bStock - aStock;
+                    const aPhoto = (a.hasUploadedImage || Boolean(getProductRealPhotoForChat(a))) ? 1 : 0;
+                    const bPhoto = (b.hasUploadedImage || Boolean(getProductRealPhotoForChat(b))) ? 1 : 0;
+                    if (bPhoto !== aPhoto) return bPhoto - aPhoto;
+                    return (b.salesCount || 0) - (a.salesCount || 0);
+                });
+
+                const showcaseItems = sortedForShowcase.slice(0, 10);
+                const key = `cat_${catIdx}`;
+                categorySlideshowState[key] = {
+                    catId: cat.id,
+                    index: 0,
+                    total: showcaseItems.length,
+                    timer: null,
+                    intervalMs: 4300 + (catIdx * 400)
+                };
+
+                const titleText = lang === 'en'
+                    ? (cat.labelEn || cat.labelMm || cat.id)
+                    : (cat.labelMm && cat.labelEn && cat.labelMm !== cat.labelEn
+                        ? `${cat.labelMm} (${cat.labelEn})`
+                        : (cat.labelMm || cat.labelEn || cat.id));
+                const subtitleText = t('catSlide.subtitle', { total: catProducts.length.toLocaleString() });
+                const viewAllText = t('catSlide.viewAll', { total: catProducts.length.toLocaleString() });
+                const iconName = getCategorySlideshowIcon(cat.id);
+
+                const block = document.createElement('div');
+                block.className = 'category-slideshow-block space-y-2.5';
+                block.innerHTML = `
+                    <div class="category-slideshow-header flex items-center justify-between flex-wrap gap-2 bg-gradient-to-r from-amber-50/90 via-white to-stone-50 px-4 py-2.5 rounded-2xl border border-amber-200/70">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                                <i data-lucide="${escapeHtml(iconName)}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="text-sm sm:text-base font-extrabold text-stone-900 truncate">${escapeHtml(titleText)}</h2>
+                                <p class="text-[11px] text-stone-500 font-medium truncate">${escapeHtml(subtitleText)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 ml-auto">
+                            <button type="button" data-view-cat="${escapeHtml(cat.id)}" class="category-slideshow-viewall inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold transition shadow-xs cursor-pointer">
+                                <span>${escapeHtml(viewAllText)}</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <div id="catSlideNav_${key}" class="category-slideshow-nav flex items-center gap-1.5">
+                                <button type="button" onclick="prevCategorySlide('${key}')" title="${escapeHtml(t('ann.prevTitle'))}" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="nextCategorySlide('${key}')" title="${escapeHtml(t('ann.nextTitle'))}" class="w-8 h-8 rounded-full bg-white border border-amber-200 text-stone-700 hover:bg-amber-50 flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer">
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="catSlideWrapper_${key}" class="relative overflow-hidden py-0.5">
+                        <div id="catSlideTrack_${key}" class="category-slideshow-track flex -mx-1.5 transition-transform duration-500 ease-out"></div>
+                    </div>
+                    <div id="catSlideDots_${key}" class="flex items-center justify-center gap-1.5 pt-0.5"></div>
+                `;
+
+                container.appendChild(block);
+
+                const viewAllBtn = block.querySelector('.category-slideshow-viewall');
+                if (viewAllBtn) {
+                    viewAllBtn.addEventListener('click', () => selectCategoryFromSlideshow(cat.id));
+                }
+
+                const wrapperEl = block.querySelector(`#catSlideWrapper_${key}`);
+                if (wrapperEl) {
+                    wrapperEl.addEventListener('mouseenter', () => pauseCategoryAutoSlide(key));
+                    wrapperEl.addEventListener('mouseleave', () => startCategoryAutoSlide(key));
+                    let touchStartX = 0;
+                    wrapperEl.addEventListener('touchstart', (e) => {
+                        touchStartX = e.touches[0].clientX;
+                        pauseCategoryAutoSlide(key);
+                    }, { passive: true });
+                    wrapperEl.addEventListener('touchend', (e) => {
+                        const diffX = e.changedTouches[0].clientX - touchStartX;
+                        if (Math.abs(diffX) > 40) {
+                            if (diffX < 0) nextCategorySlide(key);
+                            else prevCategorySlide(key);
+                        }
+                        startCategoryAutoSlide(key);
+                    }, { passive: true });
+                }
+
+                const trackEl = block.querySelector(`#catSlideTrack_${key}`);
+                showcaseItems.forEach((p) => {
+                    const slide = document.createElement('div');
+                    slide.className = 'w-full sm:w-1/2 lg:w-1/3 xl:w-1/4 flex-shrink-0 px-2';
+                    const pCode = getProductCodesDisplayForChat(p);
+                    const tagLabel = p.badge || (pCode ? pCode.split(',')[0].trim() : '');
+                    slide.appendChild(buildCompactShowcaseCard(p, {
+                        tagText: tagLabel,
+                        tagClass: p.badge ? 'bg-amber-500 text-stone-950' : 'bg-stone-900/85 text-amber-300 font-mono',
+                        showOriginal: true,
+                        extraPill: p.salesCount > 0 ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''
+                    }));
+                    trackEl.appendChild(slide);
+                });
+
+                updateCategorySlidePosition(key);
+                startCategoryAutoSlide(key);
+                renderedCount++;
+            });
+
+            if (renderedCount > 0) {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+
+            lucide.createIcons();
+            syncAppleRevealAnimations(isAppleRevealTheme(shopData.theme));
+        }
 
         function renderBestSellers() {
             const section = document.getElementById('bestSellersSection');

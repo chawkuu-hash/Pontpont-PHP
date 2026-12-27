@@ -185,6 +185,7 @@ body.theme-charles-keith #ckHeroMenuInner .ck-cat-tab.is-active {
 }
 body.theme-charles-keith .xmas-section-bar,
 body.theme-charles-keith #bestSellersSection > div:first-child,
+body.theme-charles-keith .category-slideshow-header,
 body.theme-charles-keith #homePromotionsSection > div:first-child {
     background: transparent !important;
     background-image: none !important;
@@ -195,6 +196,7 @@ body.theme-charles-keith #homePromotionsSection > div:first-child {
 }
 body.theme-charles-keith .xmas-section-bar h2,
 body.theme-charles-keith #bestSellersSection > div:first-child h2,
+body.theme-charles-keith .category-slideshow-header h2,
 body.theme-charles-keith #homePromotionsSection > div:first-child h2 {
     color: #111111 !important;
     letter-spacing: 0.06em;
@@ -202,12 +204,25 @@ body.theme-charles-keith #homePromotionsSection > div:first-child h2 {
     font-weight: 700;
 }
 body.theme-charles-keith #bestSellersSection > div:first-child .w-8,
+body.theme-charles-keith .category-slideshow-header .w-8,
 body.theme-charles-keith #homePromotionsSection > div:first-child .w-8,
 body.theme-charles-keith #tiktokSection > div:first-child .w-8 {
     border-radius: 2px !important;
     background: #111111 !important;
     background-image: none !important;
     color: #ffffff !important;
+}
+body.theme-charles-keith .category-slideshow-viewall {
+    border-radius: 2px !important;
+    border-color: #d4d4d8 !important;
+    color: #111111 !important;
+    background-color: #ffffff !important;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+body.theme-charles-keith .category-slideshow-viewall:hover {
+    border-color: #111111 !important;
+    background-color: #f5f5f4 !important;
 }
 body.theme-charles-keith .xmas-section-bar svg {
     color: #111111 !important;
@@ -242,6 +257,7 @@ body.theme-charles-keith #categoryTabs button.bg-white:hover {
 }
 body.theme-charles-keith #productsGrid > div,
 body.theme-charles-keith #bestSellersTrack > div > div,
+body.theme-charles-keith .category-slideshow-track > div > div,
 body.theme-charles-keith #homePromotionsGrid > div,
 body.theme-charles-keith #tiktokVideosGrid > div,
 body.theme-charles-keith #emptyState {
@@ -253,18 +269,21 @@ body.theme-charles-keith #emptyState {
 }
 body.theme-charles-keith #productsGrid > div:hover,
 body.theme-charles-keith #bestSellersTrack > div > div:hover,
+body.theme-charles-keith .category-slideshow-track > div > div:hover,
 body.theme-charles-keith #homePromotionsGrid > div:hover {
     border-color: #171717 !important;
     box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.16) !important;
 }
 body.theme-charles-keith #productsGrid > div > div:first-child > div:first-child,
 body.theme-charles-keith #bestSellersTrack > div > div > div:first-child,
+body.theme-charles-keith .category-slideshow-track > div > div > div:first-child,
 body.theme-charles-keith #homePromotionsGrid > div > div:first-child {
     background-color: #f6f5f3 !important;
     border-radius: 0 !important;
 }
 body.theme-charles-keith #productsGrid > div h3,
 body.theme-charles-keith #bestSellersTrack > div > div h3,
+body.theme-charles-keith .category-slideshow-track > div > div h3,
 body.theme-charles-keith #homePromotionsGrid > div h3 {
     color: #111111 !important;
     font-weight: 600;
@@ -272,12 +291,14 @@ body.theme-charles-keith #homePromotionsGrid > div h3 {
 }
 body.theme-charles-keith #productsGrid > div .text-amber-900,
 body.theme-charles-keith #bestSellersTrack > div > div .text-amber-900,
+body.theme-charles-keith .category-slideshow-track > div > div .text-amber-900,
 body.theme-charles-keith #homePromotionsGrid > div .text-amber-900 {
     color: #111111 !important;
     font-weight: 700;
 }
 body.theme-charles-keith #productsGrid > div .bg-amber-500,
-body.theme-charles-keith #bestSellersTrack > div > div .bg-amber-500 {
+body.theme-charles-keith #bestSellersTrack > div > div .bg-amber-500,
+body.theme-charles-keith .category-slideshow-track > div > div .bg-amber-500 {
     background: #ffffff !important;
     background-image: none !important;
     color: #111111 !important;
@@ -405,6 +426,7 @@ body.theme-christmas-snow header {
 body.theme-christmas-snow .xmas-section-bar,
 body.theme-christmas-snow #heroMenuBar,
 body.theme-christmas-snow #bestSellersSection > div:first-child,
+body.theme-christmas-snow .category-slideshow-header,
 body.theme-christmas-snow #homePromotionsSection > div:first-child {
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(224, 242, 254, 0.22)) !important;
     background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.36), rgba(224, 242, 254, 0.22)) !important;
@@ -417,6 +439,7 @@ body.theme-christmas-snow #homePromotionsSection > div:first-child {
 }
 body.theme-christmas-snow .xmas-section-bar h2,
 body.theme-christmas-snow #bestSellersSection > div:first-child h2,
+body.theme-christmas-snow .category-slideshow-header h2,
 body.theme-christmas-snow #homePromotionsSection > div:first-child h2 {
     color: #0f172a;
     text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
@@ -424,6 +447,7 @@ body.theme-christmas-snow #homePromotionsSection > div:first-child h2 {
 body.theme-christmas-snow .xmas-section-bar p,
 body.theme-christmas-snow .xmas-section-bar label,
 body.theme-christmas-snow #bestSellersSection > div:first-child p,
+body.theme-christmas-snow .category-slideshow-header p,
 body.theme-christmas-snow #homePromotionsSection > div:first-child p {
     color: #1e293b;
 }
@@ -432,6 +456,8 @@ body.theme-christmas-snow .xmas-section-bar button,
 body.theme-christmas-snow #heroMenuBar .hero-menu-item:not(.hero-menu-active),
 body.theme-christmas-snow #heroMenuBar #menuCategoriesBtn,
 body.theme-christmas-snow #bestSellersNavControls button,
+body.theme-christmas-snow .category-slideshow-nav button,
+body.theme-christmas-snow .category-slideshow-viewall,
 body.theme-christmas-snow #categoryTabs button.bg-white {
     background-color: rgba(255, 255, 255, 0.45) !important;
     backdrop-filter: blur(10px);
@@ -442,6 +468,7 @@ body.theme-christmas-snow #categoryTabs button.bg-white {
 body.theme-christmas-snow #productsGrid > div,
 body.theme-christmas-snow #tiktokVideosGrid > div,
 body.theme-christmas-snow #bestSellersTrack > div > div,
+body.theme-christmas-snow .category-slideshow-track > div > div,
 body.theme-christmas-snow #homePromotionsGrid > div,
 body.theme-christmas-snow #emptyState {
     background-color: rgba(255, 255, 255, 0.80);
