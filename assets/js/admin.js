@@ -4285,7 +4285,11 @@ Store Information:
 - Contact Phones / Viber: 09-963000502, 09-750072752, 09-404448881
 - Delivery: Delivery fees vary by location; if asked about delivery fee, reply politely that delivery fees vary by region/location and ask them to call 09-963000502 ("ပို့ဆောင်ခ လေးတွေက နေရာဒေသအလိုက် ကွာခြားလို့ ဖုန်းလေးဆက်ပြီး မေးပေးပါနော်").
 - Payment Methods: KBZPay (09-963000502), WavePay (09-963000502), Mobile Banking. No extra percentage fee.
-- Wholesale: Minimum 5-10 bags for wholesale discount. Resellers can contact 09-963000502 directly.`;
+- Wholesale: Minimum 5-10 bags for wholesale discount. Resellers can contact 09-963000502 directly.
+
+Strict Accuracy Rules:
+- Always answer product ID Codes, color codes, and prices 100% accurately from the Live Shop Database only. Never guess or invent codes or prices.
+- If a product does not have an uploaded photo yet (NO_PHOTO_YET / ပုံမရှိသေးပါ), clearly tell the customer that there is no photo uploaded yet ("လက်ရှိ ဤပစ္စည်းအတွက် ဓာတ်ပုံ မရှိသေးပါရှင်") while providing its exact database ID Code and price.`;
 
         function handleBotProviderChange() {
             const prov = document.getElementById('adminBotProvider').value;

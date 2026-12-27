@@ -4519,16 +4519,47 @@ Store Information:
             `;
         }
 
+        function isRealProductPhotoUrl(url) {
+            const u = String(url || '').trim();
+            if (!u) return false;
+            if (/pontpont[_-]logo/i.test(u)) return false;
+            return true;
+        }
+
+        function getProductRealPhotoForChat(p) {
+            if (!p) return '';
+            if (p.hasUploadedImage === false) return '';
+            if (isRealProductPhotoUrl(p.image)) return String(p.image).trim();
+            if (Array.isArray(p.colors)) {
+                const clrWithImg = p.colors.find(c => c && isRealProductPhotoUrl(c.image));
+                if (clrWithImg) return String(clrWithImg.image).trim();
+            }
+            return '';
+        }
+
+        function getProductCodesDisplayForChat(p) {
+            if (!p) return '';
+            if (p.productCode && String(p.productCode).trim()) return String(p.productCode).trim();
+            if (Array.isArray(p.colors)) {
+                const codes = p.colors.map(c => c && c.code ? String(c.code).trim() : '').filter(Boolean);
+                if (codes.length > 0) return Array.from(new Set(codes)).join(', ');
+            }
+            return '';
+        }
+
         function formatChatMessage(text) {
             if (!text) return '';
             let safe = escapeHtml(text);
 
-            // Parse Markdown Media: ![alt](url) -> Video player if mp4/webm/mov, else Image card
+            // Parse Markdown Media: ![alt](url) -> Video player if mp4/webm/mov, else Image card (never show placeholder logo as bag photo)
             safe = safe.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+|assets\/[^\s)]+)\)/g, function(match, alt, url) {
                 const cleanUrl = sanitizeSafeUrl(url);
                 const safeHref = escapeHtml(cleanUrl);
                 if (isChatbotVideoUrl(cleanUrl)) {
                     return renderChatVideoCardHtml(safeHref, alt);
+                }
+                if (!isRealProductPhotoUrl(cleanUrl)) {
+                    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-100 text-stone-600 border border-stone-200 text-[11px] font-bold">📷 လက်ရှိ ဓာတ်ပုံ မရှိသေးပါ</span>`;
                 }
                 return `
                     <div class="my-2 rounded-2xl overflow-hidden border border-stone-200 bg-stone-100 shadow-xs max-w-full">
@@ -4549,6 +4580,9 @@ Store Information:
                 }
                 return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline font-semibold hover:text-sky-900">${label}</a>`;
             });
+
+            // Parse inline `code`
+            safe = safe.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 font-mono font-bold text-amber-950 text-[11px]">$1</code>');
 
             // Parse Bold **text**
             safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-stone-900">$1</strong>');
@@ -4646,23 +4680,35 @@ Store Information:
                             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i> ${escapeHtml(t('chat.productsHeading'))}
                         </div>
                         <div class="grid grid-cols-1 gap-2">
-                            ${products.map(p => `
+                            ${products.map(p => {
+                                const realPhoto = getProductRealPhotoForChat(p);
+                                const codeLabel = getProductCodesDisplayForChat(p);
+                                const isOos = Boolean(p.outOfStock) || (typeof p.stock === 'number' && p.stock <= 0);
+                                const thumbHtml = realPhoto
+                                    ? `<div class="w-16 h-16 rounded-xl overflow-hidden bg-white border border-stone-200 shrink-0 shadow-xs cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
+                                           <img src="${escapeHtml(realPhoto)}" alt="${escapeHtml(p.nameMm || p.nameEn)}" class="w-full h-full object-cover hover:scale-105 transition duration-300">
+                                       </div>`
+                                    : `<div class="w-16 h-16 rounded-xl bg-stone-100 border border-dashed border-stone-300 shrink-0 flex flex-col items-center justify-center text-stone-500 text-[9px] font-bold text-center leading-tight px-1 cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')" title="ဓာတ်ပုံ မရှိသေးပါ">
+                                           <i data-lucide="image-off" class="w-4 h-4 mb-0.5 text-stone-400"></i>
+                                           <span>ပုံမရှိသေးပါ</span>
+                                       </div>`;
+                                return `
                                 <div class="p-2 rounded-2xl bg-stone-50 border border-stone-200/90 flex items-center gap-3 hover:bg-amber-50/50 transition">
-                                    <div class="w-16 h-16 rounded-xl overflow-hidden bg-white border border-stone-200 shrink-0 shadow-xs cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}')">
-                                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nameMm || p.nameEn)}" class="w-full h-full object-cover hover:scale-105 transition duration-300">
-                                    </div>
+                                    ${thumbHtml}
                                     <div class="flex-1 min-w-0">
                                         <h5 class="font-bold text-stone-900 text-xs truncate cursor-pointer hover:text-amber-700 transition" onclick="openProductModal('${escapeHtml(p.id)}')">
                                             ${escapeHtml((window.pontPontI18n && window.pontPontI18n.getLang() === 'en') ? (p.nameEn || p.nameMm) : (p.nameMm || p.nameEn))}
                                         </h5>
-                                        ${p.hidePrice ? (() => {
+                                        ${codeLabel ? `<p class="text-[10px] font-mono font-bold text-stone-600 truncate mt-0.5">Code: ${escapeHtml(codeLabel)}</p>` : ''}
+                                        ${(p.hidePrice || Number(p.price || 0) <= 0) ? (() => {
                                             const cPhone = getPrimaryShopPhone();
                                             const cTel = String(cPhone || '').replace(/[^0-9+]/g, '');
                                             return `<div class="mt-0.5 text-[11px] font-extrabold text-amber-800">စျေးနှုန်းမေးရန် • <a href="tel:${escapeHtml(cTel)}" class="font-mono font-black text-stone-900 underline">📞 ${escapeHtml(cPhone)}</a></div>`;
                                         })() : `
-                                            <div class="flex items-center gap-1.5 mt-0.5">
+                                            <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                                 <span class="text-amber-700 font-extrabold text-xs">${Number(p.price).toLocaleString()} Ks</span>
                                                 ${p.originalPrice ? `<span class="text-stone-400 line-through text-[10px]">${Number(p.originalPrice).toLocaleString()} Ks</span>` : ''}
+                                                ${isOos ? `<span class="text-[9px] bg-red-100 text-red-700 font-bold px-1.5 py-0.5 rounded">ပစ္စည်းပြတ်</span>` : ''}
                                             </div>
                                             ${p.wholesalePrice ? `<span class="inline-block mt-0.5 text-[9px] bg-purple-100 text-purple-800 font-bold px-1.5 py-0.5 rounded-md">${escapeHtml(t('chat.wholesaleTag', { price: Number(p.wholesalePrice).toLocaleString() }))}</span>` : ''}
                                         `}
@@ -4678,7 +4724,7 @@ Store Information:
                                         </button>
                                     </div>
                                 </div>
-                            `).join('')}
+                            `;}).join('')}
                         </div>
                     </div>
                 `;
@@ -4708,14 +4754,49 @@ Store Information:
         }
 
         function generateChatbotReply(query) {
-            const q = query.toLowerCase();
+            const normDigits = String(query || '').replace(/[၀-၉]/g, d => String(d.charCodeAt(0) - 0x1040));
+            const q = normDigits.toLowerCase().trim();
             const isEn = window.pontPontI18n && window.pontPontI18n.getLang() === 'en';
+            const allProds = shopData.products || [];
+
+            // 1. Exact ID Code / Product Name lookup in shopData.products
+            const codeMatches = q.match(/\b(?:pp-(?:item|bag)-[a-z0-9\-]+|[a-z]{1,6}[-_]\d{2,8}(?:-\d{1,4})?|\d{4,10}(?:-\d{1,4})?)\b/gi) || [];
+            const validCodeCands = codeMatches.filter(c => !/^09\d{7,9}$/.test(c));
+            if (validCodeCands.length > 0) {
+                const codeFound = allProds.filter(p => {
+                    const pCodes = [p.id, p.productCode, ...((p.colors || []).map(c => c && c.code))].filter(Boolean).join(',').toLowerCase();
+                    return validCodeCands.some(cand => pCodes.includes(cand.toLowerCase()));
+                });
+                if (codeFound.length === 0) {
+                    return {
+                        text: isEn
+                            ? `Code (${validCodeCands.join(', ')}) was not found in our current database. Please double-check the ID code or call 09-963000502.`
+                            : `လူကြီးမင်း မေးမြန်းထားသော Code (**${validCodeCands.join(', ')}**) ကို လက်ရှိ ဆိုင်၏ Database စာရင်းထဲတွင် ရှာမတွေ့ပါရှင် 🙏\nCode နံပါတ် သို့မဟုတ် အိတ်အမည်ကို ပြန်လည်စစ်ဆေး၍ မေးမြန်းနိုင်ပါသည်။`
+                    };
+                }
+                const topFound = codeFound.slice(0, 4);
+                const lines = topFound.map(p => {
+                    const codeTxt = getProductCodesDisplayForChat(p) || '-';
+                    const priceTxt = (p.hidePrice || Number(p.price || 0) <= 0) ? 'ဈေးနှုန်း ဖုန်းဖြင့် မေးမြန်းရန် (09-963000502)' : `${Number(p.price).toLocaleString()} Ks`;
+                    const realImg = getProductRealPhotoForChat(p);
+                    const photoTxt = realImg ? `![${p.nameMm || p.nameEn}](${realImg})` : '📷 ဓာတ်ပုံ: လက်ရှိ ဤပစ္စည်းအတွက် ပုံမရှိသေးပါ';
+                    return `• **${p.nameMm || p.nameEn}**\n  - 🆔 Code: \`${codeTxt}\`\n  - 💰 ဈေးနှုန်း: **${priceTxt}**\n  - ${photoTxt}`;
+                }).join('\n\n');
+                return {
+                    text: (isEn ? "👜 Exact product details from our database:\n\n" : "👜 Database စာရင်းအရ ကိုက်ညီသော ပစ္စည်းအချက်အလက် အတိအကျမှာ -\n\n") + lines,
+                    products: topFound
+                };
+            }
 
             // Videos / Mouse Hover Video
             if (q.includes('video') || q.includes('ဗီဒီယို') || q.includes('hover') || q.includes('မောက်') || q.includes('clip')) {
-                const videoProds = (shopData.products || []).filter(p => Boolean(p.hoverVideo)).slice(0, 4);
+                const videoProds = allProds.filter(p => Boolean(p.hoverVideo)).slice(0, 4);
                 if (videoProds.length > 0) {
-                    const videoBlocks = videoProds.map(vp => `• **${vp.nameMm || vp.nameEn}** (${Number(vp.price).toLocaleString()} Ks)\n![Video: ${vp.nameMm || vp.nameEn}](${vp.hoverVideo})`).join('\n');
+                    const videoBlocks = videoProds.map(vp => {
+                        const codeTxt = getProductCodesDisplayForChat(vp);
+                        const priceTxt = (vp.hidePrice || Number(vp.price || 0) <= 0) ? 'ဈေးနှုန်းမေးရန်' : `${Number(vp.price).toLocaleString()} Ks`;
+                        return `• **${vp.nameMm || vp.nameEn}**${codeTxt ? ` [Code: \`${codeTxt}\`]` : ''} (${priceTxt})\n![Video: ${vp.nameMm || vp.nameEn}](${vp.hoverVideo})`;
+                    }).join('\n');
                     return {
                         text: isEn
                             ? `🎬 Here are handbags with hover videos:\n\n${videoBlocks}`
@@ -4727,8 +4808,8 @@ Store Information:
             }
 
             // Products & Bag photos
-            if (q.includes('အိတ်') || q.includes('ပုံ') || q.includes('photo') || q.includes('pic') || q.includes('ဒီဇိုင်း') || q.includes('design') || q.includes('tote') || q.includes('sling') || q.includes('လွယ်အိတ်') || q.includes('ကျောပိုး') || q.includes('wallet') || q.includes('bag') || q.includes('ပစ္စည်း')) {
-                let matched = (shopData.products || []);
+            if (q.includes('အိတ်') || q.includes('ပုံ') || q.includes('photo') || q.includes('pic') || q.includes('ဒီဇိုင်း') || q.includes('design') || q.includes('tote') || q.includes('sling') || q.includes('လွယ်အိတ်') || q.includes('ကျောပိုး') || q.includes('wallet') || q.includes('bag') || q.includes('ပစ္စည်း') || q.includes('ဈေး') || q.includes('စျေး') || q.includes('code') || q.includes('ကုဒ်')) {
+                let matched = allProds;
                 if (q.includes('tote') || q.includes('တုတ်') || q.includes('လက်ဆွဲ')) {
                     matched = matched.filter(p => (p.categoryEn || p.category || '').toLowerCase().includes('tote') || (p.categoryMm || '').includes('လက်ဆွဲ'));
                 } else if (q.includes('sling') || q.includes('crossbody') || q.includes('ဘေးလွယ်')) {
@@ -4740,12 +4821,13 @@ Store Information:
                 } else if (q.includes('wallet') || q.includes('ပိုက်ဆံအိတ်') || q.includes('clutch')) {
                     matched = matched.filter(p => (p.categoryEn || p.category || '').toLowerCase().includes('clutch') || (p.categoryMm || '').includes('ပိုက်ဆံအိတ်'));
                 }
-                const displayProducts = (matched.length > 0 ? matched : (shopData.products || [])).slice(0, 4);
+                const withRealPhotos = matched.filter(p => Boolean(getProductRealPhotoForChat(p)));
+                const displayProducts = (withRealPhotos.length > 0 ? withRealPhotos : (matched.length > 0 ? matched : allProds)).slice(0, 4);
 
                 return {
                     text: isEn
-                        ? "👜 Here are popular handbag designs from Pont Pont Handbag Shop (Mandalay).\nClick 'View' on any bag to see colors, sizes, and wholesale pricing."
-                        : "👜 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) ၏ လူကြိုက်အများဆုံး အိတ်ဒီဇိုင်းများနှင့် ဓာတ်ပုံများ ဖြစ်ပါသည်ရှင်။\nအိတ်တစ်လုံးချင်းစီ၏ အသေးစိတ်နှင့် အရောင်များကို ကြည့်ရှုလိုပါက 'ကြည့်မည်' ကို နှိပ်နိုင်ပါသည်ရှင်။",
+                        ? "👜 Here are handbag designs from our database with exact codes and prices.\nYou can also ask by specific Bag Name or ID Code."
+                        : "👜 ပုံ့ပုံ့ အိတ်ဆိုင် Database စာရင်းရှိ အိတ်ဒီဇိုင်းများ၊ ID Code နှင့် ဈေးနှုန်းအတိအကျ ဖြစ်ပါသည်ရှင်။\nသိလိုသော အိတ်အမည် သို့မဟုတ် ID Code နံပါတ်ဖြင့်လည်း တိုက်ရိုက် မေးမြန်းနိုင်ပါသည်ရှင်။",
                     products: displayProducts,
                     action: { label: isEn ? "🛍️ Browse All Bags" : "🛍️ ဆိုင်ရှိ အိတ်အားလုံး ကြည့်မည်", onClick: "scrollToSectionSmooth('catalogSection'); toggleChatbot();" }
                 };

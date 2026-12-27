@@ -285,23 +285,29 @@ if ($method === 'POST') {
         if (!is_array($p)) {
             continue;
         }
-        $imgUrl = makeAbsoluteShopUrl($p['image'] ?? '', $shopBaseUrl);
+        $rawImgVal = trim((string)($p['image'] ?? ''));
+        $hasRealPhoto = !isPlaceholderProductImage($rawImgVal);
+        $imgUrl = $hasRealPhoto ? makeAbsoluteShopUrl($rawImgVal, $shopBaseUrl) : '';
         $hoverVideoUrl = makeAbsoluteShopUrl($p['hoverVideo'] ?? '', $shopBaseUrl);
-        $pid = isset($p['id']) ? (int)$p['id'] : 0;
+        $pid = isset($p['id']) ? trim((string)$p['id']) : '';
+        $hidePrice = !empty($p['hidePrice']) || ((int)($p['price'] ?? 0) <= 0);
         if ($imgUrl !== '') {
             $productImages[] = $imgUrl;
         }
         $products[] = [
             'id'             => $pid,
-            'name'           => (string)($p['name'] ?? ''),
-            'code'           => (string)($p['code'] ?? ''),
-            'category'       => (string)($p['category'] ?? ''),
-            'price'          => isset($p['price']) ? (int)$p['price'] : 0,
-            'wholesalePrice' => isset($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : 0,
+            'name'           => (string)($p['nameMm'] ?? ($p['name'] ?? ($p['nameEn'] ?? ''))),
+            'code'           => (string)($p['productCode'] ?? ($p['code'] ?? '')),
+            'category'       => (string)($p['categoryMm'] ?? ($p['category'] ?? '')),
+            'price'          => $hidePrice ? 0 : (int)($p['price'] ?? 0),
+            'hidePrice'      => $hidePrice,
+            'priceText'      => (string)($p['priceText'] ?? ($hidePrice ? 'ဈေးနှုန်းမေးရန်' : (number_format((int)($p['price'] ?? 0)) . ' Ks'))),
+            'wholesalePrice' => (!$hidePrice && isset($p['wholesalePrice'])) ? (int)$p['wholesalePrice'] : 0,
             'stock'          => isset($p['stock']) ? (int)$p['stock'] : 0,
+            'hasPhoto'       => $hasRealPhoto,
             'image'          => $imgUrl,
             'hoverVideo'     => $hoverVideoUrl,
-            'url'            => $pid > 0 ? (rtrim($shopBaseUrl, '/') . '/?product=' . $pid) : $shopBaseUrl,
+            'url'            => $pid !== '' ? (rtrim($shopBaseUrl, '/') . '/?product=' . rawurlencode($pid)) : $shopBaseUrl,
         ];
     }
 

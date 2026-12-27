@@ -300,13 +300,17 @@ if ($method === 'POST') {
         if (!is_array($p)) {
             continue;
         }
-        $imgUrl = manychatAbsoluteShopUrl($p['image'] ?? '', $shopBaseUrl);
+        $rawImgVal = trim((string)($p['image'] ?? ''));
+        $hasRealPhoto = !isPlaceholderProductImage($rawImgVal);
+        $imgUrl = $hasRealPhoto ? manychatAbsoluteShopUrl($rawImgVal, $shopBaseUrl) : '';
         $hoverVideoUrl = manychatAbsoluteShopUrl($p['hoverVideo'] ?? '', $shopBaseUrl);
-        $pid = isset($p['id']) ? (int)$p['id'] : 0;
-        $prodUrl = $pid > 0 ? (rtrim($shopBaseUrl, '/') . '/index.php?product=' . $pid) : $shopBaseUrl;
+        $pid = isset($p['id']) ? trim((string)$p['id']) : '';
+        $prodUrl = $pid !== '' ? (rtrim($shopBaseUrl, '/') . '/index.php?product=' . rawurlencode($pid)) : $shopBaseUrl;
         $title = trim((string)($p['nameMm'] ?? ($p['name'] ?? ($p['nameEn'] ?? 'ပုံ့ပုံ့ အိတ်'))));
-        $price = isset($p['price']) ? (int)$p['price'] : 0;
-        $wholesalePrice = isset($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : 0;
+        $codeVal = trim((string)($p['code'] ?? ($p['productCode'] ?? '')));
+        $hidePrice = !empty($p['hidePrice']) || ((int)($p['price'] ?? 0) <= 0);
+        $price = $hidePrice ? 0 : (int)($p['price'] ?? 0);
+        $wholesalePrice = (!$hidePrice && isset($p['wholesalePrice'])) ? (int)$p['wholesalePrice'] : 0;
 
         if ($imgUrl !== '') {
             $productImages[] = $imgUrl;
@@ -314,19 +318,28 @@ if ($method === 'POST') {
         $products[] = [
             'id'             => $pid,
             'name'           => $title,
-            'code'           => (string)($p['code'] ?? ($p['productCode'] ?? '')),
+            'code'           => $codeVal,
             'category'       => (string)($p['categoryMm'] ?? ($p['category'] ?? '')),
             'price'          => $price,
+            'hidePrice'      => $hidePrice,
             'wholesalePrice' => $wholesalePrice,
             'stock'          => isset($p['stock']) ? (int)$p['stock'] : 0,
+            'hasPhoto'       => $hasRealPhoto,
             'image'          => $imgUrl,
             'hoverVideo'     => $hoverVideoUrl,
             'url'            => $prodUrl,
         ];
 
-        $subtitleParts = ['ဈေးနှုန်း: ' . number_format($price) . ' Ks'];
+        $subtitleParts = [];
+        if ($codeVal !== '') {
+            $subtitleParts[] = 'Code: ' . $codeVal;
+        }
+        $subtitleParts[] = $hidePrice ? 'ဈေးနှုန်းမေးရန်' : ('ဈေးနှုန်း: ' . number_format($price) . ' Ks');
         if ($wholesalePrice > 0) {
             $subtitleParts[] = 'လက်ကား: ' . number_format($wholesalePrice) . ' Ks';
+        }
+        if (!$hasRealPhoto) {
+            $subtitleParts[] = 'ပုံမရှိသေးပါ';
         }
         $cardImg = $imgUrl !== '' ? $imgUrl : (rtrim($shopBaseUrl, '/') . '/assets/images/pontpont_logo.jpg');
         $mcCardElements[] = [

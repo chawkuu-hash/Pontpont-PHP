@@ -4,6 +4,31 @@
  * AI Assistant & Facebook Messenger Integration Helper
  */
 
+// Safe UTF-8 polyfills in case ext-mbstring is not enabled in PHP runtime
+if (!function_exists('mb_strtolower')) {
+    function mb_strtolower($str, $encoding = 'UTF-8') {
+        return strtolower((string)$str);
+    }
+}
+if (!function_exists('mb_strlen')) {
+    function mb_strlen($str, $encoding = 'UTF-8') {
+        return preg_match_all('/./us', (string)$str);
+    }
+}
+if (!function_exists('mb_strpos')) {
+    function mb_strpos($haystack, $needle, $offset = 0, $encoding = 'UTF-8') {
+        return strpos((string)$haystack, (string)$needle, (int)$offset);
+    }
+}
+if (!function_exists('mb_substr')) {
+    function mb_substr($str, $start, $length = null, $encoding = 'UTF-8') {
+        preg_match_all('/./us', (string)$str, $m);
+        $chars = $m[0] ?? [];
+        $slice = ($length === null) ? array_slice($chars, (int)$start) : array_slice($chars, (int)$start, (int)$length);
+        return implode('', $slice);
+    }
+}
+
 if (!function_exists('isSafeExternalUrl')) {
     /**
      * Validate outbound URLs to prevent SSRF against localhost / private / link-local metadata networks
@@ -126,41 +151,661 @@ if (!function_exists('getShopBaseUrl')) {
 }
 
 /**
+ * Helper: Convert Myanmar numerals (၀-၉) to ASCII digits (0-9) for reliable code & price matching
+ */
+if (!function_exists('normalizeMyanmarDigits')) {
+    function normalizeMyanmarDigits($str) {
+        $mm = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
+        $en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        return str_replace($mm, $en, (string)$str);
+    }
+}
+
+/**
+ * Helper: Check whether an image path/URL is empty or just the default shop placeholder logo
+ */
+if (!function_exists('isPlaceholderProductImage')) {
+    function isPlaceholderProductImage($imgUrl) {
+        $img = trim((string)$imgUrl);
+        if ($img === '') {
+            return true;
+        }
+        if (stripos($img, 'pontpont_logo') !== false || stripos($img, 'pontpont-logo') !== false) {
+            return true;
+        }
+        return false;
+    }
+}
+
+/**
+ * Helper: Normalize a raw `products` DB row with exact ID codes, per-color codes/photos, hidePrice, and real photo status
+ */
+if (!function_exists('normalizeProductRowForAI')) {
+    function normalizeProductRowForAI(array $p) {
+        $colorsRaw = json_decode((string)($p['colorsJson'] ?? '[]'), true);
+        if (!is_array($colorsRaw)) {
+            $colorsRaw = [];
+        }
+
+        $mainImg = trim((string)($p['image'] ?? ''));
+        $hasMainPhoto = !isPlaceholderProductImage($mainImg);
+
+        $allCodes = [];
+        $rawProductCode = trim((string)($p['productCode'] ?? ''));
+        if ($rawProductCode !== '') {
+            foreach (explode(',', $rawProductCode) as $part) {
+                $cTrim = trim($part);
+                if ($cTrim !== '' && !in_array($cTrim, $allCodes, true)) {
+                    $allCodes[] = $cTrim;
+                }
+            }
+        }
+
+        $colorsDetail = [];
+        $firstColorPhoto = '';
+        $namedColorCount = 0;
+        $oosColorCount = 0;
+
+        foreach ($colorsRaw as $c) {
+            if (!is_array($c)) continue;
+            $cName = trim((string)($c['name'] ?? ''));
+            $cCode = trim((string)($c['code'] ?? ''));
+            $cOos  = !empty($c['outOfStock']);
+            $cImgRaw = trim((string)($c['image'] ?? ''));
+            $cRealImg = !isPlaceholderProductImage($cImgRaw) ? $cImgRaw : '';
+
+            if ($cCode !== '' && !in_array($cCode, $allCodes, true)) {
+                $allCodes[] = $cCode;
+            }
+            if ($cRealImg !== '' && $firstColorPhoto === '') {
+                $firstColorPhoto = $cRealImg;
+            }
+            if ($cName !== '') {
+                $namedColorCount++;
+                if ($cOos) $oosColorCount++;
+            }
+
+            $colorsDetail[] = [
+                'name'       => $cName !== '' ? $cName : 'Standard',
+                'hex'        => trim((string)($c['hex'] ?? '')),
+                'code'       => $cCode !== '' ? $cCode : null,
+                'outOfStock' => $cOos,
+                'image'      => $cRealImg !== '' ? $cRealImg : null,
+                'hasPhoto'   => ($cRealImg !== ''),
+            ];
+        }
+
+        $realImage = $hasMainPhoto ? $mainImg : $firstColorPhoto;
+        $hasPhoto = ($realImage !== '');
+
+        $isOutOfStock = isset($p['outOfStock']) ? ((int)$p['outOfStock'] === 1) : ((int)($p['stock'] ?? 1) <= 0);
+        if ($namedColorCount > 0 && $oosColorCount === $namedColorCount) {
+            $isOutOfStock = true;
+        }
+
+        $hidePrice = !empty($p['hidePrice']);
+        $priceInt = (int)($p['price'] ?? 0);
+        $origPriceInt = !empty($p['originalPrice']) ? (int)$p['originalPrice'] : null;
+        $wsPriceInt = !empty($p['wholesalePrice']) ? (int)$p['wholesalePrice'] : null;
+
+        if ($hidePrice || $priceInt <= 0) {
+            $priceText = 'ဈေးနှုန်း ဖုန်းဖြင့် ဆက်သွယ်မေးမြန်းရန် (📞 09-963000502)';
+        } else {
+            $priceText = number_format($priceInt) . ' Ks';
+        }
+
+        $displayCode = $rawProductCode !== '' ? $rawProductCode : (!empty($allCodes) ? implode(', ', $allCodes) : null);
+        $hoverVideo = trim((string)($p['hoverVideo'] ?? ''));
+
+        return [
+            'id'               => (string)($p['id'] ?? ''),
+            'productCode'      => $displayCode,
+            'code'             => $displayCode,
+            'allCodes'         => $allCodes,
+            'nameEn'           => trim((string)($p['nameEn'] ?? '')),
+            'nameMm'           => trim((string)($p['nameMm'] ?? '')),
+            'name'             => trim((string)(($p['nameMm'] ?? '') !== '' ? $p['nameMm'] : ($p['nameEn'] ?? ''))),
+            'category'         => trim((string)($p['category'] ?? '')),
+            'categoryMm'       => trim((string)($p['categoryMm'] ?? '')),
+            'badge'            => !empty($p['badge']) ? trim((string)$p['badge']) : null,
+            'price'            => $priceInt,
+            'hidePrice'        => $hidePrice,
+            'priceText'        => $priceText,
+            'originalPrice'    => (!$hidePrice && $origPriceInt && $origPriceInt > $priceInt) ? $origPriceInt : null,
+            'wholesalePrice'   => (!$hidePrice && $wsPriceInt && $wsPriceInt > 0) ? $wsPriceInt : null,
+            'isPromotion'      => !empty($p['isPromotion']),
+            'promotionEndDate' => !empty($p['promotionEndDate']) ? trim((string)$p['promotionEndDate']) : null,
+            'stock'            => $isOutOfStock ? 0 : max(1, (int)($p['stock'] ?? 1)),
+            'outOfStock'       => $isOutOfStock,
+            'material'         => trim((string)($p['material'] ?? '')),
+            'dimensions'       => trim((string)($p['dimensions'] ?? '')),
+            'descriptionEn'    => trim((string)($p['descriptionEn'] ?? '')),
+            'descriptionMm'    => trim((string)($p['descriptionMm'] ?? '')),
+            'colors'           => $colorsDetail,
+            'hasUploadedImage' => $hasPhoto,
+            'image'            => $hasPhoto ? $realImage : '',
+            'hoverVideo'       => $hoverVideo !== '' ? $hoverVideo : null,
+            'sortOrder'        => (int)($p['sortOrder'] ?? 0),
+        ];
+    }
+}
+
+/**
+ * Helper: Load all normalized products from MySQL `products` table
+ */
+if (!function_exists('loadAllNormalizedProductsForAI')) {
+    function loadAllNormalizedProductsForAI($pdo) {
+        if (!$pdo) return [];
+        $rows = [];
+        try {
+            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, hidePrice, isPromotion, promotionEndDate, colorsJson, stock, outOfStock, material, dimensions, descriptionEn, descriptionMm, image, hoverVideo, sortOrder FROM products ORDER BY sortOrder ASC");
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            try {
+                $stmt = $pdo->query("SELECT * FROM products ORDER BY sortOrder ASC");
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            } catch (\Throwable $e2) {
+                return [];
+            }
+        }
+        $normalized = [];
+        foreach ($rows as $r) {
+            $normalized[] = normalizeProductRowForAI($r);
+        }
+        return $normalized;
+    }
+}
+
+/**
+ * Helper: Deterministic multi-signal search over all live DB products (ID codes, color codes, names, brands, categories, prices, photos/videos)
+ */
+if (!function_exists('searchDatabaseProductsForChat')) {
+    function searchDatabaseProductsForChat(array $allProducts, $message, array $history = []) {
+        $normMsg = normalizeMyanmarDigits(trim((string)$message));
+        $qLower = mb_strtolower($normMsg, 'UTF-8');
+
+        $askedForVideo = (bool)preg_match('/(video|ဗီဒီယို|hover|မောက်|clip|mp4|webm)/iu', $qLower);
+        $askedForPhoto = (bool)preg_match('/(ပုံ|ဓာတ်ပုံ|photo|pic|image|picture)/iu', $qLower);
+        $askedForPromo = (bool)preg_match('/(promo|promotion|ပရိုမိုးရှင်း|လျှော့ဈေး|discount|sale)/iu', $qLower);
+
+        // 1. Extract explicit ID code candidates (e.g. 700062, 700062-1, PP-001, pp-item-700062, pp-bag-01)
+        $codeCandidates = [];
+        if (preg_match_all('/\b(?:pp-(?:item|bag)-[a-z0-9\-]+|[a-z]{1,6}[-_]\d{2,8}(?:-\d{1,4})?|\d{4,10}(?:-\d{1,4})?)\b/iu', $normMsg, $cMatches)) {
+            foreach ($cMatches[0] as $cand) {
+                $candTrim = trim($cand);
+                // Skip numbers immediately followed by currency/price markers (e.g. "45000 ကျပ်", "50000 တန်")
+                $escapedCand = preg_quote($candTrim, '/');
+                if (preg_match('/^\d+$/', $candTrim) && preg_match('/' . $escapedCand . '\s*(?:ကျပ်|ks|kyats?|mmk|တန်|ဝန်းကျင်|အောက်|အထက်)/iu', $normMsg)) {
+                    continue;
+                }
+                // Skip phone numbers starting with 09
+                if (preg_match('/^09\d{7,9}$/', $candTrim)) {
+                    continue;
+                }
+                $codeCandidates[] = mb_strtolower($candTrim, 'UTF-8');
+            }
+        }
+        $codeCandidates = array_values(array_unique($codeCandidates));
+
+        // 2. Detect explicit price / budget filter
+        $targetPrice = null;
+        $priceOp = 'around'; // 'under', 'over', 'around'
+        if (preg_match('/(\d+(?:\.\d+)?)\s*သောင်း(?:\s*(ခွဲ))?/u', $normMsg, $tm)) {
+            $targetPrice = (int)round(((float)$tm[1]) * 10000) + (!empty($tm[2]) ? 5000 : 0);
+        } elseif (preg_match('/(\d{4,7})\s*(?:ကျပ်|ks|kyats?|mmk|တန်)/iu', str_replace(',', '', $normMsg), $pm)) {
+            $targetPrice = (int)$pm[1];
+        }
+        if ($targetPrice !== null) {
+            if (preg_match('/(အောက်|မကျော်|အတွင်း|under|below|less)/iu', $qLower)) {
+                $priceOp = 'under';
+            } elseif (preg_match('/(အထက်|ကျော်|over|above|more)/iu', $qLower)) {
+                $priceOp = 'over';
+            }
+        }
+
+        // 3. Category intent
+        $categoryFilter = null;
+        if (preg_match('/(tote|တုတ်|ရုံးတက်|လက်ဆွဲအိတ်)/iu', $qLower)) {
+            $categoryFilter = 'tote';
+        } elseif (preg_match('/(sling|crossbody|ဘေးလွယ်)/iu', $qLower)) {
+            $categoryFilter = 'crossbody';
+        } elseif (preg_match('/(shoulder|ပုခုံးလွယ်|ချိုင်းလွယ်)/iu', $qLower)) {
+            $categoryFilter = 'shoulder';
+        } elseif (preg_match('/(backpack|ကျောပိုး)/iu', $qLower)) {
+            $categoryFilter = 'backpack';
+        } elseif (preg_match('/(wallet|clutch|purse|ပိုက်ဆံအိတ်|ပွဲတက်အိတ်)/iu', $qLower)) {
+            $categoryFilter = 'clutch';
+        }
+
+        // 4. Clean conversational filler to isolate actual product name/brand/color tokens
+        $cleaned = preg_replace('/[,?!။၊()\[\]"\'`]+/u', ' ', $qLower);
+        $stopPhrases = [
+            'မင်္ဂလာပါ', 'ကျေးဇူးပြု၍', 'တစ်ချက်လောက်', 'သိချင်ပါတယ်', 'သိချင်တယ်', 'ကြည့်ချင်ပါတယ်', 'ကြည့်ချင်တယ်',
+            'မေးချင်ပါတယ်', 'မေးချင်တယ်', 'ပြပေးပါဦး', 'ပြပေးပါ', 'ပြောပြပေးပါ', 'ပြောပြပါ', 'ရှာပေးပါ',
+            'ဈေးနှုန်းလေး', 'စျေးနှုန်းလေး', 'ဈေးနှုန်း', 'စျေးနှုန်း', 'ဈေးဘယ်လောက်လဲ', 'စျေးဘယ်လောက်လဲ',
+            'ဘယ်လောက်လဲ', 'ဘယ်ဈေးလဲ', 'ဘယ်စျေးလဲ', 'ရှိသေးလား', 'ရှိပါသလား', 'ရှိလား', 'ရနိုင်လား', 'ရမလား',
+            'ပုံမရှိသေးဘူးလား', 'ပုံရှိလား', 'ဓာတ်ပုံ', 'အတိအကျ', 'ဘာတွေရှိလဲ', 'ဝယ်ချင်တယ်', 'လိုချင်တယ်',
+            'product', 'code', 'id', 'price', 'photo', 'picture', 'image', 'pic', 'show', 'please', 'how', 'much',
+            'ကုဒ်နံပါတ်', 'ကုဒ်', 'နံပါတ်', 'ဈေး', 'စျေး', 'ပုံ', 'ပြပါ', 'ရှင့်', 'ရှင်', 'ဗျာ', 'နော်', 'လေး', 'တွေ', 'များ'
+        ];
+        foreach ($stopPhrases as $sp) {
+            $cleaned = str_replace($sp, ' ', $cleaned);
+        }
+        $rawTokens = preg_split('/\s+/u', trim($cleaned)) ?: [];
+        $keywords = [];
+        $genericWords = ['အိတ်', 'bag', 'bags', 'handbag', 'handbags', 'ပစ္စည်း', 'ဒီဇိုင်း', 'design', 'designs', 'the', 'and', 'for', 'with', 'က', 'ကို', 'မှာ', 'နဲ့', 'နှင့်', '၏', 'ရဲ့', 'လဲ', 'လား'];
+        foreach ($rawTokens as $tk) {
+            $tk = trim($tk);
+            if ($tk === '' || in_array($tk, $genericWords, true)) continue;
+            if (mb_strlen($tk, 'UTF-8') < 2) continue;
+            $keywords[] = $tk;
+        }
+
+        // Expand Burmese <-> English product synonyms
+        $synonymMap = [
+            'နာရီ' => ['watch'],
+            'watch' => ['နာရီ'],
+            'ထီး' => ['umbrella'],
+            'စောင်' => ['blanket'],
+            'ပိုက်ဆံအိတ်' => ['wallet', 'clutch', 'ခေါက်တို', 'ခေါက်ရှည်', 'ဇစ်ရှည်', 'ဇစ်တို'],
+            'wallet' => ['ပိုက်ဆံအိတ်', 'ခေါက်တို', 'ခေါက်ရှည်', 'ဇစ်ရှည်', 'ဇစ်တို'],
+            'ကျောပိုး' => ['backpack'],
+            'ဘေးလွယ်' => ['crossbody', 'sling'],
+            'ပုခုံး' => ['shoulder', 'ချိုင်းလွယ်'],
+            'အနက်' => ['နက်', 'black'],
+            'အဖြူ' => ['ဖြူ', 'white'],
+            'အနီ' => ['နီ', 'red'],
+            'အပြာ' => ['ပြာ', 'blue', 'navy'],
+            'အစိမ်း' => ['စိမ်း', 'green'],
+            'အဝါ' => ['ဝါ', 'yellow', 'gold'],
+            'အညို' => ['ညို', 'brown'],
+            'ပန်းရောင်' => ['ပန်း', 'pink'],
+            'မီးခိုး' => ['ခဲ', 'grey', 'gray'],
+        ];
+        $expandedSynonyms = [];
+        foreach ($keywords as $kw) {
+            foreach ($synonymMap as $src => $targets) {
+                if (mb_strpos($kw, $src, 0, 'UTF-8') !== false) {
+                    foreach ($targets as $tg) {
+                        $expandedSynonyms[] = $tg;
+                    }
+                }
+            }
+        }
+        $expandedSynonyms = array_values(array_unique($expandedSynonyms));
+
+        // 5. Follow-up context from last 2 history turns if current query has no specific code/keyword
+        $historyCodes = [];
+        $historyKeywords = [];
+        if (empty($codeCandidates) && empty($keywords) && !empty($history)) {
+            $recentTurns = array_slice($history, -2);
+            foreach ($recentTurns as $ht) {
+                $hTxt = normalizeMyanmarDigits((string)($ht['text'] ?? ''));
+                if (preg_match_all('/\b(?:\d{5,8}(?:-\d{1,3})?|pp-(?:item|bag)-[a-z0-9\-]+)\b/iu', $hTxt, $hm)) {
+                    foreach ($hm[0] as $hc) {
+                        $historyCodes[] = mb_strtolower($hc, 'UTF-8');
+                    }
+                }
+            }
+            $historyCodes = array_values(array_unique($historyCodes));
+        }
+
+        $matchedCodesSet = [];
+        $scored = [];
+
+        foreach ($allProducts as $p) {
+            $score = 0;
+            $pIdLower = mb_strtolower($p['id'], 'UTF-8');
+            $pNameMmLower = mb_strtolower($p['nameMm'], 'UTF-8');
+            $pNameEnLower = mb_strtolower($p['nameEn'], 'UTF-8');
+            $pCatLower = mb_strtolower($p['category'] . ' ' . $p['categoryMm'], 'UTF-8');
+            $pBadgeLower = mb_strtolower((string)($p['badge'] ?? ''), 'UTF-8');
+            $pDescLower = mb_strtolower($p['material'] . ' ' . $p['descriptionMm'] . ' ' . $p['descriptionEn'], 'UTF-8');
+
+            $pCodesLower = array_map(static function ($c) {
+                return mb_strtolower($c, 'UTF-8');
+            }, $p['allCodes']);
+            $colorNamesLower = implode(' ', array_map(static function ($c) {
+                return mb_strtolower((string)($c['name'] ?? ''), 'UTF-8');
+            }, $p['colors']));
+
+            // A. Code matching (Highest Authority)
+            foreach ($codeCandidates as $cand) {
+                if ($pIdLower === $cand || in_array($cand, $pCodesLower, true)) {
+                    $score += 2000;
+                    $matchedCodesSet[$cand] = true;
+                } else {
+                    foreach ($pCodesLower as $pc) {
+                        // Base code match, e.g. user asks "700062" and product has "700062-1"
+                        if (strpos($pc, $cand . '-') === 0 || $pc === $cand) {
+                            $score += 1600;
+                            $matchedCodesSet[$cand] = true;
+                            break;
+                        } elseif (strlen($cand) >= 4 && strpos($pc, $cand) !== false) {
+                            $score += 800;
+                            $matchedCodesSet[$cand] = true;
+                            break;
+                        }
+                    }
+                    if ($pIdLower === 'pp-item-' . $cand) {
+                        $score += 1800;
+                        $matchedCodesSet[$cand] = true;
+                    }
+                }
+            }
+
+            // Follow-up history code boost
+            foreach ($historyCodes as $hc) {
+                if ($pIdLower === $hc || $pIdLower === 'pp-item-' . $hc || in_array($hc, $pCodesLower, true)) {
+                    $score += 500;
+                } else {
+                    foreach ($pCodesLower as $pc) {
+                        if (strpos($pc, $hc . '-') === 0) {
+                            $score += 450;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // B. Multi-word phrase match on name
+            if (count($keywords) >= 2) {
+                $phrase = implode(' ', $keywords);
+                if ($phrase !== '' && (mb_strpos($pNameMmLower, $phrase, 0, 'UTF-8') !== false || mb_strpos($pNameEnLower, $phrase, 0, 'UTF-8') !== false)) {
+                    $score += 600;
+                }
+            }
+
+            // C. Individual keyword matching
+            $kwMatchedCount = 0;
+            foreach ($keywords as $kw) {
+                $hit = false;
+                if ($pNameMmLower === $kw || $pNameEnLower === $kw) {
+                    $score += 400;
+                    $hit = true;
+                } elseif (mb_strpos($pNameMmLower, $kw, 0, 'UTF-8') !== false || mb_strpos($pNameEnLower, $kw, 0, 'UTF-8') !== false) {
+                    $score += 180;
+                    $hit = true;
+                } elseif ($pBadgeLower !== '' && mb_strpos($pBadgeLower, $kw, 0, 'UTF-8') !== false) {
+                    $score += 160;
+                    $hit = true;
+                } elseif ($colorNamesLower !== '' && mb_strpos($colorNamesLower, $kw, 0, 'UTF-8') !== false) {
+                    $score += 90;
+                    $hit = true;
+                } elseif (mb_strpos($pCatLower, $kw, 0, 'UTF-8') !== false) {
+                    $score += 70;
+                    $hit = true;
+                } elseif ($pDescLower !== '' && mb_strpos($pDescLower, $kw, 0, 'UTF-8') !== false) {
+                    $score += 45;
+                    $hit = true;
+                }
+                if ($hit) {
+                    $kwMatchedCount++;
+                }
+            }
+            if ($kwMatchedCount >= 2) {
+                $score += ($kwMatchedCount * 90);
+            }
+
+            // Synonym matches
+            foreach ($expandedSynonyms as $syn) {
+                if (mb_strpos($pNameMmLower, $syn, 0, 'UTF-8') !== false || mb_strpos($pNameEnLower, $syn, 0, 'UTF-8') !== false) {
+                    $score += 110;
+                } elseif ($colorNamesLower !== '' && mb_strpos($colorNamesLower, $syn, 0, 'UTF-8') !== false) {
+                    $score += 45;
+                }
+            }
+
+            // D. Category filter
+            if ($categoryFilter !== null) {
+                if (mb_strpos($pCatLower, $categoryFilter, 0, 'UTF-8') !== false) {
+                    $score += 80;
+                }
+            }
+
+            // E. Promotion & Video filters
+            if ($askedForPromo && !empty($p['isPromotion'])) {
+                $score += 150;
+            }
+            if ($askedForVideo) {
+                if (!empty($p['hoverVideo'])) {
+                    $score += 250;
+                } else {
+                    $score -= 100;
+                }
+            }
+
+            // F. Price range filter
+            if ($targetPrice !== null && empty($p['hidePrice']) && $p['price'] > 0) {
+                if ($priceOp === 'under' && $p['price'] <= $targetPrice) {
+                    $score += 120;
+                } elseif ($priceOp === 'over' && $p['price'] >= $targetPrice) {
+                    $score += 120;
+                } elseif ($priceOp === 'around') {
+                    $diff = abs($p['price'] - $targetPrice);
+                    if ($diff === 0) $score += 260;
+                    elseif ($diff <= 5000) $score += 140;
+                    elseif ($diff <= 10000) $score += 70;
+                }
+            }
+
+            if ($score > 0) {
+                $scored[] = ['score' => $score, 'product' => $p];
+            }
+        }
+
+        usort($scored, static function ($a, $b) {
+            if ($b['score'] !== $a['score']) {
+                return $b['score'] <=> $a['score'];
+            }
+            // Tie-breaker: items with real uploaded photos first, then sortOrder
+            $aPhoto = !empty($a['product']['hasUploadedImage']) ? 1 : 0;
+            $bPhoto = !empty($b['product']['hasUploadedImage']) ? 1 : 0;
+            if ($bPhoto !== $aPhoto) {
+                return $bPhoto <=> $aPhoto;
+            }
+            return ($a['product']['sortOrder'] ?? 0) <=> ($b['product']['sortOrder'] ?? 0);
+        });
+
+        $unmatchedCodes = [];
+        foreach ($codeCandidates as $cand) {
+            if (empty($matchedCodesSet[$cand])) {
+                $unmatchedCodes[] = $cand;
+            }
+        }
+
+        $hasSpecificTarget = !empty($codeCandidates) || !empty($keywords) || !empty($historyCodes) || $targetPrice !== null || $askedForPromo;
+        $exactMatches = array_map(static function ($entry) {
+            return $entry['product'];
+        }, array_slice($scored, 0, 35));
+
+        // Determine interactive product cards (top 6)
+        $cardProducts = [];
+        $isGeneralBrowse = !$hasSpecificTarget && ($askedForPhoto || $askedForVideo || $categoryFilter !== null || (bool)preg_match('/(အိတ်|bag|ပစ္စည်း|ဒီဇိုင်း|design|ရောင်းအား|best|အသစ်)/iu', $qLower));
+
+        if (!empty($exactMatches) && empty($unmatchedCodes)) {
+            $cardProducts = array_slice($exactMatches, 0, 6);
+        } elseif (!empty($exactMatches) && count($codeCandidates) > count($unmatchedCodes)) {
+            $cardProducts = array_slice($exactMatches, 0, 6);
+        } elseif ($isGeneralBrowse) {
+            $pool = $allProducts;
+            if ($askedForVideo) {
+                $pool = array_values(array_filter($pool, static function ($p) { return !empty($p['hoverVideo']); }));
+            } else {
+                // For generic "show me bag photos", prefer products that actually have uploaded photos
+                $withPhotos = array_values(array_filter($pool, static function ($p) { return !empty($p['hasUploadedImage']); }));
+                if (!empty($withPhotos)) {
+                    $pool = $withPhotos;
+                }
+            }
+            $cardProducts = array_slice($pool, 0, 6);
+        }
+
+        return [
+            'exactMatches'      => $exactMatches,
+            'cardProducts'      => $cardProducts,
+            'unmatchedCodes'    => $unmatchedCodes,
+            'hasSpecificTarget' => $hasSpecificTarget,
+            'askedForPhoto'     => $askedForPhoto,
+            'askedForVideo'     => $askedForVideo,
+        ];
+    }
+}
+
+/**
+ * Helper: Format a single normalized product in verbose authoritative detail for AI grounding
+ */
+if (!function_exists('formatAuthoritativeProductDetailForAI')) {
+    function formatAuthoritativeProductDetailForAI(array $p) {
+        $nameDisplay = $p['nameMm'] !== '' && $p['nameEn'] !== '' && $p['nameMm'] !== $p['nameEn']
+            ? "{$p['nameMm']} ({$p['nameEn']})"
+            : ($p['nameMm'] ?: $p['nameEn']);
+        $codeDisplay = !empty($p['productCode']) ? $p['productCode'] : 'Code မသတ်မှတ်ထားသေးပါ';
+        $stockDisplay = $p['outOfStock'] ? 'OUT OF STOCK (ပစ္စည်းပြတ်နေပါသည်)' : 'In Stock (ဝယ်ယူရရှိနိုင်ပါသည်)';
+
+        $priceLine = $p['priceText'];
+        if (!$p['hidePrice'] && $p['price'] > 0) {
+            if (!empty($p['originalPrice'])) {
+                $priceLine .= ' (မူရင်းဈေး: ' . number_format((int)$p['originalPrice']) . ' Ks)';
+            }
+            if (!empty($p['wholesalePrice'])) {
+                $priceLine .= ' | လက်ကားဈေး (5+ လုံး): ' . number_format((int)$p['wholesalePrice']) . ' Ks';
+            }
+        }
+
+        $colorLines = [];
+        foreach ($p['colors'] as $c) {
+            $cPart = $c['name'];
+            if (!empty($c['code'])) {
+                $cPart .= " [Code: {$c['code']}]";
+            }
+            $cPart .= !empty($c['outOfStock']) ? ' (ပစ္စည်းပြတ်)' : ' (In Stock)';
+            if (!empty($c['hasPhoto']) && !empty($c['image'])) {
+                $cPart .= " [Photo: {$c['image']}]";
+            } else {
+                $cPart .= " [Photo: ပုံမရှိသေးပါ]";
+            }
+            $colorLines[] = $cPart;
+        }
+        $colorsSummary = !empty($colorLines) ? implode(' ; ', $colorLines) : 'Standard';
+
+        $photoLine = $p['hasUploadedImage']
+            ? "HAS_PHOTO -> Exact Image URL: {$p['image']}"
+            : "NO_PHOTO_YET -> လက်ရှိ ဤပစ္စည်းအတွက် ဓာတ်ပုံ မရှိသေးပါ (ပုံမတင်ရသေးပါ) — DO NOT output any ![...](...) image tag for this item!";
+
+        $lines = [
+            "• Product: {$nameDisplay}",
+            "  - Database System ID: {$p['id']}",
+            "  - Exact ID Code(s): {$codeDisplay}",
+            "  - Exact Price: {$priceLine}",
+            "  - Category: {$p['category']} ({$p['categoryMm']})" . (!empty($p['badge']) ? " | Brand/Badge: {$p['badge']}" : ""),
+            "  - Availability: {$stockDisplay}",
+            "  - Colors & Color Codes: {$colorsSummary}",
+            "  - Photo Status: {$photoLine}",
+        ];
+        if (!empty($p['hoverVideo'])) {
+            $lines[] = "  - Hover Video URL: {$p['hoverVideo']}";
+        }
+        if ($p['material'] !== '' || $p['dimensions'] !== '') {
+            $lines[] = "  - Specs: " . trim(($p['material'] !== '' ? "Material: {$p['material']} " : '') . ($p['dimensions'] !== '' ? "Size: {$p['dimensions']}" : ''));
+        }
+        return implode("\n", $lines);
+    }
+}
+
+/**
+ * Helper: Remove placeholder logo or non-existent hallucinated image URLs from AI Markdown reply
+ */
+if (!function_exists('sanitizeAiReplyAgainstDatabase')) {
+    function sanitizeAiReplyAgainstDatabase($replyText, array $allProducts) {
+        $text = (string)$replyText;
+        if ($text === '' || strpos($text, '![') === false) {
+            return $text;
+        }
+
+        $validMediaUrls = [];
+        foreach ($allProducts as $p) {
+            if (!empty($p['hasUploadedImage']) && !empty($p['image'])) {
+                $validMediaUrls[ltrim($p['image'], '/')] = true;
+            }
+            if (!empty($p['hoverVideo'])) {
+                $validMediaUrls[ltrim($p['hoverVideo'], '/')] = true;
+            }
+            foreach ($p['colors'] ?? [] as $c) {
+                if (!empty($c['hasPhoto']) && !empty($c['image'])) {
+                    $validMediaUrls[ltrim($c['image'], '/')] = true;
+                }
+            }
+        }
+
+        $sanitized = preg_replace_callback('/!\[([^\]]*)\]\(([^)\s]+)\)/u', static function ($m) use ($validMediaUrls) {
+            $alt = trim($m[1]);
+            $rawUrl = trim($m[2]);
+            if (isPlaceholderProductImage($rawUrl)) {
+                return '*(📷 လက်ရှိ ဓာတ်ပုံ မရှိသေးပါ)*';
+            }
+            // Normalize local domain prefix if AI prepended https://pontpontbagshop.com/
+            $relUrl = preg_replace('#^https?://[^/]+/#i', '', $rawUrl);
+            $relUrl = ltrim(preg_replace('/\?.*$/', '', $relUrl), '/');
+
+            if (isset($validMediaUrls[$relUrl]) || isset($validMediaUrls[ltrim($rawUrl, '/')])) {
+                return $m[0];
+            }
+            // External image stored verbatim in DB (e.g. unsplash seed products)
+            foreach ($validMediaUrls as $validKey => $_) {
+                if (stripos($rawUrl, $validKey) !== false) {
+                    return $m[0];
+                }
+            }
+            // Hallucinated URL not in database -> strip fake image tag
+            return $alt !== '' ? "*({$alt} — 📷 လက်ရှိ ဓာတ်ပုံ မရှိသေးပါ)*" : '*(📷 လက်ရှိ ဓာတ်ပုံ မရှိသေးပါ)*';
+        }, $text);
+
+        return $sanitized;
+    }
+}
+
+/**
  * Build compact live MySQL shop context (products, coupons, payment methods) for AI Chatbot
  */
 if (!function_exists('buildLiveShopContextForAI')) {
-    function buildLiveShopContextForAI($pdo) {
-        $lines = ["[LIVE SHOP DATABASE - ALWAYS USE THESE EXACT PRICES, AVAILABILITY & DETAILS]"];
+    function buildLiveShopContextForAI($pdo, $allProducts = null, $maxCatalogItems = 1600) {
+        $lines = ["[LIVE SHOP DATABASE - STRICT SOURCE OF TRUTH FOR ALL CODES, PRICES, PHOTOS & STOCK]"];
 
         // 1. Live Products
         try {
-            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, colorsJson, stock, outOfStock, material, dimensions, image, hoverVideo FROM products ORDER BY sortOrder ASC");
-            $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if (!empty($products)) {
-                $lines[] = "\nProducts (" . count($products) . " items):";
-                foreach ($products as $p) {
-                    $colorsArr = json_decode($p['colorsJson'] ?: '[]', true);
-                    $colorNames = [];
-                    if (is_array($colorsArr)) {
-                        foreach ($colorsArr as $c) {
-                            if (!empty($c['name'])) {
-                                $cLabel = !empty($c['code']) ? "{$c['name']} [ID: {$c['code']}]" : $c['name'];
-                                if (!empty($c['outOfStock'])) {
-                                    $cLabel .= ' (OUT OF STOCK)';
-                                }
-                                $colorNames[] = $cLabel;
-                            }
+            $products = is_array($allProducts) ? $allProducts : loadAllNormalizedProductsForAI($pdo);
+            $totalCount = count($products);
+            $withPhotoCount = count(array_filter($products, static function ($p) { return !empty($p['hasUploadedImage']); }));
+            if ($totalCount > 0) {
+                $slice = array_slice($products, 0, max(1, (int)$maxCatalogItems));
+                $lines[] = "\nCatalog Summary: Total {$totalCount} products in database ({$withPhotoCount} with uploaded photos, " . ($totalCount - $withPhotoCount) . " without photo yet).";
+                $lines[] = "Products (" . count($slice) . " of {$totalCount} items):";
+                foreach ($slice as $p) {
+                    $colorParts = [];
+                    foreach ($p['colors'] as $c) {
+                        $cStr = $c['name'];
+                        if (!empty($c['code'])) {
+                            $cStr .= "[Code:{$c['code']}]";
                         }
+                        if (!empty($c['outOfStock'])) {
+                            $cStr .= '(OOS)';
+                        }
+                        if (!empty($c['hasPhoto']) && !empty($c['image']) && $c['image'] !== $p['image']) {
+                            $cStr .= "[Img:{$c['image']}]";
+                        }
+                        $colorParts[] = $cStr;
                     }
-                    $colorsStr = !empty($colorNames) ? implode(', ', $colorNames) : 'Standard';
-                    $isOutOfStock = isset($p['outOfStock']) ? ((int)$p['outOfStock'] === 1) : ((int)$p['stock'] <= 0);
-                    $stockStr = $isOutOfStock ? "OUT OF STOCK" : "In Stock (Available)";
-                    $origStr = !empty($p['originalPrice']) ? " (Original: " . number_format((int)$p['originalPrice']) . " Ks)" : "";
-                    $wsStr = !empty($p['wholesalePrice']) ? " | Wholesale (5+ pcs): " . number_format((int)$p['wholesalePrice']) . " Ks" : "";
-                    $codeStr = !empty($p['productCode']) ? " | Product ID Code: {$p['productCode']}" : "";
-                    $brandStr = !empty($p['badge']) ? " | Brand: {$p['badge']}" : "";
-                    $videoStr = !empty($p['hoverVideo']) ? " | Hover Video: {$p['hoverVideo']}" : "";
-                    $lines[] = "- [{$p['id']}]{$codeStr}{$brandStr} {$p['nameEn']} ({$p['nameMm']}) | Category: {$p['category']} ({$p['categoryMm']}) | Retail: " . number_format((int)$p['price']) . " Ks{$origStr}{$wsStr} | Availability: {$stockStr} | Colors: {$colorsStr} | Material: {$p['material']} | Size: {$p['dimensions']} | Image: {$p['image']}{$videoStr}";
+                    $colorsStr = !empty($colorParts) ? implode(', ', $colorParts) : 'Standard';
+                    $stockStr = $p['outOfStock'] ? 'OUT_OF_STOCK' : 'InStock';
+                    $codeStr = !empty($p['productCode']) ? $p['productCode'] : 'NONE';
+                    $nameStr = ($p['nameMm'] !== '' && $p['nameEn'] !== '' && $p['nameMm'] !== $p['nameEn'])
+                        ? "{$p['nameMm']} ({$p['nameEn']})"
+                        : ($p['nameMm'] ?: $p['nameEn']);
+                    $wsStr = !empty($p['wholesalePrice']) ? " | WS:" . number_format((int)$p['wholesalePrice']) . " Ks" : "";
+                    $photoStr = $p['hasUploadedImage'] ? "Photo:{$p['image']}" : "Photo:NO_PHOTO_YET(ပုံမရှိသေးပါ)";
+                    $videoStr = !empty($p['hoverVideo']) ? " | Video:{$p['hoverVideo']}" : "";
+                    $lines[] = "- ID:{$p['id']} | Code:{$codeStr} | {$nameStr} | Cat:{$p['category']} | Price:{$p['priceText']}{$wsStr} | {$stockStr} | Colors:{$colorsStr} | {$photoStr}{$videoStr}";
                 }
             }
         } catch (\Throwable $e) {}
@@ -199,11 +844,59 @@ if (!function_exists('buildLiveShopContextForAI')) {
 }
 
 /**
- * Intelligent Myanmar Rule-Based Chatbot Engine (Tailored to Pont Pont Handbag Shop)
+ * Intelligent Myanmar Rule-Based Chatbot Engine (Exact Database Lookup Fallback)
  */
 if (!function_exists('generateIntelligentBurmeseReply')) {
-    function generateIntelligentBurmeseReply($message, $pdo = null) {
-        $q = mb_strtolower(trim($message), 'UTF-8');
+    function generateIntelligentBurmeseReply($message, $pdo = null, $precomputedSearch = null) {
+        $q = mb_strtolower(normalizeMyanmarDigits(trim($message)), 'UTF-8');
+
+        // Run exact database search first so product/code/price questions ALWAYS get exact DB answers
+        if ($pdo) {
+            $search = is_array($precomputedSearch)
+                ? $precomputedSearch
+                : searchDatabaseProductsForChat(loadAllNormalizedProductsForAI($pdo), $message, []);
+
+            if (!empty($search['unmatchedCodes']) && empty($search['exactMatches'])) {
+                $missingList = implode(', ', $search['unmatchedCodes']);
+                return "လူကြီးမင်း မေးမြန်းထားသော Code (**{$missingList}**) ကို လက်ရှိ ဆိုင်၏ Database စာရင်းထဲတွင် ရှာမတွေ့ပါရှင့် 🙏\nCode နံပါတ် သို့မဟုတ် အိတ်အမည်ကို ပြန်လည်စစ်ဆေး၍ မေးမြန်းနိုင်ပါသည် (သို့မဟုတ် ဖုန်း 📞 09-963000502 သို့ ဆက်သွယ်စုံစမ်းနိုင်ပါသည်ရှင်)။";
+            }
+
+            if (!empty($search['exactMatches'])) {
+                $topItems = array_slice($search['exactMatches'], 0, 5);
+                $lines = ["👜 **Database စာရင်းအရ ကိုက်ညီသော ပစ္စည်းအချက်အလက် အတိအကျမှာ အောက်ပါအတိုင်း ဖြစ်ပါသည်ရှင့်:**\n"];
+                if (!empty($search['unmatchedCodes'])) {
+                    $lines[] = "*(မှတ်ချက် - Code `" . implode(', ', $search['unmatchedCodes']) . "` ကိုမူ Database ထဲတွင် ရှာမတွေ့ပါ)*\n";
+                }
+                foreach ($topItems as $p) {
+                    $title = ($p['nameMm'] ?: $p['nameEn']);
+                    $codeTxt = !empty($p['productCode']) ? $p['productCode'] : 'သတ်မှတ်ထားခြင်း မရှိသေးပါ';
+                    $stockTxt = $p['outOfStock'] ? '❌ ပစ္စည်းပြတ်နေပါသည် (Out of Stock)' : '✅ ဝယ်ယူရရှိနိုင်ပါသည် (In Stock)';
+                    $colorParts = [];
+                    foreach ($p['colors'] as $c) {
+                        $cp = $c['name'];
+                        if (!empty($c['code'])) $cp .= " (Code: `{$c['code']}`)";
+                        if (!empty($c['outOfStock'])) $cp .= " [ပစ္စည်းပြတ်]";
+                        $colorParts[] = $cp;
+                    }
+                    $itemBlock = "• **{$title}**\n"
+                        . "  - 🆔 **ID Code:** `{$codeTxt}`\n"
+                        . "  - 💰 **ဈေးနှုန်း:** **{$p['priceText']}**"
+                        . (!empty($p['wholesalePrice']) ? " (လက်ကား: " . number_format((int)$p['wholesalePrice']) . " Ks)" : "") . "\n"
+                        . (!empty($colorParts) ? "  - 🎨 **အရောင်နှင့် Code:** " . implode('၊ ', $colorParts) . "\n" : "")
+                        . "  - 📦 **လက်ကျန်အခြေအနေ:** {$stockTxt}\n";
+
+                    if (!empty($p['hoverVideo']) && !empty($search['askedForVideo'])) {
+                        $itemBlock .= "![Video: {$title}]({$p['hoverVideo']})\n";
+                    } elseif (!empty($p['hasUploadedImage']) && !empty($p['image'])) {
+                        $itemBlock .= "![{$title}]({$p['image']})\n";
+                    } else {
+                        $itemBlock .= "  - 📷 **ဓာတ်ပုံ:** လက်ရှိ ဤပစ္စည်းအတွက် ဓာတ်ပုံ မရှိသေးပါရှင် (ပုံမတင်ရသေးပါ)\n";
+                    }
+                    $lines[] = $itemBlock;
+                }
+                return trim(implode("\n", $lines));
+            }
+        }
 
         // 1. Delivery, Bus Gates & Cities
         if (preg_match('/(ပို့|ကားဂိတ်|ဂိတ်|ကားလိုင်း|ပို့ခ|deli|delivery|ဘယ်မြို့|နယ်|ရန်ကုန်|တောင်ကြီး|နေပြည်တော်|မုံရွာ|ပဲခူး|စစ်ကိုင်း)/u', $q)) {
@@ -230,44 +923,44 @@ if (!function_exists('generateIntelligentBurmeseReply')) {
             return "📦 လက်ကား မှာယူမှုများ (Wholesale):\nဆိုင်ရှင်များနှင့် ပြန်လည်ရောင်းချသူများအတွက် အထူးလက်ကားဈေးနှုန်း သီးသန့်ရှိပါသည် (အနည်းဆုံး ၅ လုံးမှ ၁၀ လုံးအထက်)။\nလက်ကား ကတ်တလောက်နှင့် ဈေးနှုန်းညှိနှိုင်းရန် ဖုန်း 09-963000502 (Viber) သို့ တိုက်ရိုက် ဆက်သွယ်စုံစမ်းနိုင်ပါသည်ရှင်။";
         }
 
-        // 6. Products, Videos & Handbags
+        // 6. Products, Videos & Handbags (General Showcase)
         if (preg_match('/(video|ဗီဒီယို|hover|မောက်|clip|mp4)/iu', $q)) {
-            $text = "🎬 ပုံ့ပုံ့ အိတ်ဆိုင်ရှိ Mouse-Hover ဗီဒီယို ပါဝင်သော အိတ်ဒီဇိုင်းများ ဖြစ်ပါသည်ရှင့်:\n";
-            if ($pdo) {
-                try {
-                    $vStmt = $pdo->query("SELECT id, nameMm, nameEn, price, hoverVideo FROM products WHERE hoverVideo IS NOT NULL AND hoverVideo != '' ORDER BY sortOrder ASC LIMIT 4");
-                    $vProds = $vStmt->fetchAll(PDO::FETCH_ASSOC);
-                    foreach ($vProds as $vp) {
-                        $text .= "\n• **{$vp['nameMm']}** ({$vp['nameEn']}) - " . number_format($vp['price']) . " Ks\n![Video: {$vp['nameMm']}]({$vp['hoverVideo']})\n";
-                    }
-                } catch (\Throwable $e) {}
+            $allProds = $pdo ? loadAllNormalizedProductsForAI($pdo) : [];
+            $vProds = array_values(array_filter($allProds, static function ($vp) { return !empty($vp['hoverVideo']); }));
+            if (empty($vProds)) {
+                return "🎬 လက်ရှိတွင် ဗီဒီယို တင်ထားသော အိတ်ဒီဇိုင်း မရှိသေးပါရှင့်။";
             }
-            $text .= "\nအောက်ပါ Card များမှ 'ကြည့်မည်' ကို နှိပ်၍လည်း ဗီဒီယိုနှင့် အရောင်အသေးစိတ် ကြည့်ရှုနိုင်ပါသည်ရှင်။";
+            $text = "🎬 ပုံ့ပုံ့ အိတ်ဆိုင်ရှိ Mouse-Hover ဗီဒီယို ပါဝင်သော အိတ်ဒီဇိုင်းများ ဖြစ်ပါသည်ရှင့်:\n";
+            foreach (array_slice($vProds, 0, 4) as $vp) {
+                $codePart = !empty($vp['productCode']) ? " [Code: `{$vp['productCode']}`]" : "";
+                $text .= "\n• **{$vp['name']}**{$codePart} — **{$vp['priceText']}**\n![Video: {$vp['name']}]({$vp['hoverVideo']})\n";
+            }
             return $text;
         }
 
-        if (preg_match('/(အိတ်|ပုံ|photo|pic|image|ဒီဇိုင်း|design|bag|price|ဈေး|လက်ဆွဲ|ကျောပိုး|ဘေးလွယ်|ပေါင်မုန့်|ဒလက်)/u', $q)) {
-            $text = "👜 ပုံ့ပုံ့ အိတ်ဆိုင်၏ လူကြိုက်အများဆုံး အိတ်ဒီဇိုင်းများနှင့် ဓာတ်ပုံများ ဖြစ်ပါသည်ရှင့်:\n";
-            if ($pdo) {
-                try {
-                    $pStmt = $pdo->query("SELECT id, nameMm, nameEn, price, image FROM products ORDER BY sortOrder ASC LIMIT 3");
-                    $prods = $pStmt->fetchAll(PDO::FETCH_ASSOC);
-                    foreach ($prods as $p) {
-                        $text .= "\n• **{$p['nameMm']}** ({$p['nameEn']}) - " . number_format($p['price']) . " Ks\n![{$p['nameMm']}]({$p['image']})\n";
-                    }
-                } catch (\Throwable $e) {}
+        if (preg_match('/(အိတ်|ပုံ|photo|pic|image|ဒီဇိုင်း|design|bag|price|ဈေး|စျေး)/u', $q)) {
+            $allProds = $pdo ? loadAllNormalizedProductsForAI($pdo) : [];
+            $withPhotos = array_values(array_filter($allProds, static function ($p) { return !empty($p['hasUploadedImage']); }));
+            $showcase = !empty($withPhotos) ? array_slice($withPhotos, 0, 3) : array_slice($allProds, 0, 3);
+            $text = "👜 ပုံ့ပုံ့ အိတ်ဆိုင်ရှိ အိတ်ဒီဇိုင်းများ (Database စာရင်းအတိုင်း) ဖြစ်ပါသည်ရှင့်:\n";
+            foreach ($showcase as $p) {
+                $codePart = !empty($p['productCode']) ? " [Code: `{$p['productCode']}`]" : "";
+                $photoLine = !empty($p['hasUploadedImage'])
+                    ? "![{$p['name']}]({$p['image']})"
+                    : "📷 ဓာတ်ပုံ: လက်ရှိ ပုံမရှိသေးပါ";
+                $text .= "\n• **{$p['name']}**{$codePart} — **{$p['priceText']}**\n{$photoLine}\n";
             }
-            $text .= "\nအိတ်တစ်လုံးချင်းစီ၏ အသေးစိတ်၊ အရောင်နှင့် လက်ကားဈေးနှုန်းများကို အောက်ဖော်ပြပါ Card များတွင် 'ကြည့်မည်' ကို နှိပ်၍ တိုက်ရိုက် Order တင်နိုင်ပါသည်ရှင်။";
+            $text .= "\nသိလိုသော အိတ်အမည် သို့မဟုတ် ID Code နံပါတ် ရိုက်ထည့်၍လည်း ဈေးနှုန်းနှင့် လက်ကျန်အတိအကျ မေးမြန်းနိုင်ပါသည်ရှင်။";
             return $text;
         }
 
         // 7. General Services & Greetings
         if (preg_match('/(ဝန်ဆောင်မှု|service|မင်္ဂလာ|hello|hi|မေး|စုံစမ်း)/u', $q)) {
-            return "မင်္ဂလာပါရှင့် 🙏 \"ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး\" (မန္တလေး) မှ ကြိုဆိုပါတယ်ရှင့်။\n\nကျွန်မတို့ဆိုင်မှ ပေးဆောင်သော ဝန်ဆောင်မှုများမှာ -\n၁။ ခေတ်မီ အရည်အသွေးမြင့် အိတ်အမျိုးမျိုး လက်လီ/လက်ကား ရောင်းချခြင်း\n၂။ မန္တလေးမြို့တွင်း အိမ်အရောက် ငွေချေ (COD) စနစ်\n၃။ နယ်မြို့များအားလုံးသို့ ကားဂိတ်/ပို့ဆောင်ရေးဖြင့် အမြန်ပို့စနစ်\n၄။ ငွေလွှဲ % ပေးရန်မလိုဘဲ KPay/WavePay ဖြင့် လွယ်ကူစွာ ငွေချေနိုင်ခြင်း\n\nအိတ်ဒီဇိုင်းများ၊ ဈေးနှုန်းနှင့် ဆိုင်လိပ်စာများကို စိတ်ကြိုက် မေးမြန်းနိုင်ပါသည်ရှင်။";
+            return "မင်္ဂလာပါရှင့် 🙏 \"ပုံ့ပုံ့ အိတ်အမျိုးမျိုး ရောင်းဝယ်ရေး\" (မန္တလေး) မှ ကြိုဆိုပါတယ်ရှင့်။\n\nအိတ်အမည် သို့မဟုတ် **ID Code** နံပါတ်ဖြင့် မေးမြန်းပါက Database ထဲရှိ အတိအကျ ဈေးနှုန်း၊ အရောင် Code များနှင့် ဓာတ်ပုံရှိ/မရှိ တိုက်ရိုက် ဖြေကြားပေးပါသည်ရှင်။ (ဖုန်း - 09-963000502)";
         }
 
         // Default Fallback
-        return "မင်္ဂလာပါရှင့် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်ရှင့်။\nဆိုင်လိပ်စာ၊ ဖုန်းနံပါတ်၊ ငွေပေးချေမှုနှင့် အိတ်ဒီဇိုင်း/ဈေးနှုန်းများကို အသေးစိတ် မေးမြန်းနိုင်ပါသည်ရှင်။ (ဖုန်း - 09-963000502)";
+        return "မင်္ဂလာပါရှင့် 🙏 ပုံ့ပုံ့ အိတ်ဆိုင် (မန္တလေး) မှ ကြိုဆိုပါတယ်ရှင့်။\nသိလိုသော အိတ်အမည် သို့မဟုတ် ID Code နံပါတ်၊ ဆိုင်လိပ်စာ၊ ဖုန်းနံပါတ်နှင့် ငွေပေးချေမှုများကို အသေးစိတ် မေးမြန်းနိုင်ပါသည်ရှင်။ (ဖုန်း - 09-963000502)";
     }
 }
 
@@ -319,44 +1012,8 @@ if (!function_exists('processAiChatbotQuery')) {
         $apiUrl = trim($cfg['apiUrl'] ?? '');
         $model = trim($cfg['model'] ?? 'gemini-flash-lite-latest');
         $systemPrompt = trim($cfg['systemPrompt'] ?? '');
-        $liveShopContext = buildLiveShopContextForAI($pdo);
 
-        // 2. Query matching products from MySQL database for bag/picture/video queries
-        $matchingProducts = [];
-        $askedForVideo = (bool)preg_match('/(video|ဗီဒီယို|hover|မောက်|clip|mp4|webm)/iu', $message);
-        if ($askedForVideo || preg_match('/(အိတ်|ပုံ|photo|pic|image|ဒီဇိုင်း|design|တုတ်|tote|sling|လွယ်အိတ်|ကျောပိုး|backpack|wallet|ပိုက်ဆံအိတ်|clutch|ပစ္စည်း|ကြည့်|ရှာ|ဈေး|price|ရောင်းအား|best|အသစ်)/iu', $message)) {
-            try {
-                $whereParts = [];
-                if (preg_match('/(tote|တုတ်|ရုံးတက်|လက်ဆွဲ)/iu', $message)) {
-                    $whereParts[] = "(category LIKE '%Tote%' OR categoryMm LIKE '%လက်ဆွဲ%')";
-                } elseif (preg_match('/(sling|crossbody|ဘေးလွယ်)/iu', $message)) {
-                    $whereParts[] = "(category LIKE '%Crossbody%' OR categoryMm LIKE '%ဘေးလွယ်%')";
-                } elseif (preg_match('/(shoulder|ပုခုံး)/iu', $message)) {
-                    $whereParts[] = "(category LIKE '%Shoulder%' OR categoryMm LIKE '%ပုခုံး%')";
-                } elseif (preg_match('/(backpack|ကျောပိုး)/iu', $message)) {
-                    $whereParts[] = "(category LIKE '%Backpack%' OR categoryMm LIKE '%ကျောပိုး%')";
-                } elseif (preg_match('/(wallet|clutch|ပိုက်ဆံအိတ်|ပွဲတက်)/iu', $message)) {
-                    $whereParts[] = "(category LIKE '%Clutch%' OR category LIKE '%Wallet%' OR categoryMm LIKE '%ပိုက်ဆံအိတ်%')";
-                }
-                if ($askedForVideo) {
-                    $whereParts[] = "(hoverVideo IS NOT NULL AND hoverVideo != '')";
-                }
-                $catWhere = !empty($whereParts) ? ('WHERE ' . implode(' AND ', $whereParts)) : '';
-                $mStmt = $pdo->query("SELECT id, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, badge FROM products {$catWhere} ORDER BY sortOrder ASC LIMIT 6");
-                $matchingProducts = $mStmt->fetchAll(PDO::FETCH_ASSOC);
-                if ($askedForVideo && empty($matchingProducts)) {
-                    $mStmt = $pdo->query("SELECT id, nameEn, nameMm, category, categoryMm, price, originalPrice, wholesalePrice, image, hoverVideo, badge FROM products WHERE hoverVideo IS NOT NULL AND hoverVideo != '' ORDER BY sortOrder ASC LIMIT 6");
-                    $matchingProducts = $mStmt->fetchAll(PDO::FETCH_ASSOC);
-                }
-            } catch (\Throwable $t) {}
-        }
-
-        $imageInstructions = "\n\nPRODUCT IMAGES & VIDEOS INSTRUCTION:\n"
-            . "1. When the customer asks to see bag pictures, photos, or designs (e.g. 'အိတ်ပုံ', 'ဒီဇိုင်းတွေ', 'ပုံပြပါ'), you MUST display the matching bag pictures using Markdown syntax: ![Bag Name](image_url)\n"
-            . "2. When the customer asks to see bag videos or mouse hover videos (e.g. 'video', 'ဗီဒီယို', 'mouse hover video'), NEVER say that chat cannot play videos—if a product has a 'Hover Video' field in the Live Shop Database above, you MUST display it directly using Markdown syntax: ![Video: Bag Name](hover_video_url) (using the exact Hover Video path/URL from the database). The chat UI renders an inline playable video player directly to the user!";
-        $fullSystemPrompt = ($systemPrompt !== '' ? $systemPrompt . "\n\n" : '') . $liveShopContext . $imageInstructions;
-
-        // Sanitize chat history (last 8 turns)
+        // Sanitize chat history (last 8 turns) first so product search can also resolve follow-up context
         $cleanHistory = [];
         if (is_array($history)) {
             $rawHistory = array_slice($history, -8);
@@ -368,6 +1025,43 @@ if (!function_exists('processAiChatbotQuery')) {
                 $cleanHistory[] = ['role' => $hRole, 'text' => mb_substr($hText, 0, 1500)];
             }
         }
+
+        // 2. Load all normalized live DB products & run deterministic search for exact codes, names, prices & photo status
+        $allNormalizedProducts = loadAllNormalizedProductsForAI($pdo);
+        $dbSearch = searchDatabaseProductsForChat($allNormalizedProducts, $message, $cleanHistory);
+        $matchingProducts = $dbSearch['cardProducts'];
+
+        // Build full catalog for Gemini (1M context) or compact top-200 slice for smaller-TPM providers
+        $catalogLimit = ($provider === 'gemini') ? 2000 : 180;
+        $liveShopContext = buildLiveShopContextForAI($pdo, $allNormalizedProducts, $catalogLimit);
+
+        // Build Authoritative Exact Match Block pinned directly for this turn
+        $authoritativeBlockLines = ["\n\n[AUTHORITATIVE DATABASE RECORDS FOR CURRENT USER QUESTION]"];
+        if (!empty($dbSearch['unmatchedCodes'])) {
+            $authoritativeBlockLines[] = "⚠️ CODE NOT FOUND IN DATABASE: Customer asked about code(s) [" . implode(', ', $dbSearch['unmatchedCodes']) . "], which DO NOT EXIST in the `products` database table. You MUST clearly state that this code is not found in the database, and NEVER invent or substitute another item's price/code as if it were that code.";
+        }
+        if (!empty($dbSearch['exactMatches'])) {
+            $topExact = array_slice($dbSearch['exactMatches'], 0, 25);
+            $authoritativeBlockLines[] = "Exact matching items found in MySQL `products` table (" . count($dbSearch['exactMatches']) . " total matches; showing top " . count($topExact) . "):";
+            foreach ($topExact as $mp) {
+                $authoritativeBlockLines[] = formatAuthoritativeProductDetailForAI($mp);
+            }
+        } elseif ($dbSearch['hasSpecificTarget'] && empty($dbSearch['unmatchedCodes'])) {
+            $authoritativeBlockLines[] = "Note: No exact keyword match scored in pre-search; check the [LIVE SHOP DATABASE] catalog carefully. If the requested item/code does not exist in the catalog, state honestly that it is not found in the current database.";
+        }
+        $authoritativeBlock = implode("\n", $authoritativeBlockLines);
+
+        $strictAccuracyRules = "\n\nMANDATORY DATABASE ACCURACY & PHOTO RULES (STRICTLY ENFORCED — ZERO HALLUCINATION):\n"
+            . "1. EXACT CODES & PRICES ONLY: You MUST report Product ID Codes (`Code`), per-color codes, and prices (`Ks`) 100% EXACTLY as written in `[AUTHORITATIVE DATABASE RECORDS]` and `[LIVE SHOP DATABASE]`. NEVER guess, round, estimate, or invent any code, color, or price. Always include the item's exact ID Code(s) and exact price when answering about a product.\n"
+            . "2. HIDDEN PRICES: If a product's price says `ဈေးနှုန်း ဖုန်းဖြင့် ဆက်သွယ်မေးမြန်းရန်`, tell the customer politely to inquire by phone (09-963000502) and NEVER guess a numeric price.\n"
+            . "3. WHEN NO PHOTO EXISTS (`NO_PHOTO_YET` / `ပုံမရှိသေးပါ`): Many products in the database do NOT have an uploaded photo yet. Whenever a product's Photo Status is `NO_PHOTO_YET` (or `ပုံမရှိသေးပါ`), you MUST explicitly and clearly inform the customer that **လက်ရှိ ဤပစ္စည်းအတွက် ဓာတ်ပုံ မရှိသေးပါရှင် (ပုံမတင်ရသေးပါ)** — while still providing its exact ID Code, available colors, stock status, and exact database price! NEVER display `pontpont_logo.jpg` or invent any image URL!\n"
+            . "4. REAL PHOTOS & VIDEOS: ONLY when a product has `HAS_PHOTO` with a real image path/URL in the database, display it with Markdown `![Bag Name](exact_image_url)` using the exact URL from the database. When asked for videos and a product has a `Hover Video URL`, display `![Video: Bag Name](exact_hover_video_url)`.\n"
+            . "5. NOT IN DATABASE: If the customer asks for a code or item that does not exist in the database, clearly say it is not found in the current database (`Database စာရင်းထဲတွင် မရှိသေးပါ / ရှာမတွေ့ပါ`).";
+
+        $fullSystemPrompt = ($systemPrompt !== '' ? $systemPrompt . "\n\n" : '')
+            . $strictAccuracyRules . "\n\n"
+            . $liveShopContext
+            . $authoritativeBlock;
 
         $lastAiError = null;
 
@@ -398,7 +1092,7 @@ if (!function_exists('processAiChatbotQuery')) {
                 ],
                 'contents' => $geminiContents,
                 'generationConfig' => [
-                    'temperature' => 0.7,
+                    'temperature' => 0.1,
                     'maxOutputTokens' => 4096
                 ]
             ];
@@ -409,7 +1103,7 @@ if (!function_exists('processAiChatbotQuery')) {
                 $res = makeHttpRequest($geminiUrl, 'POST', [
                     'Content-Type' => 'application/json',
                     'x-goog-api-key' => $apiKey
-                ], $payload, 14);
+                ], $payload, 18);
                 if ($res['status'] >= 200 && $res['status'] < 300 && $res['body']) {
                     $data = json_decode($res['body'], true);
                     $parts = $data['candidates'][0]['content']['parts'] ?? [];
@@ -421,6 +1115,7 @@ if (!function_exists('processAiChatbotQuery')) {
                     }
                     $reply = !empty($replyParts) ? implode('', $replyParts) : null;
                     if ($reply) {
+                        $reply = sanitizeAiReplyAgainstDatabase($reply, $allNormalizedProducts);
                         if ($tryModel !== $model && !is_array($overrideConfig)) {
                             try {
                                 $upd = $pdo->prepare("UPDATE chatbot_config SET model = ? WHERE id = 1");
@@ -470,7 +1165,7 @@ if (!function_exists('processAiChatbotQuery')) {
                 'messages' => $bedrockMessages,
                 'inferenceConfig' => [
                     'maxTokens' => 2048,
-                    'temperature' => 0.7
+                    'temperature' => 0.1
                 ]
             ];
 
@@ -484,6 +1179,7 @@ if (!function_exists('processAiChatbotQuery')) {
                 $data = json_decode($res['body'], true);
                 $reply = $data['output']['message']['content'][0]['text'] ?? null;
                 if ($reply) {
+                    $reply = sanitizeAiReplyAgainstDatabase($reply, $allNormalizedProducts);
                     return [
                         'ok' => true,
                         'reply' => $reply,
@@ -516,7 +1212,7 @@ if (!function_exists('processAiChatbotQuery')) {
             $payload = [
                 'model' => $model ?: $defaultModel,
                 'messages' => $openAiMessages,
-                'temperature' => 0.7,
+                'temperature' => 0.1,
                 'max_tokens' => 2048
             ];
             $headers = [
@@ -528,6 +1224,7 @@ if (!function_exists('processAiChatbotQuery')) {
                 $data = json_decode($res['body'], true);
                 $reply = $data['choices'][0]['message']['content'] ?? null;
                 if ($reply) {
+                    $reply = sanitizeAiReplyAgainstDatabase($reply, $allNormalizedProducts);
                     return [
                         'ok' => true,
                         'reply' => $reply,
@@ -575,7 +1272,7 @@ if (!function_exists('processAiChatbotQuery')) {
             $payload = [
                 'model' => $model ?: 'gpt-3.5-turbo',
                 'messages' => $customMessages,
-                'temperature' => 0.7,
+                'temperature' => 0.1,
                 'max_tokens' => 2048
             ];
             $res = makeHttpRequest($endpoint, 'POST', $headers, $payload, 25);
@@ -583,6 +1280,7 @@ if (!function_exists('processAiChatbotQuery')) {
                 $data = json_decode($res['body'], true);
                 $reply = $data['choices'][0]['message']['content'] ?? null;
                 if ($reply) {
+                    $reply = sanitizeAiReplyAgainstDatabase($reply, $allNormalizedProducts);
                     return [
                         'ok' => true,
                         'reply' => $reply,
@@ -599,8 +1297,8 @@ if (!function_exists('processAiChatbotQuery')) {
             }
         }
 
-        // Intelligent Myanmar Rule-based Knowledge Engine fallback
-        $reply = generateIntelligentBurmeseReply($message, $pdo);
+        // Intelligent Myanmar Rule-based Knowledge Engine fallback (uses exact database search results)
+        $reply = generateIntelligentBurmeseReply($message, $pdo, $dbSearch);
         $result = [
             'ok' => true,
             'reply' => $reply,
@@ -810,23 +1508,24 @@ if (!function_exists('buildFacebookProductCarousel')) {
         $items = array_slice($products, 0, 10);
         foreach ($items as $p) {
             $name = trim($p['nameMm'] ?: $p['nameEn'] ?: 'ပုံ့ပုံ့ အိတ်');
+            $codeTag = !empty($p['productCode']) ? " [{$p['productCode']}]" : '';
             // Title max 80 chars
-            $title = mb_substr($name, 0, 75);
+            $title = mb_substr($name . $codeTag, 0, 75);
 
             // Price & details subtitle max 80 chars
-            $priceStr = number_format((int)$p['price']) . ' Ks';
-            $catStr = !empty($p['categoryMm']) ? " ({$p['categoryMm']})" : "";
-            $wsStr = !empty($p['wholesalePrice']) ? " | လက်ကား: " . number_format((int)$p['wholesalePrice']) . " Ks" : "";
-            $subtitle = mb_substr("ဈေးနှုန်း: {$priceStr}{$catStr}{$wsStr}", 0, 75);
+            $hidePrice = !empty($p['hidePrice']) || ((int)($p['price'] ?? 0) <= 0);
+            $priceStr = $hidePrice ? 'ဈေးနှုန်း ဖုန်းဆက်မေးရန်' : (number_format((int)$p['price']) . ' Ks');
+            $rawImg = trim((string)($p['image'] ?? ''));
+            $hasRealImg = !isPlaceholderProductImage($rawImg);
+            $noPhotoNote = !$hasRealImg ? ' | ပုံမရှိသေးပါ' : '';
+            $wsStr = (!$hidePrice && !empty($p['wholesalePrice'])) ? " | လက်ကား: " . number_format((int)$p['wholesalePrice']) . " Ks" : "";
+            $subtitle = mb_substr("ဈေးနှုန်း: {$priceStr}{$wsStr}{$noPhotoNote}", 0, 75);
 
-            // Format full image URL
-            $img = trim((string)($p['image'] ?? ''));
-            if ($img !== '') {
-                if (!preg_match('#^https?://#i', $img)) {
-                    $img = $shopBaseUrl . '/' . ltrim($img, '/');
-                }
+            // Format full image URL (Meta Generic Template requires a valid image_url)
+            if ($hasRealImg) {
+                $img = preg_match('#^https?://#i', $rawImg) ? $rawImg : ($shopBaseUrl . '/' . ltrim($rawImg, '/'));
             } else {
-                $img = $shopBaseUrl . '/assets/images/pontpont-logo.jpg';
+                $img = $shopBaseUrl . '/assets/images/pontpont_logo.jpg';
             }
 
             // Web URL to view bag
@@ -1130,17 +1829,24 @@ if (!function_exists('sendTelegramProductCards')) {
 
         foreach ($items as $p) {
             $name = trim($p['nameMm'] ?: $p['nameEn'] ?: 'ပုံ့ပုံ့ အိတ်');
-            $priceStr = number_format((int)($p['price'] ?? 0)) . ' Ks';
+            $hidePrice = !empty($p['hidePrice']) || ((int)($p['price'] ?? 0) <= 0);
+            $priceStr = $hidePrice ? 'ဖုန်းဖြင့် ဆက်သွယ်မေးမြန်းရန် (09-963000502)' : (number_format((int)($p['price'] ?? 0)) . ' Ks');
             $catStr = !empty($p['categoryMm']) ? " ({$p['categoryMm']})" : '';
-            $wsStr = !empty($p['wholesalePrice']) ? "\n📦 လက်ကားဈေး: " . number_format((int)$p['wholesalePrice']) . ' Ks' : '';
+            $codeStr = !empty($p['productCode']) ? "\n🆔 ID Code: <code>" . htmlspecialchars((string)$p['productCode'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</code>" : '';
+            $wsStr = (!$hidePrice && !empty($p['wholesalePrice'])) ? "\n📦 လက်ကားဈေး: " . number_format((int)$p['wholesalePrice']) . ' Ks' : '';
+
+            $rawImg = trim((string)($p['image'] ?? ''));
+            $hasRealPhoto = !isPlaceholderProductImage($rawImg);
+            $photoStatusLine = !$hasRealPhoto ? "\n📷 ဓာတ်ပုံ: လက်ရှိ ပုံမရှိသေးပါ" : '';
 
             $caption = "👜 <b>" . htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</b>"
                 . htmlspecialchars($catStr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                . "\n💰 ဈေးနှုန်း: <b>{$priceStr}</b>{$wsStr}";
+                . $codeStr
+                . "\n💰 ဈေးနှုန်း: <b>{$priceStr}</b>{$wsStr}{$photoStatusLine}";
 
-            $img = trim((string)($p['image'] ?? ''));
-            if ($img !== '' && !preg_match('#^https?://#i', $img)) {
-                $img = $shopBaseUrl . '/' . ltrim($img, '/');
+            $img = '';
+            if ($hasRealPhoto) {
+                $img = preg_match('#^https?://#i', $rawImg) ? $rawImg : ($shopBaseUrl . '/' . ltrim($rawImg, '/'));
             }
             $vid = trim((string)($p['hoverVideo'] ?? ''));
             if ($vid !== '' && !preg_match('#^https?://#i', $vid)) {
