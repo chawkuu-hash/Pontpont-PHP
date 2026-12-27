@@ -638,7 +638,6 @@ $seo = buildStorefrontSeoContext($pdo, [
                             <a href="?product=<?php echo urlencode($sp['id']); ?>" class="font-bold text-stone-900 hover:underline">
                                 <?php echo htmlspecialchars($sp['nameEn'] . ' - ' . $sp['nameMm']); ?>
                             </a>
-                            <div class="text-amber-800 font-bold mt-1"><?php echo number_format((int)$sp['price']); ?> Ks</div>
                             <p class="text-xs text-stone-600 mt-1"><?php echo htmlspecialchars(seoTruncateText($sp['descriptionMm'] ?: $sp['descriptionEn'], 120)); ?></p>
                         </li>
                         <?php endforeach; ?>

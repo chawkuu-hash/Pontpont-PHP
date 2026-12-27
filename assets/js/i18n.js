@@ -98,6 +98,8 @@
             // Product Card & Modal
             'product.wholesaleBadge': 'လက်ကား: {price} Ks (၅+)',
             'product.wholesaleModal': 'လက်ကားဈေး - {price} Ks (၅ လုံးနှင့်အထက် မှာယူပါက)',
+            'product.viewPriceDetails': 'ဈေးနှုန်းနှင့် အသေးစိတ်ကြည့်ရန်',
+            'product.viewPriceShort': 'ဈေးနှုန်းကြည့်ရန်',
             'product.addToCart': 'ခြင်းတောင်းထဲ ထည့်မည်',
             'product.buyNow': 'တန်းဝယ်မည်',
             'product.outOfStock': 'Out of Stock',
@@ -387,6 +389,8 @@
             // Product Card & Modal
             'product.wholesaleBadge': 'Wholesale: {price} Ks (5+)',
             'product.wholesaleModal': 'Wholesale Price - {price} Ks (for 5+ pieces)',
+            'product.viewPriceDetails': 'Tap for price & details',
+            'product.viewPriceShort': 'View price',
             'product.addToCart': 'Add to Cart',
             'product.buyNow': 'Buy Now',
             'product.outOfStock': 'Out of Stock',
