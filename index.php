@@ -1759,5 +1759,31 @@ $seo = buildStorefrontSeoContext($pdo, [
             </button>
         </form>
     </div>
+
+    <!-- Storefront / Inline Admin Slip View & Verify Modal -->
+    <div id="storefrontSlipModal" onclick="if(event.target===this)closeStorefrontSlipModal()" class="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white max-w-lg w-full rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                <div class="min-w-0">
+                    <h5 class="font-black text-sm text-stone-900">ငွေလွှဲပြေစာ စစ်ဆေးခြင်း (Payment Slip)</h5>
+                    <p id="sfSlipOrderInfo" class="text-xs text-stone-500 truncate"></p>
+                </div>
+                <button type="button" onclick="closeStorefrontSlipModal()" class="p-1.5 text-stone-400 hover:text-stone-700 rounded-xl hover:bg-stone-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="text-center bg-stone-900 rounded-2xl p-2 max-h-[60vh] overflow-auto">
+                <img id="sfSlipImg" src="" alt="Payment Slip" class="max-w-full max-h-[54vh] mx-auto rounded-xl shadow">
+            </div>
+            <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
+                <span id="sfSlipTxRef" class="font-mono font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-lg"></span>
+                <span id="sfSlipStatusBadge" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[11px]"></span>
+            </div>
+            <div id="sfSlipAdminActions" class="hidden pt-2 border-t border-stone-100 flex flex-wrap gap-2">
+                <button type="button" onclick="handleStorefrontVerifySlip('verified', true)" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer transition">✅ ပြေစာမှန် + Order Confirm</button>
+                <button type="button" onclick="handleStorefrontVerifySlip('rejected', false)" class="py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs cursor-pointer transition">✕ ပယ်ချမည်</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

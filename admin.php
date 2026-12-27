@@ -439,9 +439,17 @@ require_once __DIR__ . '/config/db.php';
                             <span>အားလုံး</span>
                             <span id="badgeOrderAll" class="bg-stone-100 text-stone-600 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
                         </button>
-                        <button onclick="filterOrders('Pending')" id="filter-Pending" class="order-filter-btn px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 flex items-center gap-1.5">
+                        <button onclick="filterOrders('Pending')" id="filter-Pending" class="order-filter-btn px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap">
                             <span>စစ်ဆေးဆဲ (Pending)</span>
                             <span id="badgeOrderPending" class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button onclick="filterOrders('SlipPending')" id="filter-SlipPending" class="order-filter-btn px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap">
+                            <span class="text-blue-700 font-extrabold">🧾 ပြေစာ စစ်ဆေးရန်</span>
+                            <span id="badgeOrderSlipPending" class="bg-blue-100 text-blue-800 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+                        </button>
+                        <button onclick="filterOrders('HasSlip')" id="filter-HasSlip" class="order-filter-btn px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap">
+                            <span>🖼️ ပြေစာပါ အော်ဒါ</span>
+                            <span id="badgeOrderHasSlip" class="bg-sky-100 text-sky-800 text-[10px] px-1.5 py-0.5 rounded-full">0</span>
                         </button>
                         <button onclick="filterOrders('Confirmed')" id="filter-Confirmed" class="order-filter-btn px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 flex items-center gap-1.5">
                             <span>အတည်ပြုပြီး (Confirmed)</span>
@@ -467,9 +475,29 @@ require_once __DIR__ . '/config/db.php';
                     <!-- Order Search -->
                     <div class="relative w-full sm:w-64">
                         <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"></i>
-                        <input type="text" id="orderSearchInput" placeholder="Order ID / ဖုန်း ရှာရန်..." oninput="handleOrderSearch(this.value)" class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <input type="text" id="orderSearchInput" placeholder="Order ID / ဖုန်း / Ref No ရှာရန်..." oninput="handleOrderSearch(this.value)" class="w-full pl-9 pr-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none">
                     </div>
                 </div>
+
+                <!-- Alert Banner for Unverified Customer Payment Slips -->
+                <div id="slipPendingAlertBar" class="hidden p-3.5 rounded-2xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-2.5 text-blue-950">
+                        <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i data-lucide="receipt" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <p class="font-extrabold text-blue-950">Customer တင်ထားသော ငွေလွှဲပြေစာ <span id="slipPendingAlertCount" class="underline">0</span> ခု စစ်ဆေးရန် ကျန်ရှိနေပါသည်</p>
+                            <p class="text-[11px] text-blue-700">ပြေစာပုံ၊ Transaction Ref နှင့် ကျသင့်ငွေ ပမာဏ ကိုက်ညီမှု ရှိ/မရှိ တိုက်ဆိုင်စစ်ဆေးပြီး အတည်ပြုပေးပါ။</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="filterOrders('SlipPending')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+                        <span>ပြေစာများ စစ်ဆေးမည်</span>
+                    </button>
+                </div>
+
+                <!-- Hidden File Input for Admin Attaching/Replacing Slip -->
+                <input type="file" id="adminOrderSlipUploadInput" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleAdminAttachSlipFile(event)">
 
                 <div id="adminOrdersContainer" class="space-y-3">
                     <!-- Populated dynamically -->
@@ -2506,26 +2534,150 @@ require_once __DIR__ . '/config/db.php';
         </div>
     </main>
 
-    <!-- Slip View Modal -->
-    <div id="slipViewModal" class="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white max-w-lg w-full rounded-3xl p-6 shadow-2xl border border-stone-200 space-y-4">
-            <div class="flex items-center justify-between border-b pb-3">
-                <div>
-                    <h5 class="font-black text-sm text-stone-900">ငွေလွှဲပြေစာ စစ်ဆေးခြင်း (Payment Slip)</h5>
-                    <p class="text-xs text-stone-500" id="slipModalOrderInfo"></p>
+    <!-- Slip Inspection & Verification Modal -->
+    <div id="slipViewModal" onclick="if(event.target===this)closeSlipModal()" class="fixed inset-0 z-50 bg-stone-900/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-2 sm:p-4 hidden overflow-y-auto">
+        <div class="bg-white max-w-4xl w-full rounded-3xl p-4 sm:p-6 shadow-2xl border border-stone-200 space-y-4 my-auto max-h-[94vh] overflow-y-auto">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between gap-3 border-b border-stone-200 pb-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <i data-lucide="scan-eye" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h5 class="font-black text-sm sm:text-base text-stone-900">ငွေလွှဲပြေစာ တိုက်ဆိုင်စစ်ဆေးခြင်း (Payment Slip Verification)</h5>
+                            <span id="slipModalOrderStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Pending</span>
+                        </div>
+                        <p class="text-xs text-stone-500 truncate" id="slipModalOrderInfo"></p>
+                    </div>
                 </div>
-                <button onclick="closeSlipModal()" class="text-stone-400 hover:text-stone-700">
+                <button type="button" onclick="closeSlipModal()" class="p-2 text-stone-400 hover:text-stone-700 rounded-xl hover:bg-stone-100 transition cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <div class="text-center bg-stone-100 rounded-2xl p-2 max-h-[70vh] overflow-auto">
-                <img id="slipModalImg" src="" alt="Payment Slip" class="max-w-full max-h-[60vh] mx-auto rounded-xl shadow">
-            </div>
-            <div class="flex justify-between items-center text-xs">
-                <span id="slipModalTxRef" class="font-mono font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-lg"></span>
-                <button onclick="closeSlipModal()" class="px-4 py-2 bg-stone-900 text-white font-bold rounded-xl hover:bg-black transition">
-                    ပိတ်မည် (Close)
-                </button>
+
+            <!-- Two-Column Inspection Body -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left Column: Interactive Slip Image Viewer -->
+                <div class="lg:col-span-7 flex flex-col space-y-2.5">
+                    <!-- Image Controls Toolbar -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-100 px-3 py-2 rounded-2xl border border-stone-200 text-xs">
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="adjustSlipZoom(-0.25)" title="Zoom Out" class="p-1.5 rounded-lg bg-white hover:bg-stone-200 border border-stone-200 text-stone-700 font-bold transition cursor-pointer">
+                                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span id="slipZoomLevelText" class="px-2 font-mono font-bold text-[11px] text-stone-700 min-w-[46px] text-center">100%</span>
+                            <button type="button" onclick="adjustSlipZoom(0.25)" title="Zoom In" class="p-1.5 rounded-lg bg-white hover:bg-stone-200 border border-stone-200 text-stone-700 font-bold transition cursor-pointer">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="rotateSlipImage()" title="Rotate 90°" class="px-2 py-1.5 rounded-lg bg-white hover:bg-stone-200 border border-stone-200 text-stone-700 font-bold flex items-center gap-1 transition cursor-pointer ml-1">
+                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                <span class="text-[11px]">လှည့်မည်</span>
+                            </button>
+                            <button type="button" onclick="resetSlipTransform()" title="Reset View" class="px-2 py-1.5 rounded-lg bg-white hover:bg-stone-200 border border-stone-200 text-stone-600 text-[11px] font-bold transition cursor-pointer">
+                                Reset
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <a id="slipModalOpenFullLink" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-stone-200 text-blue-700 font-bold text-[11px] flex items-center gap-1 transition">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                <span>ပုံအပြည့်</span>
+                            </a>
+                            <a id="slipModalDownloadLink" href="#" download class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-200 border border-stone-200 text-stone-700 font-bold text-[11px] flex items-center gap-1 transition">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                <span>Save</span>
+                            </a>
+                            <button type="button" id="slipModalReplaceBtn" onclick="triggerAdminAttachSlip(activeSlipOrderId)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-stone-200 text-amber-800 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span>ပုံလဲမည်</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Slip Image Stage -->
+                    <div id="slipImageViewport" class="bg-stone-900 rounded-2xl p-3 min-h-[300px] max-h-[62vh] overflow-auto flex items-center justify-center relative border border-stone-800">
+                        <img id="slipModalImg" src="" alt="Customer Payment Slip" onclick="toggleSlipQuickZoom()" class="max-w-full max-h-[56vh] mx-auto rounded-xl shadow-lg transition-transform duration-200 cursor-zoom-in select-none" onerror="handleSlipModalImgError()" onload="handleSlipModalImgLoad()">
+                        <div id="slipModalNoImgBox" class="hidden text-center py-12 px-4 space-y-3 text-stone-300">
+                            <i data-lucide="image-off" class="w-10 h-10 mx-auto text-stone-500"></i>
+                            <p id="slipModalNoImgText" class="text-xs font-bold">ဤအော်ဒါတွင် ငွေလွှဲပြေစာပုံ မရှိသေးပါ (သို့မဟုတ်) ပုံဖိုင် ဖတ်၍မရပါ။</p>
+                            <button type="button" onclick="triggerAdminAttachSlip(activeSlipOrderId)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                <span>ပြေစာပုံ တွဲတင်မည်</span>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-stone-400 text-center">💡 ပုံကို နှိပ်၍ အကြီးချဲ့ကြည့်နိုင်သည် (Click image to zoom in/out)</p>
+                </div>
+
+                <!-- Right Column: Order & Payment Cross-Check & Verification Actions -->
+                <div class="lg:col-span-5 flex flex-col justify-between space-y-3.5 text-xs">
+                    <div class="space-y-3">
+                        <!-- Expected Transfer Amount Box -->
+                        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-amber-900 uppercase tracking-wider">စစ်ဆေးရမည့် ကျသင့်ငွေ ပမာဏ</span>
+                                <span id="slipModalPaymentMethodBadge" class="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white font-extrabold text-[11px]">KPay</span>
+                            </div>
+                            <p id="slipModalExpectedTotal" class="text-2xl font-black text-amber-800">0 Ks</p>
+                            <p id="slipModalAmountBreakdown" class="text-[11px] text-amber-700 hidden"></p>
+                        </div>
+
+                        <!-- Transaction Reference & Customer Summary -->
+                        <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 space-y-2 text-stone-700">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-stone-200/80">
+                                <div>
+                                    <span class="text-[10px] font-bold text-stone-400 uppercase block">Transaction Ref (နောက်ဆုံး ၆ လုံး)</span>
+                                    <span id="slipModalTxRef" class="font-mono font-black text-sm text-stone-900">N/A</span>
+                                </div>
+                                <button type="button" id="slipModalCopyRefBtn" onclick="copySlipModalTxRef()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-stone-100 border border-stone-300 text-[11px] font-bold text-stone-700 flex items-center gap-1 transition cursor-pointer">
+                                    <i data-lucide="copy" class="w-3 h-3"></i>
+                                    <span>Copy</span>
+                                </button>
+                            </div>
+                            <div class="space-y-1 text-[11px]">
+                                <p><strong class="text-stone-900">ဝယ်ယူသူ:</strong> <span id="slipModalCustomerName"></span> (<a id="slipModalCustomerPhone" href="#" class="text-amber-700 font-bold underline"></a>)</p>
+                                <p><strong class="text-stone-900">လိပ်စာ:</strong> <span id="slipModalCustomerAddress"></span></p>
+                                <p><strong class="text-stone-900">အော်ဒါတင်ချိန်:</strong> <span id="slipModalCreatedAt"></span></p>
+                                <p><strong class="text-stone-900">မှာယူသည့်ပစ္စည်း:</strong> <span id="slipModalItemsSummary" class="text-stone-600"></span></p>
+                            </div>
+                        </div>
+
+                        <!-- Current Slip Verification Status -->
+                        <div id="slipModalVerifyStatusBox" class="p-3 rounded-2xl border text-xs space-y-1"></div>
+
+                        <!-- Verification Note -->
+                        <div>
+                            <label for="slipModalNoteInput" class="block font-bold text-stone-700 mb-1">စစ်ဆေးချက် မှတ်စု (Optional Note)</label>
+                            <input type="text" id="slipModalNoteInput" placeholder="ဥပမာ - KPay ငွေဝင်ပြီး မှန်ကန်သည် / ငွေပမာဏ မကိုက်ညီပါ..." class="w-full px-3 py-2 rounded-xl border border-stone-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Verification Action Buttons -->
+                    <div class="space-y-2 pt-3 border-t border-stone-200">
+                        <button type="button" id="btnSlipApproveAndConfirm" onclick="handleVerifySlipFromModal('verified', true)" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>ပြေစာ မှန်ကန်သည် + Order အတည်ပြုမည် (Confirm)</span>
+                        </button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btnSlipApproveOnly" onclick="handleVerifySlipFromModal('verified', false)" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                <span>ပြေစာသာ အတည်ပြုမည်</span>
+                            </button>
+                            <button type="button" id="btnSlipReject" onclick="handleVerifySlipFromModal('rejected', false)" class="py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                                <span>ပြေစာ ပယ်ချမည်</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <button type="button" id="btnSlipResetPending" onclick="handleVerifySlipFromModal('pending', false)" class="text-[11px] font-bold text-stone-500 hover:text-stone-800 underline cursor-pointer hidden">
+                                ↺ စစ်ဆေးဆဲ (Unverified) သို့ ပြန်ထားမည်
+                            </button>
+                            <button type="button" onclick="closeSlipModal()" class="ml-auto px-4 py-1.5 bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold rounded-xl transition cursor-pointer">
+                                ပိတ်မည် (Close)
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

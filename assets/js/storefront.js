@@ -38,6 +38,7 @@
         let appliedPromo = false;
         let appliedCoupon = null;
         let selectedSlipBase64 = null;
+        let selectedSlipFile = null;
         const initialUrlParams = new URLSearchParams(window.location.search);
         let initialProductParam = initialUrlParams.get('product') || '';
         const initialCategoryParam = initialUrlParams.get('category') || '';
@@ -2461,6 +2462,7 @@
                 event.target.value = '';
                 return;
             }
+            selectedSlipFile = file;
             const reader = new FileReader();
             reader.onload = function(e) {
                 selectedSlipBase64 = e.target.result;
@@ -2476,6 +2478,7 @@
 
         function clearSlipFile() {
             selectedSlipBase64 = null;
+            selectedSlipFile = null;
             const input = document.getElementById('orderSlipInput');
             if (input) input.value = '';
             const previewBox = document.getElementById('slipPreviewContainer');
@@ -2752,19 +2755,35 @@
 
             // Upload slip if selected
             let uploadedSlipUrl = null;
-            if (selectedSlipBase64 && paymentMethod !== 'COD') {
+            if ((selectedSlipFile || selectedSlipBase64) && currentPm.type !== 'cod') {
                 try {
-                    const slipRes = await fetch('api/shop.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'UPLOAD_SLIP', slip_data: selectedSlipBase64 })
-                    });
+                    let slipRes;
+                    if (selectedSlipFile) {
+                        const fd = new FormData();
+                        fd.append('action', 'UPLOAD_SLIP');
+                        fd.append('slip', selectedSlipFile);
+                        slipRes = await fetch('api/shop.php', {
+                            method: 'POST',
+                            body: fd
+                        });
+                    } else {
+                        slipRes = await fetch('api/shop.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'UPLOAD_SLIP', slip_data: selectedSlipBase64 })
+                        });
+                    }
                     const slipData = await slipRes.json();
-                    if (slipData.ok && slipData.url) {
+                    if (slipData && slipData.ok && slipData.url) {
                         uploadedSlipUrl = slipData.url;
+                    } else {
+                        alert((slipData && slipData.error) || 'ငွေလွှဲပြေစာ ပုံတင်ခြင်း မအောင်မြင်ပါ။ ပုံဖိုင်ကို ပြန်လည်စစ်ဆေးပြီး ထပ်မံကြိုးစားပေးပါ။');
+                        return;
                     }
                 } catch (e) {
-                    console.error('Slip upload warning:', e);
+                    console.error('Slip upload error:', e);
+                    alert('ငွေလွှဲပြေစာ ပုံတင်ခြင်း မအောင်မြင်ပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်မံကြိုးစားပေးပါ။');
+                    return;
                 }
             }
 
@@ -3147,11 +3166,15 @@
                     'Confirmed': 'bg-blue-100 text-blue-800',
                     'Shipped': 'bg-purple-100 text-purple-800',
                     'Delivered': 'bg-emerald-100 text-emerald-800',
+                    'Completed': 'bg-emerald-100 text-emerald-800',
                     'Cancelled': 'bg-red-100 text-red-800'
                 };
                 const card = document.createElement('div');
                 card.className = 'p-3 rounded-2xl bg-white border border-stone-200 text-xs space-y-2';
                 const itemsText = o.items.map(i => `${escapeHtml(i.nameEn)} (${escapeHtml(i.selectedColor)}) x ${Number(i.quantity) || 1}`).join(', ');
+                const slipBtnHtml = o.paymentSlip
+                    ? `<button type="button" onclick="openStorefrontSlipModal('${escapeHtml(o.id)}', false)" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold text-[11px] transition cursor-pointer">🧾 ပြေစာပုံ ကြည့်ရန်</button>`
+                    : '';
                 card.innerHTML = `
                     <div class="flex items-center justify-between">
                         <span class="font-mono font-bold text-stone-900">${escapeHtml(o.id)}</span>
@@ -3160,6 +3183,7 @@
                     <div class="text-stone-600">
                         <p>${itemsText}</p>
                         <p class="mt-1 font-bold text-stone-900">ကျသင့်ငွေ: ${Number(o.total || 0).toLocaleString()} Ks (${escapeHtml(o.paymentMethod)})</p>
+                        ${slipBtnHtml}
                     </div>
                 `;
                 list.appendChild(card);
@@ -3465,6 +3489,79 @@ Store Information:
             document.getElementById('statUsers').innerText = shopData.usersCount || 0;
         }
 
+        let activeStorefrontSlipOrderId = null;
+
+        function openStorefrontSlipModal(orderId, allowAdminVerify = false) {
+            const o = (shopData.orders || []).find(x => x.id === orderId);
+            if (!o) return;
+            activeStorefrontSlipOrderId = o.id;
+            const modal = document.getElementById('storefrontSlipModal');
+            if (!modal) return;
+            document.getElementById('sfSlipOrderInfo').innerText = `Order #${o.id} • ${o.customerName} (${o.phone}) • ${Number(o.total || 0).toLocaleString()} Ks (${o.paymentMethod})`;
+            const img = document.getElementById('sfSlipImg');
+            if (o.paymentSlip) {
+                img.src = o.paymentSlip;
+                img.classList.remove('hidden');
+            } else {
+                img.classList.add('hidden');
+            }
+            document.getElementById('sfSlipTxRef').innerText = `Ref: ${o.transactionRef || 'N/A'}`;
+            const st = String(o.slipStatus || (o.paymentSlip ? 'pending' : 'none')).toLowerCase();
+            const stBadge = document.getElementById('sfSlipStatusBadge');
+            if (stBadge) {
+                if (st === 'verified') {
+                    stBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-[11px]';
+                    stBadge.innerText = '✅ ပြေစာ အတည်ပြုပြီး';
+                } else if (st === 'rejected') {
+                    stBadge.className = 'px-2.5 py-1 rounded-lg bg-red-100 text-red-700 font-bold text-[11px]';
+                    stBadge.innerText = '✕ ပြေစာ ပယ်ချထားသည်';
+                } else {
+                    stBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold text-[11px]';
+                    stBadge.innerText = '⏳ ပြေစာ စစ်ဆေးဆဲ';
+                }
+            }
+            const adminActions = document.getElementById('sfSlipAdminActions');
+            const isAdminUser = Boolean(shopData.currentUser && (shopData.currentUser.role === 'admin' || shopData.currentUser.role === 'sale_admin'));
+            if (adminActions) {
+                adminActions.classList.toggle('hidden', !(allowAdminVerify && isAdminUser));
+            }
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeStorefrontSlipModal() {
+            const modal = document.getElementById('storefrontSlipModal');
+            if (modal) modal.classList.add('hidden');
+            activeStorefrontSlipOrderId = null;
+        }
+
+        async function handleStorefrontVerifySlip(slipStatus, confirmOrder = false) {
+            if (!activeStorefrontSlipOrderId) return;
+            try {
+                const payload = {
+                    action: 'VERIFY_ORDER_SLIP',
+                    orderId: activeStorefrontSlipOrderId,
+                    slipStatus: slipStatus
+                };
+                if (confirmOrder) payload.orderStatus = 'Confirmed';
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    alert((data && data.error) || 'ပြေစာ စစ်ဆေးမှု မအောင်မြင်ပါ');
+                    return;
+                }
+                closeStorefrontSlipModal();
+                await loadShopData();
+                renderAdminOrders();
+            } catch (err) {
+                alert(err);
+            }
+        }
+
         function renderAdminOrders() {
             const container = document.getElementById('adminOrdersTable');
             container.innerHTML = '';
@@ -3473,6 +3570,30 @@ Store Information:
                 div.className = 'p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-xs space-y-2';
                 const itemsText = (o.items || []).map(i => `${escapeHtml(i.nameEn)} (${escapeHtml(i.selectedColor)}) x ${Number(i.quantity) || 1}`).join(', ');
                 const refText = o.transactionRef ? `(Ref: ${escapeHtml(o.transactionRef)})` : '';
+                const st = String(o.slipStatus || (o.paymentSlip ? 'pending' : 'none')).toLowerCase();
+                let slipRowHtml = '';
+                if (o.paymentSlip) {
+                    const stPill = st === 'verified'
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">✅ ပြေစာစစ်ပြီး</span>`
+                        : (st === 'rejected'
+                            ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px]">✕ ပြေစာပယ်ချ</span>`
+                            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[10px]">⏳ ပြေစာစစ်ရန်</span>`);
+                    slipRowHtml = `
+                        <div class="pt-2 border-t border-stone-200/70 flex items-center justify-between flex-wrap gap-2">
+                            <div class="flex items-center gap-2">
+                                <img src="${escapeHtml(o.paymentSlip)}" alt="Slip" onclick="openStorefrontSlipModal('${escapeHtml(o.id)}', true)" class="w-10 h-12 object-cover rounded-lg border border-stone-300 cursor-pointer">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-stone-800">ငွေလွှဲပြေစာ</span>
+                                        ${stPill}
+                                    </div>
+                                    ${o.slipVerifiedBy ? `<p class="text-[10px] text-stone-500">စစ်ဆေးသူ: ${escapeHtml(o.slipVerifiedBy)}</p>` : ''}
+                                </div>
+                            </div>
+                            <button type="button" onclick="openStorefrontSlipModal('${escapeHtml(o.id)}', true)" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer transition">🔍 ပြေစာ စစ်ဆေးမည်</button>
+                        </div>
+                    `;
+                }
                 div.innerHTML = `
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <div>
@@ -3485,6 +3606,7 @@ Store Information:
                                 <option value="Confirmed" ${o.status === 'Confirmed' ? 'selected' : ''}>Confirmed (အတည်ပြုပြီး)</option>
                                 <option value="Shipped" ${o.status === 'Shipped' ? 'selected' : ''}>Shipped (ဂိတ်တင်ပြီး)</option>
                                 <option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>Delivered (ရောက်ရှိပြီး)</option>
+                                <option value="Completed" ${o.status === 'Completed' ? 'selected' : ''}>Completed (ပြီးစီးပြီး)</option>
                                 <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled (ပယ်ဖျက်)</option>
                             </select>
                             <button onclick="handleDeleteOrder('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg font-bold hover:bg-red-100">Delete</button>
@@ -3495,6 +3617,7 @@ Store Information:
                         <p><strong>ပစ္စည်းများ:</strong> ${itemsText}</p>
                         <p class="font-bold text-stone-900 mt-1">ကျသင့်ငွေ: ${Number(o.total || 0).toLocaleString()} Ks • ငွေပေးချေမှု: ${escapeHtml(o.paymentMethod)} ${refText}</p>
                     </div>
+                    ${slipRowHtml}
                 `;
                 container.appendChild(div);
             });

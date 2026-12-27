@@ -876,12 +876,40 @@ try {
                     `;
                 }).join('');
 
-                const slipHtml = o.paymentSlip ? `
-                    <button type="button" onclick="openSlipModal('${escapeHtml(o.paymentSlip)}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200 transition">
-                        <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                        <span>${escapeHtml(t('profile.viewSlip'))}</span>
-                    </button>
+                const slipSt = String(o.slipStatus || (o.paymentSlip ? 'pending' : 'none')).toLowerCase();
+                let slipStatusPill = '';
+                if (o.paymentSlip || slipSt === 'verified' || slipSt === 'rejected') {
+                    if (slipSt === 'verified') {
+                        slipStatusPill = `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200">✅ ပြေစာ အတည်ပြုပြီး</span>`;
+                    } else if (slipSt === 'rejected') {
+                        slipStatusPill = `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-100 px-2.5 py-1 rounded-lg border border-red-200">✕ ပြေစာ ပြန်စစ်ရန်${o.slipNote ? ' (' + escapeHtml(o.slipNote) + ')' : ''}</span>`;
+                    } else {
+                        slipStatusPill = `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-200">⏳ ပြေစာ စစ်ဆေးဆဲ</span>`;
+                    }
+                }
+
+                const isCodOrder = String(o.paymentMethod || '').toUpperCase() === 'COD';
+                const canReuploadSlip = !isCodOrder && o.status !== 'Cancelled' && o.status !== 'Completed' && o.status !== 'Delivered' && (!o.paymentSlip || slipSt === 'rejected');
+                const reuploadBtnHtml = canReuploadSlip ? `
+                    <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300 transition cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        <span>${o.paymentSlip ? 'ပြေစာ အသစ်ပြန်တင်မည်' : 'ပြေစာပုံ တင်မည်'}</span>
+                        <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleCustomerAttachSlip(event, '${escapeHtml(o.id)}')">
+                    </label>
                 ` : '';
+
+                const slipHtml = `
+                    <div class="flex flex-wrap items-center sm:justify-end gap-1.5">
+                        ${slipStatusPill}
+                        ${o.paymentSlip ? `
+                            <button type="button" onclick="openSlipModal('${escapeHtml(o.paymentSlip)}')" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg border border-blue-200 transition cursor-pointer">
+                                <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                                <span>${escapeHtml(t('profile.viewSlip'))}</span>
+                            </button>
+                        ` : ''}
+                        ${reuploadBtnHtml}
+                    </div>
+                `;
 
                 return `
                     <div class="rounded-2xl border border-stone-200 bg-stone-50/40 p-4 sm:p-5 space-y-3 hover:border-amber-300/80 transition">
@@ -925,6 +953,42 @@ try {
 
         function closeSlipModal() {
             document.getElementById('slipModal').classList.add('hidden');
+        }
+
+        async function handleCustomerAttachSlip(event, orderId) {
+            const file = event.target.files && event.target.files[0];
+            if (!file || !orderId) return;
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('ပြေစာပုံ အရွယ်အစားသည် 5MB ထက် မကျော်ရပါ', true);
+                event.target.value = '';
+                return;
+            }
+            try {
+                const fd = new FormData();
+                fd.append('action', 'ATTACH_ORDER_SLIP');
+                fd.append('orderId', orderId);
+                fd.append('slip', file);
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    body: fd
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    showToast((data && data.error) || 'ပြေစာပုံ တင်ခြင်း မအောင်မြင်ပါ', true);
+                    return;
+                }
+                if (data.db) {
+                    profileData = data.db;
+                    renderOrders();
+                } else {
+                    await loadProfileData();
+                }
+                showToast('ငွေလွှဲပြေစာပုံ တင်ပြီးပါပြီ။ ဆိုင်မှ စစ်ဆေးပေးပါမည်။');
+            } catch (err) {
+                showToast('ပြေစာပုံ တင်ခြင်း မအောင်မြင်ပါ', true);
+            } finally {
+                event.target.value = '';
+            }
         }
 
         async function handleLogout() {

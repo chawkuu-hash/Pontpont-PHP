@@ -365,13 +365,25 @@
             } else {
                 recent.forEach(o => {
                     const div = document.createElement('div');
-                    div.className = 'flex items-center justify-between p-3.5 rounded-2xl bg-stone-50 border border-stone-100 text-xs';
+                    div.className = 'flex items-center justify-between flex-wrap gap-2 p-3.5 rounded-2xl bg-stone-50 border border-stone-100 text-xs';
+                    const slipSt = getOrderSlipStatus(o);
+                    let overviewSlipPill = '';
+                    if (o.paymentSlip) {
+                        if (slipSt === 'verified') {
+                            overviewSlipPill = `<button type="button" onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold hover:bg-emerald-200 transition cursor-pointer">✅ ပြေစာစစ်ပြီး</button>`;
+                        } else if (slipSt === 'rejected') {
+                            overviewSlipPill = `<button type="button" onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2 py-0.5 rounded-lg bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold hover:bg-red-200 transition cursor-pointer">✕ ပြေစာပယ်ချ</button>`;
+                        } else {
+                            overviewSlipPill = `<button type="button" onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2 py-0.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold hover:bg-blue-700 transition cursor-pointer shadow-xs">🧾 ပြေစာ စစ်ရန်</button>`;
+                        }
+                    }
                     div.innerHTML = `
                         <div>
                             <span class="font-mono font-bold text-stone-900">${escapeHtml(o.id)}</span>
                             <span class="text-stone-500 ml-2">ဝယ်သူ: <strong>${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.phone)})</span>
                         </div>
-                        <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            ${overviewSlipPill}
                             <span class="font-bold text-stone-900">${Number(o.total).toLocaleString()} Ks</span>
                             <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${getStatusBadgeClass(o.status)}">${escapeHtml(o.status)}</span>
                         </div>
@@ -379,6 +391,20 @@
                     recentContainer.appendChild(div);
                 });
             }
+        }
+
+        function isCodPaymentOrder(o) {
+            const code = String((o && o.paymentMethod) || '').trim();
+            if (!code || code.toUpperCase() === 'COD') return true;
+            const pm = (shopData.paymentMethods || []).find(m => String(m.code || '').toLowerCase() === code.toLowerCase());
+            return Boolean(pm && pm.type === 'cod');
+        }
+
+        function getOrderSlipStatus(o) {
+            if (!o) return 'none';
+            const st = String(o.slipStatus || '').toLowerCase();
+            if (st === 'verified' || st === 'rejected' || st === 'pending') return st;
+            return o.paymentSlip ? 'pending' : 'none';
         }
 
         function getStatusBadgeClass(status) {
@@ -396,11 +422,11 @@
         function filterOrders(filter) {
             currentOrderFilter = filter;
             document.querySelectorAll('.order-filter-btn').forEach(btn => {
-                btn.className = 'order-filter-btn px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 flex items-center gap-1.5';
+                btn.className = 'order-filter-btn px-3 py-1.5 rounded-xl text-stone-600 hover:text-stone-900 flex items-center gap-1.5 whitespace-nowrap';
             });
             const activeFilterBtn = document.getElementById('filter-' + filter);
             if (activeFilterBtn) {
-                activeFilterBtn.className = 'order-filter-btn px-3 py-1.5 rounded-xl bg-white text-stone-900 shadow-xs font-bold flex items-center gap-1.5';
+                activeFilterBtn.className = 'order-filter-btn px-3 py-1.5 rounded-xl bg-white text-stone-900 shadow-xs font-bold flex items-center gap-1.5 whitespace-nowrap';
             }
             renderOrders();
         }
@@ -415,12 +441,18 @@
             container.innerHTML = '';
 
             const allOrders = shopData.orders || [];
+            const slipPendingOrders = allOrders.filter(o => o.status !== 'Cancelled' && Boolean(o.paymentSlip) && getOrderSlipStatus(o) === 'pending');
+            const hasSlipOrders = allOrders.filter(o => Boolean(o.paymentSlip));
 
             // Update Status Filter Badges
             const bAll = document.getElementById('badgeOrderAll');
             if (bAll) bAll.innerText = allOrders.length;
             const bPending = document.getElementById('badgeOrderPending');
             if (bPending) bPending.innerText = allOrders.filter(o => o.status === 'Pending').length;
+            const bSlipPending = document.getElementById('badgeOrderSlipPending');
+            if (bSlipPending) bSlipPending.innerText = slipPendingOrders.length;
+            const bHasSlip = document.getElementById('badgeOrderHasSlip');
+            if (bHasSlip) bHasSlip.innerText = hasSlipOrders.length;
             const bConfirmed = document.getElementById('badgeOrderConfirmed');
             if (bConfirmed) bConfirmed.innerText = allOrders.filter(o => o.status === 'Confirmed').length;
             const bShipped = document.getElementById('badgeOrderShipped');
@@ -432,9 +464,25 @@
             const bCancelled = document.getElementById('badgeOrderCancelled');
             if (bCancelled) bCancelled.innerText = allOrders.filter(o => o.status === 'Cancelled').length;
 
+            // Toggle Top Slip Pending Alert Banner
+            const alertBar = document.getElementById('slipPendingAlertBar');
+            const alertCnt = document.getElementById('slipPendingAlertCount');
+            if (alertBar && alertCnt) {
+                alertCnt.innerText = slipPendingOrders.length;
+                if (slipPendingOrders.length > 0 && currentOrderFilter !== 'SlipPending') {
+                    alertBar.classList.remove('hidden');
+                } else {
+                    alertBar.classList.add('hidden');
+                }
+            }
+
             let filtered = allOrders;
             if (currentOrderFilter === 'Completed') {
                 filtered = filtered.filter(o => o.status === 'Completed' || o.status === 'Delivered');
+            } else if (currentOrderFilter === 'SlipPending') {
+                filtered = slipPendingOrders;
+            } else if (currentOrderFilter === 'HasSlip') {
+                filtered = hasSlipOrders;
             } else if (currentOrderFilter !== 'ALL') {
                 filtered = filtered.filter(o => o.status === currentOrderFilter);
             }
@@ -442,7 +490,8 @@
                 filtered = filtered.filter(o =>
                     (o.id && o.id.toLowerCase().includes(orderSearchQuery)) ||
                     (o.phone && o.phone.toLowerCase().includes(orderSearchQuery)) ||
-                    (o.customerName && o.customerName.toLowerCase().includes(orderSearchQuery))
+                    (o.customerName && o.customerName.toLowerCase().includes(orderSearchQuery)) ||
+                    (o.transactionRef && o.transactionRef.toLowerCase().includes(orderSearchQuery))
                 );
             }
 
@@ -460,7 +509,11 @@
             filtered.forEach(o => {
                 const card = document.createElement('div');
                 const isCompleted = (o.status === 'Completed' || o.status === 'Delivered');
-                card.className = `bg-white p-5 rounded-3xl border ${isCompleted ? 'border-emerald-200 bg-emerald-50/10' : 'border-stone-200'} shadow-sm text-xs space-y-3`;
+                const isCod = isCodPaymentOrder(o);
+                const slipStatus = getOrderSlipStatus(o);
+                const needsSlipAttention = (o.status !== 'Cancelled' && Boolean(o.paymentSlip) && slipStatus === 'pending');
+
+                card.className = `bg-white p-5 rounded-3xl border ${isCompleted ? 'border-emerald-200 bg-emerald-50/10' : (needsSlipAttention ? 'border-blue-300 ring-1 ring-blue-100' : 'border-stone-200')} shadow-sm text-xs space-y-3`;
                 const itemsText = (o.items || []).map(i => {
                     const matchedProd = (shopData.products || []).find(p => p.id === i.productId);
                     const matchedClr = (matchedProd && Array.isArray(matchedProd.colors)) ? matchedProd.colors.find(c => c.name === i.selectedColor) : null;
@@ -470,16 +523,102 @@
                 }).join(' • ');
                 const refText = o.transactionRef ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-mono font-bold">Ref: ${escapeHtml(o.transactionRef)}</span>` : '';
                 const couponBadge = o.couponCode ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">🏷️ Coupon: ${escapeHtml(o.couponCode)} (-${Number(o.discount||0).toLocaleString()} Ks)</span>` : '';
-                const slipBtn = o.paymentSlip ? `<button onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl font-bold flex items-center gap-1 transition"><i data-lucide="image" class="w-3.5 h-3.5"></i> 🖼️ ပြေစာပုံ ကြည့်မည်</button>` : '';
-                const invoiceBtn = `<button onclick="openInvoiceModal('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl font-bold flex items-center gap-1 transition"><i data-lucide="printer" class="w-3.5 h-3.5"></i> 🖨️ ပြေစာ ထုတ်မည်</button>`;
-                const deleteBtn = `<button onclick="handleDeleteOrder('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl font-bold flex items-center gap-1 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ဖျက်မည်</button>`;
+
+                // Dedicated Payment Slip Verification Box on Order Card
+                let slipInspectionSection = '';
+                if (o.paymentSlip) {
+                    let statusBadgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300"><i data-lucide="clock" class="w-3 h-3"></i> ပြေစာ စစ်ဆေးရန် လိုအပ်သည်</span>`;
+                    let boxTone = 'bg-blue-50/70 border-blue-200';
+                    if (slipStatus === 'verified') {
+                        statusBadgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300"><i data-lucide="shield-check" class="w-3 h-3"></i> ငွေလွှဲပြေစာ စစ်ဆေးအတည်ပြုပြီး</span>`;
+                        boxTone = 'bg-emerald-50/60 border-emerald-200';
+                    } else if (slipStatus === 'rejected') {
+                        statusBadgeHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-red-100 text-red-800 border border-red-300"><i data-lucide="alert-triangle" class="w-3 h-3"></i> ပြေစာ ပယ်ချထားသည် / ပြန်စစ်ရန်</span>`;
+                        boxTone = 'bg-red-50/60 border-red-200';
+                    }
+
+                    const verifiedMeta = (o.slipVerifiedBy || o.slipVerifiedAt)
+                        ? `<p class="text-[11px] text-stone-500">စစ်ဆေးသူ: <strong>${escapeHtml(o.slipVerifiedBy || 'Admin')}</strong>${o.slipVerifiedAt ? ' • ' + new Date(o.slipVerifiedAt).toLocaleString() : ''}</p>`
+                        : '';
+                    const noteMeta = o.slipNote
+                        ? `<p class="text-[11px] text-stone-700 bg-white/80 px-2.5 py-1 rounded-lg border border-stone-200/80 inline-block">📝 မှတ်ချက်: ${escapeHtml(o.slipNote)}</p>`
+                        : '';
+                    const quickApproveBtn = (slipStatus !== 'verified')
+                        ? `<button type="button" onclick="quickVerifyOrderSlip('${escapeHtml(o.id)}', ${o.status === 'Pending' ? 'true' : 'false'})" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1 transition shadow-xs cursor-pointer"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>${o.status === 'Pending' ? 'ပြေစာမှန် + Order Confirm' : '✓ ပြေစာ အတည်ပြုမည်'}</span></button>`
+                        : '';
+
+                    slipInspectionSection = `
+                        <div class="p-3.5 rounded-2xl border ${boxTone} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start sm:items-center gap-3 min-w-0">
+                                <button type="button" onclick="viewPaymentSlip('${escapeHtml(o.id)}')" title="ငွေလွှဲပြေစာ အကြီးချဲ့စစ်ဆေးရန် နှိပ်ပါ" class="relative group w-16 h-20 rounded-xl overflow-hidden border-2 border-white shadow-sm bg-stone-200 shrink-0 cursor-pointer">
+                                    <img src="${escapeHtml(o.paymentSlip)}" alt="Payment Slip" class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
+                                    <span class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                                        <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                                    </span>
+                                </button>
+                                <div class="space-y-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-extrabold text-stone-900">🧾 Customer ငွေလွှဲပြေစာ (${escapeHtml(o.paymentMethod)})</span>
+                                        ${statusBadgeHtml}
+                                    </div>
+                                    <p class="text-[11px] text-stone-600">
+                                        ကျသင့်ငွေ: <strong class="text-stone-900">${Number(o.total || 0).toLocaleString()} Ks</strong>
+                                        ${o.transactionRef ? ` • Transaction Ref: <code class="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-stone-200 text-amber-900">${escapeHtml(o.transactionRef)}</code>` : ' • <span class="text-stone-400">Ref နံပါတ် မထည့်ထားပါ</span>'}
+                                    </p>
+                                    ${verifiedMeta}
+                                    ${noteMeta}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap sm:justify-end shrink-0">
+                                <button type="button" onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer">
+                                    <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+                                    <span>ပြေစာ စစ်ဆေးမည်</span>
+                                </button>
+                                ${quickApproveBtn}
+                            </div>
+                        </div>
+                    `;
+                } else if (!isCod) {
+                    const refStatusBadge = slipStatus === 'verified'
+                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">✓ ငွေဝင် စစ်ဆေးပြီး</span>`
+                        : (slipStatus === 'rejected'
+                            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-300">✕ ငွေလွှဲ ပယ်ချထားသည်</span>`
+                            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">⚠️ ပြေစာပုံ မတင်ထားပါ</span>`);
+                    slipInspectionSection = `
+                        <div class="p-3 rounded-2xl border border-amber-200/80 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap text-[11px] text-stone-700">
+                                <i data-lucide="receipt" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                                <span><strong>${escapeHtml(o.paymentMethod)}</strong> ငွေလွှဲအော်ဒါ</span>
+                                ${refStatusBadge}
+                                ${o.transactionRef ? `<span class="font-mono font-bold bg-white px-2 py-0.5 rounded border border-amber-200 text-amber-900">Ref: ${escapeHtml(o.transactionRef)}</span>` : ''}
+                                ${o.slipVerifiedBy ? `<span class="text-stone-500">(စစ်ဆေးသူ: ${escapeHtml(o.slipVerifiedBy)})</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" onclick="triggerAdminAttachSlip('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                    <span>ပြေစာပုံ ထည့်မည်</span>
+                                </button>
+                                <button type="button" onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer">
+                                    <i data-lucide="scan-eye" class="w-3.5 h-3.5"></i>
+                                    <span>စစ်ဆေးရန်</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const slipBtn = o.paymentSlip
+                    ? `<button onclick="viewPaymentSlip('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer"><i data-lucide="scan-eye" class="w-3.5 h-3.5"></i> 🔍 ပြေစာ စစ်ဆေးမည်</button>`
+                    : '';
+                const invoiceBtn = `<button onclick="openInvoiceModal('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer"><i data-lucide="printer" class="w-3.5 h-3.5"></i> 🖨️ ပြေစာ ထုတ်မည်</button>`;
+                const deleteBtn = `<button onclick="handleDeleteOrder('${escapeHtml(o.id)}')" class="px-2.5 py-1 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-xl font-bold flex items-center gap-1 transition cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> ဖျက်မည်</button>`;
                 const completeBtn = (!isCompleted && o.status !== 'Cancelled')
-                    ? `<button onclick="handleUpdateOrderStatus('${escapeHtml(o.id)}', 'Completed')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl font-bold flex items-center gap-1 transition shadow-xs"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> ✓ Complete Order</button>`
+                    ? `<button onclick="handleUpdateOrderStatus('${escapeHtml(o.id)}', 'Completed')" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl font-bold flex items-center gap-1 transition shadow-xs cursor-pointer"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> ✓ Complete Order</button>`
                     : (isCompleted ? `<span class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold flex items-center gap-1"><i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600"></i> ပြီးစီးပြီး (Completed)</span>` : '');
 
                 card.innerHTML = `
                     <div class="flex items-center justify-between flex-wrap gap-2 border-b border-stone-100 pb-3">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <span class="font-mono font-extrabold text-stone-900 text-sm">${escapeHtml(o.id)}</span>
                             <span class="text-stone-400">|</span>
                             <span class="text-stone-500 font-semibold">${new Date(o.createdAt).toLocaleString()}</span>
@@ -509,6 +648,8 @@
                             <p class="mt-1"><strong>စုစုပေါင်း ကျသင့်ငွေ:</strong> <span class="text-base font-black text-amber-700">${Number(o.total || 0).toLocaleString()} Ks</span></p>
                         </div>
                     </div>
+
+                    ${slipInspectionSection}
 
                     <div class="bg-stone-50 p-3 rounded-2xl border border-stone-100">
                         <p class="font-bold text-stone-800 mb-1">မှာယူထားသော ပစ္စည်းများ:</p>
@@ -2290,23 +2431,315 @@
         }
 
         // ===================================================================
-        // PAYMENT SLIP & INVOICE MODALS
+        // PAYMENT SLIP INSPECTION, VERIFICATION & INVOICE MODALS
         // ===================================================================
+        let activeSlipOrderId = null;
+        let activeSlipZoom = 1;
+        let activeSlipRotation = 0;
+        let adminAttachSlipTargetOrderId = null;
+
+        function applySlipTransform() {
+            const img = document.getElementById('slipModalImg');
+            const zoomTxt = document.getElementById('slipZoomLevelText');
+            if (img) {
+                img.style.transform = `scale(${activeSlipZoom}) rotate(${activeSlipRotation}deg)`;
+                img.style.cursor = activeSlipZoom > 1 ? 'zoom-out' : 'zoom-in';
+            }
+            if (zoomTxt) {
+                zoomTxt.innerText = `${Math.round(activeSlipZoom * 100)}%`;
+            }
+        }
+
+        function adjustSlipZoom(delta) {
+            activeSlipZoom = Math.min(3, Math.max(0.5, Number((activeSlipZoom + delta).toFixed(2))));
+            applySlipTransform();
+        }
+
+        function toggleSlipQuickZoom() {
+            activeSlipZoom = activeSlipZoom > 1 ? 1 : 1.75;
+            applySlipTransform();
+        }
+
+        function rotateSlipImage() {
+            activeSlipRotation = (activeSlipRotation + 90) % 360;
+            applySlipTransform();
+        }
+
+        function resetSlipTransform() {
+            activeSlipZoom = 1;
+            activeSlipRotation = 0;
+            applySlipTransform();
+        }
+
+        function handleSlipModalImgError() {
+            const img = document.getElementById('slipModalImg');
+            const noBox = document.getElementById('slipModalNoImgBox');
+            const noTxt = document.getElementById('slipModalNoImgText');
+            if (img) img.classList.add('hidden');
+            if (noTxt) {
+                const o = (shopData.orders || []).find(item => item.id === activeSlipOrderId);
+                noTxt.innerText = (o && o.paymentSlip)
+                    ? 'ပြေစာပုံဖိုင်ကို Server တွင် ဖတ်၍မရပါ။ ပုံအသစ် ပြန်လည်တွဲတင်နိုင်ပါသည်။'
+                    : 'ဤအော်ဒါတွင် Customer မှ ငွေလွှဲပြေစာ Screenshot ပုံ တင်ထားခြင်း မရှိသေးပါ။';
+            }
+            if (noBox) noBox.classList.remove('hidden');
+        }
+
+        function handleSlipModalImgLoad() {
+            const img = document.getElementById('slipModalImg');
+            const noBox = document.getElementById('slipModalNoImgBox');
+            if (img) img.classList.remove('hidden');
+            if (noBox) noBox.classList.add('hidden');
+        }
+
+        function copySlipModalTxRef() {
+            const o = (shopData.orders || []).find(item => item.id === activeSlipOrderId);
+            if (!o || !o.transactionRef) return;
+            navigator.clipboard.writeText(o.transactionRef).then(() => {
+                const btn = document.getElementById('slipModalCopyRefBtn');
+                if (btn) {
+                    const prev = btn.innerHTML;
+                    btn.innerHTML = '<span>✓ Copied</span>';
+                    setTimeout(() => { btn.innerHTML = prev; lucide.createIcons(); }, 1500);
+                }
+            }).catch(() => {});
+        }
+
         function viewPaymentSlip(orderId) {
             const o = (shopData.orders || []).find(item => item.id === orderId);
-            if (!o || !o.paymentSlip) {
-                alert('ဤအော်ဒါအတွက် ငွေလွှဲပြေစာ မရှိပါ');
+            if (!o) {
+                alert('အော်ဒါ အချက်အလက် မတွေ့ရှိပါ');
                 return;
             }
-            document.getElementById('slipModalOrderInfo').innerText = `Order: ${o.id} • ${o.customerName} (${o.phone})`;
-            document.getElementById('slipModalImg').src = o.paymentSlip;
-            document.getElementById('slipModalTxRef').innerText = `Ref: ${o.transactionRef || 'N/A'}`;
+            activeSlipOrderId = o.id;
+            resetSlipTransform();
+
+            document.getElementById('slipModalOrderInfo').innerText = `Order #${o.id} • ${o.customerName} (${o.phone})`;
+            const ordBadge = document.getElementById('slipModalOrderStatusBadge');
+            if (ordBadge) {
+                ordBadge.innerText = o.status;
+                ordBadge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-bold ${getStatusBadgeClass(o.status)}`;
+            }
+
+            const img = document.getElementById('slipModalImg');
+            const noBox = document.getElementById('slipModalNoImgBox');
+            const openLink = document.getElementById('slipModalOpenFullLink');
+            const dlLink = document.getElementById('slipModalDownloadLink');
+
+            if (o.paymentSlip) {
+                img.classList.remove('hidden');
+                noBox.classList.add('hidden');
+                img.src = o.paymentSlip;
+                if (openLink) {
+                    openLink.href = o.paymentSlip;
+                    openLink.classList.remove('hidden');
+                }
+                if (dlLink) {
+                    dlLink.href = o.paymentSlip;
+                    dlLink.setAttribute('download', `slip_${o.id}.${(o.paymentSlip.split('.').pop() || 'jpg').split('?')[0]}`);
+                    dlLink.classList.remove('hidden');
+                }
+            } else {
+                img.removeAttribute('src');
+                handleSlipModalImgError();
+                if (openLink) openLink.classList.add('hidden');
+                if (dlLink) dlLink.classList.add('hidden');
+            }
+
+            const pmBadge = document.getElementById('slipModalPaymentMethodBadge');
+            if (pmBadge) pmBadge.innerText = o.paymentMethod || 'Transfer';
+            const expTotal = document.getElementById('slipModalExpectedTotal');
+            if (expTotal) expTotal.innerText = `${Number(o.total || 0).toLocaleString()} Ks`;
+
+            const breakdownEl = document.getElementById('slipModalAmountBreakdown');
+            if (breakdownEl) {
+                if (Number(o.discount || 0) > 0) {
+                    breakdownEl.innerText = `မူရင်းသင့်ငွေ: ${Number(o.subtotal || 0).toLocaleString()} Ks • လျှော့ဈေး${o.couponCode ? ' (' + o.couponCode + ')' : ''}: -${Number(o.discount).toLocaleString()} Ks`;
+                    breakdownEl.classList.remove('hidden');
+                } else {
+                    breakdownEl.classList.add('hidden');
+                }
+            }
+
+            const txRefEl = document.getElementById('slipModalTxRef');
+            const copyRefBtn = document.getElementById('slipModalCopyRefBtn');
+            if (txRefEl) txRefEl.innerText = o.transactionRef || 'မထည့်သွင်းထားပါ (N/A)';
+            if (copyRefBtn) copyRefBtn.classList.toggle('hidden', !o.transactionRef);
+
+            const custNameEl = document.getElementById('slipModalCustomerName');
+            if (custNameEl) custNameEl.innerText = o.customerName || '-';
+            const custPhoneEl = document.getElementById('slipModalCustomerPhone');
+            if (custPhoneEl) {
+                custPhoneEl.innerText = o.phone || '-';
+                custPhoneEl.href = o.phone ? `tel:${o.phone}` : '#';
+            }
+            const custAddrEl = document.getElementById('slipModalCustomerAddress');
+            if (custAddrEl) custAddrEl.innerText = `${o.address || ''}${o.city ? ', ' + o.city : ''}`;
+            const createdEl = document.getElementById('slipModalCreatedAt');
+            if (createdEl) createdEl.innerText = o.createdAt ? new Date(o.createdAt).toLocaleString() : '-';
+
+            const itemsSummaryEl = document.getElementById('slipModalItemsSummary');
+            if (itemsSummaryEl) {
+                itemsSummaryEl.innerText = (o.items || []).map(i => `${i.nameMm || i.nameEn || 'Handbag'} (${i.selectedColor || 'Default'}) x ${Number(i.quantity) || 1}`).join(' • ') || '-';
+            }
+
+            // Slip Verification Status Box
+            const slipSt = getOrderSlipStatus(o);
+            const statusBox = document.getElementById('slipModalVerifyStatusBox');
+            if (statusBox) {
+                if (slipSt === 'verified') {
+                    statusBox.className = 'p-3 rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-900 space-y-1';
+                    statusBox.innerHTML = `
+                        <p class="font-extrabold flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i> ✅ ငွေလွှဲပြေစာ စစ်ဆေးအတည်ပြုပြီး (Verified)</p>
+                        ${o.slipVerifiedBy ? `<p class="text-[11px] text-emerald-800">စစ်ဆေးသူ: <strong>${escapeHtml(o.slipVerifiedBy)}</strong>${o.slipVerifiedAt ? ' • ' + new Date(o.slipVerifiedAt).toLocaleString() : ''}</p>` : ''}
+                    `;
+                } else if (slipSt === 'rejected') {
+                    statusBox.className = 'p-3 rounded-2xl border border-red-300 bg-red-50 text-red-900 space-y-1';
+                    statusBox.innerHTML = `
+                        <p class="font-extrabold flex items-center gap-1.5"><i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i> ❌ ငွေလွှဲပြေစာ ပယ်ချထားသည် (Rejected)</p>
+                        ${o.slipVerifiedBy ? `<p class="text-[11px] text-red-800">စစ်ဆေးသူ: <strong>${escapeHtml(o.slipVerifiedBy)}</strong>${o.slipVerifiedAt ? ' • ' + new Date(o.slipVerifiedAt).toLocaleString() : ''}</p>` : ''}
+                    `;
+                } else {
+                    statusBox.className = 'p-3 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 space-y-1';
+                    statusBox.innerHTML = `
+                        <p class="font-extrabold flex items-center gap-1.5"><i data-lucide="clock" class="w-4 h-4 text-amber-600"></i> ⏳ ငွေလွှဲပြေစာ စစ်ဆေးရန် ကျန်ရှိနေပါသည် (Unverified)</p>
+                        <p class="text-[11px] text-amber-800">ပြေစာပုံပါ ငွေပမာဏ၊ အကောင့်အမည်နှင့် Transaction Ref တို့ကို စစ်ဆေးပြီး အတည်ပြုပေးပါ။</p>
+                    `;
+                }
+            }
+
+            const noteInp = document.getElementById('slipModalNoteInput');
+            if (noteInp) noteInp.value = o.slipNote || '';
+
+            const btnApproveConfirm = document.getElementById('btnSlipApproveAndConfirm');
+            const btnApproveOnly = document.getElementById('btnSlipApproveOnly');
+            const btnResetPending = document.getElementById('btnSlipResetPending');
+            if (btnApproveConfirm && btnApproveOnly) {
+                if (o.status === 'Pending') {
+                    btnApproveConfirm.classList.remove('hidden');
+                    btnApproveOnly.querySelector('span').innerText = 'ပြေစာသာ အတည်ပြုမည်';
+                } else {
+                    btnApproveConfirm.classList.add('hidden');
+                    btnApproveOnly.querySelector('span').innerText = '✓ ပြေစာ မှန်ကန်ကြောင်း အတည်ပြုမည်';
+                }
+            }
+            if (btnResetPending) {
+                btnResetPending.classList.toggle('hidden', slipSt !== 'verified' && slipSt !== 'rejected');
+            }
+
             document.getElementById('slipViewModal').classList.remove('hidden');
             lucide.createIcons();
         }
 
         function closeSlipModal() {
             document.getElementById('slipViewModal').classList.add('hidden');
+            activeSlipOrderId = null;
+        }
+
+        async function submitSlipVerification(orderId, slipStatus, slipNote, confirmOrder = false) {
+            const payload = {
+                action: 'VERIFY_ORDER_SLIP',
+                orderId: orderId,
+                slipStatus: slipStatus,
+                slipNote: slipNote || ''
+            };
+            if (confirmOrder) {
+                payload.orderStatus = 'Confirmed';
+            }
+            const res = await fetch('api/shop.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await safeParseJsonResponse(res);
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || 'ပြေစာ စစ်ဆေးမှု သိမ်းဆည်းခြင်း မအောင်မြင်ပါ');
+            }
+            if (data.db) {
+                shopData = data.db;
+                renderAll();
+            } else {
+                await loadData();
+            }
+        }
+
+        async function handleVerifySlipFromModal(slipStatus, confirmOrder = false) {
+            if (!activeSlipOrderId) return;
+            const noteInp = document.getElementById('slipModalNoteInput');
+            const note = noteInp ? noteInp.value.trim() : '';
+            if (slipStatus === 'rejected' && !note) {
+                const reason = prompt('ပြေစာ ပယ်ချရသည့် အကြောင်းရင်း (မှတ်ချက်) ရေးထည့်နိုင်ပါသည်:', 'ပြေစာ မထင်ရှားပါ / ငွေပမာဏ မကိုက်ညီပါ');
+                if (reason === null) return;
+                if (noteInp) noteInp.value = reason.trim();
+            }
+            const finalNote = noteInp ? noteInp.value.trim() : note;
+            try {
+                await submitSlipVerification(activeSlipOrderId, slipStatus, finalNote, confirmOrder);
+                if (slipStatus === 'pending') {
+                    viewPaymentSlip(activeSlipOrderId);
+                } else {
+                    closeSlipModal();
+                }
+            } catch (err) {
+                alert(err.message || err);
+            }
+        }
+
+        async function quickVerifyOrderSlip(orderId, confirmOrder = false) {
+            const o = (shopData.orders || []).find(item => item.id === orderId);
+            if (!o) return;
+            try {
+                await submitSlipVerification(orderId, 'verified', o.slipNote || '', confirmOrder);
+            } catch (err) {
+                alert(err.message || err);
+            }
+        }
+
+        function triggerAdminAttachSlip(orderId) {
+            if (!orderId) return;
+            adminAttachSlipTargetOrderId = orderId;
+            const inp = document.getElementById('adminOrderSlipUploadInput');
+            if (inp) {
+                inp.value = '';
+                inp.click();
+            }
+        }
+
+        async function handleAdminAttachSlipFile(event) {
+            const file = event.target.files && event.target.files[0];
+            const targetOrderId = adminAttachSlipTargetOrderId;
+            if (!file || !targetOrderId) return;
+            if (file.size > 5 * 1024 * 1024) {
+                alert('ပြေစာပုံ အရွယ်အစားသည် 5MB ထက် မကျော်ရပါ');
+                event.target.value = '';
+                return;
+            }
+            try {
+                const fd = new FormData();
+                fd.append('action', 'ATTACH_ORDER_SLIP');
+                fd.append('orderId', targetOrderId);
+                fd.append('slip', file);
+                const res = await fetch('api/shop.php', {
+                    method: 'POST',
+                    body: fd
+                });
+                const data = await safeParseJsonResponse(res);
+                if (!res.ok || !data.ok) {
+                    alert(data.error || 'ပြေစာပုံ တင်ခြင်း မအောင်မြင်ပါ');
+                    return;
+                }
+                if (data.db) {
+                    shopData = data.db;
+                    renderAll();
+                } else {
+                    await loadData();
+                }
+                viewPaymentSlip(targetOrderId);
+            } catch (err) {
+                alert('ပြေစာပုံ တင်ခြင်း မအောင်မြင်ပါ: ' + (err.message || err));
+            } finally {
+                event.target.value = '';
+            }
         }
 
         function openInvoiceModal(orderId) {

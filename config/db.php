@@ -54,10 +54,26 @@ function ensureSchemaUpdated($pdo) {
     if ($checked) return;
     $checked = true;
     try {
-        // 1. Ensure paymentSlip and couponCode exist in orders table
+        // 1. Ensure paymentSlip, slip verification columns, and couponCode exist in orders table
         $colStmt = $pdo->query("SHOW COLUMNS FROM `orders` LIKE 'paymentSlip'");
         if (!$colStmt->fetch()) {
             $pdo->exec("ALTER TABLE `orders` ADD COLUMN `paymentSlip` VARCHAR(255) DEFAULT NULL AFTER `transactionRef`");
+        }
+        $colSlipStatus = $pdo->query("SHOW COLUMNS FROM `orders` LIKE 'slipStatus'");
+        if (!$colSlipStatus->fetch()) {
+            $pdo->exec("ALTER TABLE `orders` ADD COLUMN `slipStatus` VARCHAR(30) DEFAULT NULL AFTER `paymentSlip`");
+        }
+        $colSlipVerifiedBy = $pdo->query("SHOW COLUMNS FROM `orders` LIKE 'slipVerifiedBy'");
+        if (!$colSlipVerifiedBy->fetch()) {
+            $pdo->exec("ALTER TABLE `orders` ADD COLUMN `slipVerifiedBy` VARCHAR(100) DEFAULT NULL AFTER `slipStatus`");
+        }
+        $colSlipVerifiedAt = $pdo->query("SHOW COLUMNS FROM `orders` LIKE 'slipVerifiedAt'");
+        if (!$colSlipVerifiedAt->fetch()) {
+            $pdo->exec("ALTER TABLE `orders` ADD COLUMN `slipVerifiedAt` VARCHAR(50) DEFAULT NULL AFTER `slipVerifiedBy`");
+        }
+        $colSlipNote = $pdo->query("SHOW COLUMNS FROM `orders` LIKE 'slipNote'");
+        if (!$colSlipNote->fetch()) {
+            $pdo->exec("ALTER TABLE `orders` ADD COLUMN `slipNote` VARCHAR(255) DEFAULT NULL AFTER `slipVerifiedAt`");
         }
         $colStmt2 = $pdo->query("SHOW COLUMNS FROM `orders` LIKE 'couponCode'");
         if (!$colStmt2->fetch()) {

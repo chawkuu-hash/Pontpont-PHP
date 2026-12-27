@@ -448,6 +448,17 @@ function sanitizeProductHoverVideo($val) {
     return null;
 }
 
+function sanitizePaymentSlipPath($rawVal) {
+    $v = trim((string)$rawVal);
+    if ($v === '' || strpos($v, '..') !== false) {
+        return null;
+    }
+    if (preg_match('#(?:^|/)(assets/uploads/slips/[a-zA-Z0-9_.\-]+)(?:\?.*)?$#', $v, $m)) {
+        return mb_substr($m[1], 0, 250);
+    }
+    return null;
+}
+
 // Helper: Check if a product has a real uploaded image (not empty and not default placeholder logo)
 function productHasUploadedImage($image, $colors = []) {
     $img = trim((string)$image);
@@ -656,6 +667,14 @@ function buildScopedResponse($pdo, $sessionUser) {
         }
         unset($it);
 
+        $hasSlip = !empty($o['paymentSlip']);
+        $rawSlipStatus = !empty($o['slipStatus']) ? strtolower(trim((string)$o['slipStatus'])) : '';
+        if (!in_array($rawSlipStatus, ['pending', 'verified', 'rejected', 'none'], true)) {
+            $rawSlipStatus = $hasSlip ? 'pending' : 'none';
+        } elseif (!$hasSlip && $rawSlipStatus === 'pending') {
+            $rawSlipStatus = 'none';
+        }
+
         $orders[] = [
             'id'             => (string)$o['id'],
             'customerName'   => (string)$o['customerName'],
@@ -665,7 +684,11 @@ function buildScopedResponse($pdo, $sessionUser) {
             'note'           => $o['note'] ?: null,
             'paymentMethod'  => (string)$o['paymentMethod'],
             'transactionRef' => $o['transactionRef'] ?: null,
-            'paymentSlip'    => !empty($o['paymentSlip']) ? (string)$o['paymentSlip'] : null,
+            'paymentSlip'    => $hasSlip ? (string)$o['paymentSlip'] : null,
+            'slipStatus'     => $rawSlipStatus,
+            'slipVerifiedBy' => !empty($o['slipVerifiedBy']) ? (string)$o['slipVerifiedBy'] : null,
+            'slipVerifiedAt' => !empty($o['slipVerifiedAt']) ? (string)$o['slipVerifiedAt'] : null,
+            'slipNote'       => !empty($o['slipNote']) ? (string)$o['slipNote'] : null,
             'couponCode'     => !empty($o['couponCode']) ? (string)$o['couponCode'] : null,
             'items'          => $items,
             'subtotal'       => (int)$o['subtotal'],
@@ -1642,13 +1665,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $transactionRef = !empty($incoming['transactionRef'])
                 ? mb_substr(trim($incoming['transactionRef']), 0, 50)
                 : null;
-            $rawSlip = !empty($incoming['paymentSlip']) ? trim((string)$incoming['paymentSlip']) : '';
-            $paymentSlip = (preg_match('#^assets/uploads/slips/[a-zA-Z0-9_.\-]+$#', $rawSlip))
-                ? mb_substr($rawSlip, 0, 250)
-                : null;
+            $rawSlip = $incoming['paymentSlip'] ?? ($incoming['slipUrl'] ?? ($incoming['slip_url'] ?? ''));
+            $paymentSlip = sanitizePaymentSlipPath($rawSlip);
+            if (!$paymentSlip && (!empty($incoming['slip_data']) || !empty($incoming['slipData']))) {
+                $inlineSlipUpload = handleSecureImageUpload($incoming['slip_data'] ?? $incoming['slipData'], 'slips', 'slip');
+                if (!empty($inlineSlipUpload['ok']) && !empty($inlineSlipUpload['url'])) {
+                    $paymentSlip = sanitizePaymentSlipPath($inlineSlipUpload['url']);
+                }
+            }
+            $initialSlipStatus = $paymentSlip ? 'pending' : 'none';
             $userEmail = $sessionUser ? $sessionUser['email'] : null;
 
-            $insOrder = $pdo->prepare("INSERT INTO orders (id, customerName, phone, city, address, note, paymentMethod, transactionRef, paymentSlip, couponCode, itemsJson, subtotal, discount, deliveryFee, total, status, createdAt, userEmail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $insOrder = $pdo->prepare("INSERT INTO orders (id, customerName, phone, city, address, note, paymentMethod, transactionRef, paymentSlip, slipStatus, couponCode, itemsJson, subtotal, discount, deliveryFee, total, status, createdAt, userEmail) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $insOrder->execute([
                 $orderId,
                 $customerName,
@@ -1659,6 +1687,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $paymentMethod,
                 $transactionRef,
                 $paymentSlip,
+                $initialSlipStatus,
                 $couponCode,
                 json_encode($verifiedItems, JSON_UNESCAPED_UNICODE),
                 $calculatedSubtotal,
@@ -1682,6 +1711,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'paymentMethod'  => $paymentMethod,
                 'transactionRef' => $transactionRef,
                 'paymentSlip'    => $paymentSlip,
+                'slipStatus'     => $initialSlipStatus,
+                'slipVerifiedBy' => null,
+                'slipVerifiedAt' => null,
+                'slipNote'       => null,
                 'couponCode'     => $couponCode,
                 'items'          => $verifiedItems,
                 'subtotal'       => $calculatedSubtotal,
@@ -1795,7 +1828,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([$clientIp, $now, $now, $now]);
         } catch (\Throwable $e) {}
 
-        $file = $_FILES['slip'] ?? ($body['slip_data'] ?? null);
+        $file = $_FILES['slip'] ?? ($_FILES['image'] ?? ($body['slip_data'] ?? ($body['image_data'] ?? ($body['image'] ?? null))));
         $res = handleSecureImageUpload($file, 'slips', 'slip');
         if ($res['ok']) {
             echo json_encode(['ok' => true, 'url' => $res['url']], JSON_UNESCAPED_UNICODE);
@@ -1803,6 +1836,91 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(400);
             echo json_encode(['ok' => false, 'error' => $res['error']], JSON_UNESCAPED_UNICODE);
         }
+        exit;
+    }
+
+    // 5.2b ATTACH_ORDER_SLIP (Customer for own order, or Admin / Sale Admin for any order)
+    if ($action === 'ATTACH_ORDER_SLIP') {
+        if (!$sessionUser) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'ပြေစာပုံ တင်ရန် အကောင့်ဝင်ထားရန် လိုအပ်ပါသည်'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $orderId = trim((string)($body['orderId'] ?? ''));
+        if ($orderId === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Order ID လိုအပ်ပါသည်'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $ordStmt = $pdo->prepare("SELECT * FROM orders WHERE id = ? LIMIT 1");
+        $ordStmt->execute([$orderId]);
+        $existingOrder = $ordStmt->fetch();
+        if (!$existingOrder) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'အော်ဒါ မတွေ့ရှိပါ'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $isOrderAdmin = in_array($sessionUser['role'] ?? '', ['admin', 'sale_admin'], true);
+        if (!$isOrderAdmin) {
+            $uEmail = strtolower(trim((string)($sessionUser['email'] ?? '')));
+            $uPhone = trim((string)($sessionUser['phone'] ?? ''));
+            $oEmail = strtolower(trim((string)($existingOrder['userEmail'] ?? '')));
+            $oPhone = trim((string)($existingOrder['phone'] ?? ''));
+            $ownsByEmail = ($uEmail !== '' && $oEmail !== '' && $uEmail === $oEmail);
+            $ownsByPhone = ($uPhone !== '' && $oPhone !== '' && $uPhone === $oPhone);
+            if (!$ownsByEmail && !$ownsByPhone) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'ဤအော်ဒါအတွက် ပြင်ဆင်ခွင့် မရှိပါ'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+        }
+
+        $newSlipUrl = sanitizePaymentSlipPath($body['paymentSlip'] ?? ($body['slipUrl'] ?? ''));
+        if (!$newSlipUrl) {
+            $file = $_FILES['slip'] ?? ($_FILES['image'] ?? ($body['slip_data'] ?? ($body['image_data'] ?? null)));
+            $upRes = handleSecureImageUpload($file, 'slips', 'slip');
+            if (empty($upRes['ok']) || empty($upRes['url'])) {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => $upRes['error'] ?? 'ပြေစာပုံ တင်ခြင်း မအောင်မြင်ပါ'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            $newSlipUrl = sanitizePaymentSlipPath($upRes['url']);
+        }
+
+        if (!$newSlipUrl) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'ပြေစာပုံ လမ်းကြောင်း မမှန်ကန်ပါ'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $txRefToSave = isset($body['transactionRef']) && trim((string)$body['transactionRef']) !== ''
+            ? mb_substr(trim((string)$body['transactionRef']), 0, 50)
+            : ($existingOrder['transactionRef'] ?: null);
+
+        $autoVerify = $isOrderAdmin && !empty($body['autoVerify']);
+        $nextSlipStatus = $autoVerify ? 'verified' : 'pending';
+        $verifiedBy = $autoVerify ? mb_substr(trim((string)($sessionUser['name'] ?? ($sessionUser['email'] ?? 'Admin'))), 0, 100) : null;
+        $verifiedAt = $autoVerify ? gmdate('Y-m-d\TH:i:s\Z') : null;
+
+        $updSlip = $pdo->prepare("UPDATE orders SET paymentSlip = ?, transactionRef = ?, slipStatus = ?, slipVerifiedBy = ?, slipVerifiedAt = ?, slipNote = NULL WHERE id = ?");
+        $updSlip->execute([$newSlipUrl, $txRefToSave, $nextSlipStatus, $verifiedBy, $verifiedAt, $orderId]);
+
+        $oldSlip = trim((string)($existingOrder['paymentSlip'] ?? ''));
+        if ($oldSlip !== '' && $oldSlip !== $newSlipUrl && strpos($oldSlip, 'assets/uploads/slips/') === 0) {
+            $slipsRoot = realpath(__DIR__ . '/../assets/uploads/slips');
+            $oldRealPath = realpath(__DIR__ . '/../' . $oldSlip);
+            if ($slipsRoot && $oldRealPath && strpos($oldRealPath, $slipsRoot . DIRECTORY_SEPARATOR) === 0 && is_file($oldRealPath)) {
+                @unlink($oldRealPath);
+            }
+        }
+
+        echo json_encode([
+            'ok' => true,
+            'paymentSlip' => $newSlipUrl,
+            'db' => buildScopedResponse($pdo, $sessionUser)
+        ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -2072,6 +2190,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $upd = $pdo->prepare("UPDATE orders SET status = ? WHERE id = ?");
             $upd->execute([$status, $orderId]);
         }
+        echo json_encode([
+            'ok' => true,
+            'db' => buildScopedResponse($pdo, $sessionUser)
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    // 6a. VERIFY_ORDER_SLIP (Admin / Sale Admin checks & verifies or rejects customer payment slip)
+    if ($action === 'VERIFY_ORDER_SLIP') {
+        $orderId = trim((string)($body['orderId'] ?? ''));
+        $slipStatus = strtolower(trim((string)($body['slipStatus'] ?? 'verified')));
+        $slipNote = isset($body['slipNote']) ? mb_substr(trim((string)$body['slipNote']), 0, 250) : '';
+        $orderStatus = isset($body['orderStatus']) ? trim((string)$body['orderStatus']) : '';
+
+        if ($orderId === '') {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Order ID is required.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if (!in_array($slipStatus, ['pending', 'verified', 'rejected'], true)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Invalid slip verification status.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $findStmt = $pdo->prepare("SELECT id, status FROM orders WHERE id = ? LIMIT 1");
+        $findStmt->execute([$orderId]);
+        $ordRow = $findStmt->fetch();
+        if (!$ordRow) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Order not found.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $verifiedBy = ($slipStatus === 'pending')
+            ? null
+            : mb_substr(trim((string)($sessionUser['name'] ?? ($sessionUser['email'] ?? 'Admin'))), 0, 100);
+        $verifiedAt = ($slipStatus === 'pending') ? null : gmdate('Y-m-d\TH:i:s\Z');
+        $noteVal = ($slipNote !== '') ? $slipNote : null;
+
+        $allowedOrderStatuses = ['Pending', 'Confirmed', 'Shipped', 'Delivered', 'Completed', 'Cancelled'];
+        if ($orderStatus !== '' && in_array($orderStatus, $allowedOrderStatuses, true)) {
+            $upd = $pdo->prepare("UPDATE orders SET slipStatus = ?, slipVerifiedBy = ?, slipVerifiedAt = ?, slipNote = ?, status = ? WHERE id = ?");
+            $upd->execute([$slipStatus, $verifiedBy, $verifiedAt, $noteVal, $orderStatus, $orderId]);
+        } else {
+            $upd = $pdo->prepare("UPDATE orders SET slipStatus = ?, slipVerifiedBy = ?, slipVerifiedAt = ?, slipNote = ? WHERE id = ?");
+            $upd->execute([$slipStatus, $verifiedBy, $verifiedAt, $noteVal, $orderId]);
+        }
+
         echo json_encode([
             'ok' => true,
             'db' => buildScopedResponse($pdo, $sessionUser)
