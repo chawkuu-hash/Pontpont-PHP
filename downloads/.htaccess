@@ -1,0 +1,4 @@
+<FilesMatch "\.(zip|apk)$">
+    Order allow,deny
+    Allow from all
+</FilesMatch>
