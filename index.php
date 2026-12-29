@@ -374,8 +374,11 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <a href="#bestSellersSection" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold backdrop-blur-xs transition">
                             <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> <span data-i18n="hero.ctaBestSellers">အရောင်းရဆုံးများ</span>
                         </a>
-                        <a href="downloads/pontpont-bag-shop-v1.0.1.apk" download="PontPontBagShop-v1.0.1.apk" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition">
+                        <a href="downloads/pontpont-bag-shop-v1.0.2.apk" download="PontPontBagShop-v1.0.2.apk" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition">
                             <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> <span data-i18n="hero.ctaAndroidApk">Android App (APK)</span>
+                        </a>
+                        <a href="downloads/PontPontShop-Windows-v1.0.2.zip" download="PontPontShop-Windows-v1.0.2.zip" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-md transition">
+                            <i data-lucide="monitor" class="w-3.5 h-3.5"></i> <span data-i18n="hero.ctaWindowsApp">Windows App (ZIP)</span>
                         </a>
                     </div>
                 </div>
@@ -725,13 +728,20 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <div data-i18n="footer.wholesaleNote" class="p-3 rounded-xl bg-stone-800/80 border border-stone-700/60 text-xs text-amber-300">
                         ✨ လက်ကားဈေးနှုန်းများကို အိတ်တစ်ခုချင်းစီတွင် ကြည့်ရှုနိုင်ပါသည်။
                     </div>
-                    <div class="pt-1">
-                        <a href="downloads/pontpont-bag-shop-v1.0.1.apk" download="PontPontBagShop-v1.0.1.apk" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-700/60 text-xs text-emerald-200 transition">
+                    <div class="pt-1 space-y-2">
+                        <a href="downloads/pontpont-bag-shop-v1.0.2.apk" download="PontPontBagShop-v1.0.2.apk" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-700/60 text-xs text-emerald-200 transition">
                             <span class="flex items-center gap-2 font-bold">
                                 <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-                                <span>Pont Pont Bag Shop APK (Android v1.0.1)</span>
+                                <span>Pont Pont Bag Shop APK (Android v1.0.2)</span>
                             </span>
                             <i data-lucide="download" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                        </a>
+                        <a href="downloads/PontPontShop-Windows-v1.0.2.zip" download="PontPontShop-Windows-v1.0.2.zip" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-sky-950/70 hover:bg-sky-900/80 border border-sky-700/60 text-xs text-sky-200 transition">
+                            <span class="flex items-center gap-2 font-bold">
+                                <i data-lucide="monitor" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                                <span>Pont Pont Shop Windows (v1.0.2)</span>
+                            </span>
+                            <i data-lucide="download" class="w-4 h-4 text-sky-400 shrink-0"></i>
                         </a>
                     </div>
                 </div>
@@ -812,9 +822,13 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <i data-lucide="map-pin" class="w-4 h-4 text-amber-600 shrink-0"></i>
                         <span data-i18n="menu.branches">ဆိုင်ခွဲများနှင့် ဆက်သွယ်ရန်</span>
                     </button>
-                    <a href="downloads/pontpont-bag-shop-v1.0.1.apk" download="PontPontBagShop-v1.0.1.apk" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition">
+                    <a href="downloads/pontpont-bag-shop-v1.0.2.apk" download="PontPontBagShop-v1.0.2.apk" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 transition">
                         <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                        <span>Android App (APK v1.0.1)</span>
+                        <span>Android App (APK v1.0.2)</span>
+                    </a>
+                    <a href="downloads/PontPontShop-Windows-v1.0.2.zip" download="PontPontShop-Windows-v1.0.2.zip" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-sky-800 bg-sky-50 hover:bg-sky-100 transition">
+                        <i data-lucide="monitor" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                        <span>Windows App (v1.0.2)</span>
                     </a>
                 </div>
 

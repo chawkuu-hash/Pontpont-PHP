@@ -30,7 +30,8 @@
             'hero.pillPayment': 'KPay / Wave / COD',
             'hero.ctaPromos': 'Promotion ပစ္စည်းများ',
             'hero.ctaBestSellers': 'အရောင်းရဆုံးများ',
-            'hero.ctaAndroidApk': 'Android App (APK) ဒေါင်းလုဒ်',
+            'hero.ctaAndroidApk': 'Android App (APK)',
+            'hero.ctaWindowsApp': 'Windows App (ZIP)',
 
             'promoHero.badge': 'အထူး Promotion နှင့် Discount ပစ္စည်းများ',
             'promoHero.title': '🔥 Promotion Items & Special Deals',
@@ -322,6 +323,7 @@
             'hero.ctaPromos': 'Promotion Items',
             'hero.ctaBestSellers': 'Best Sellers',
             'hero.ctaAndroidApk': 'Android App (APK)',
+            'hero.ctaWindowsApp': 'Windows App (ZIP)',
 
             'promoHero.badge': 'Special Promotions & Discount Deals',
             'promoHero.title': '🔥 Promotion Items & Special Deals',

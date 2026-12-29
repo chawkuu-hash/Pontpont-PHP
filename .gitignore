@@ -23,6 +23,7 @@ assets/uploads/slips/*
 # Local backup snapshots
 backups/
 
-# Large APK binaries hosted directly on server
+# Large app binaries hosted directly on server
 downloads/*.apk
+downloads/*.zip
 
