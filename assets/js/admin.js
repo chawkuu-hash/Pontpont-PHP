@@ -514,13 +514,32 @@
                 const needsSlipAttention = (o.status !== 'Cancelled' && Boolean(o.paymentSlip) && slipStatus === 'pending');
 
                 card.className = `bg-white p-5 rounded-3xl border ${isCompleted ? 'border-emerald-200 bg-emerald-50/10' : (needsSlipAttention ? 'border-blue-300 ring-1 ring-blue-100' : 'border-stone-200')} shadow-sm text-xs space-y-3`;
-                const itemsText = (o.items || []).map(i => {
+                const itemsHtml = (o.items || []).map(i => {
                     const matchedProd = (shopData.products || []).find(p => p.id === i.productId);
                     const matchedClr = (matchedProd && Array.isArray(matchedProd.colors)) ? matchedProd.colors.find(c => c.name === i.selectedColor) : null;
                     const pCode = i.productCode || (matchedClr && matchedClr.code) || (matchedProd ? matchedProd.productCode : '');
-                    const codePrefix = pCode ? `[${escapeHtml(pCode)}] ` : '';
-                    return `${codePrefix}${escapeHtml(i.nameMm || i.nameEn)} (${escapeHtml(i.selectedColor || 'Default')}) x ${Number(i.quantity) || 1}`;
-                }).join(' • ');
+                    const itemImg = (matchedClr && matchedClr.image) || i.image || (matchedProd && matchedProd.image) || 'assets/images/pontpont_logo.jpg';
+                    const itemName = i.nameMm || i.nameEn || (matchedProd ? (matchedProd.nameMm || matchedProd.nameEn) : 'Product');
+                    const qty = Number(i.quantity) || 1;
+                    const unitPrice = i.price !== undefined && i.price !== null ? Number(i.price) : (matchedProd ? Number(matchedProd.price || 0) : 0);
+                    return `
+                        <div class="flex items-center gap-2.5 bg-white p-2 rounded-xl border border-stone-200/80 shadow-2xs">
+                            <img src="${escapeHtml(itemImg)}" alt="${escapeHtml(itemName)}" onerror="this.onerror=null;this.src='assets/images/pontpont_logo.jpg';" class="w-12 h-12 rounded-lg object-contain bg-stone-50 border border-stone-200 p-0.5 shrink-0">
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    ${pCode ? `<span class="text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1.5 py-0.5 rounded">${escapeHtml(pCode)}</span>` : ''}
+                                    <span class="font-bold text-stone-900 truncate">${escapeHtml(itemName)}</span>
+                                </div>
+                                <div class="text-[11px] text-stone-500 flex items-center gap-2 flex-wrap">
+                                    <span>အရောင်: <strong class="text-stone-700">${escapeHtml(i.selectedColor || 'Default')}</strong></span>
+                                    <span>•</span>
+                                    <span>အရေအတွက်: <strong class="text-amber-800">× ${qty}</strong></span>
+                                    ${unitPrice > 0 ? `<span>•</span><span class="font-bold text-stone-700">${unitPrice.toLocaleString()} Ks</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
                 const refText = o.transactionRef ? `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-mono font-bold">Ref: ${escapeHtml(o.transactionRef)}</span>` : '';
                 const couponBadge = o.couponCode ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">🏷️ Coupon: ${escapeHtml(o.couponCode)} (-${Number(o.discount||0).toLocaleString()} Ks)</span>` : '';
 
@@ -651,9 +670,9 @@
 
                     ${slipInspectionSection}
 
-                    <div class="bg-stone-50 p-3 rounded-2xl border border-stone-100">
-                        <p class="font-bold text-stone-800 mb-1">မှာယူထားသော ပစ္စည်းများ:</p>
-                        <p class="text-stone-600">${itemsText}</p>
+                    <div class="bg-stone-50 p-3 rounded-2xl border border-stone-100 space-y-2">
+                        <p class="font-bold text-stone-800">မှာယူထားသော ပစ္စည်းများ:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${itemsHtml}</div>
                     </div>
 
                     <div class="flex items-center justify-between flex-wrap gap-2 pt-1 border-t border-stone-100">
