@@ -26,7 +26,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 ]);
 ?>
 <!DOCTYPE html>
-<html lang="my" class="scroll-smooth">
+<html lang="my" class="scroll-smooth overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -197,7 +197,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             <!-- Action Buttons -->
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <!-- Language Switcher (Myanmar / English) -->
-                <div id="langSwitcher" class="inline-flex items-center rounded-xl bg-stone-100 border border-stone-200 p-0.5 text-[10px] sm:text-[11px] font-extrabold" role="group" aria-label="Language Switcher">
+                <div id="langSwitcher" class="hidden sm:inline-flex items-center rounded-xl bg-stone-100 border border-stone-200 p-0.5 text-[10px] sm:text-[11px] font-extrabold" role="group" aria-label="Language Switcher">
                     <button type="button" id="langBtnMy" onclick="setSiteLang('my')" class="px-2 py-1 rounded-lg transition cursor-pointer" title="မြန်မာဘာသာ">MM</button>
                     <button type="button" id="langBtnEn" onclick="setSiteLang('en')" class="px-2 py-1 rounded-lg transition cursor-pointer" title="English">EN</button>
                 </div>
@@ -205,7 +205,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 <?php if ($isPromoPage): ?>
                 <a href="index.php" class="px-2.5 sm:px-3.5 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5 border border-stone-200">
                     <i data-lucide="home" class="w-4 h-4 text-amber-600"></i>
-                    <span data-i18n="nav.home">ပင်မစာမျက်နှာ</span>
+                    <span data-i18n="nav.home" class="hidden sm:inline">ပင်မစာမျက်နှာ</span>
                 </a>
                 <span class="hidden sm:inline-flex px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 text-white text-xs font-extrabold items-center gap-1.5 shadow-md shadow-rose-600/20">
                     <i data-lucide="flame" class="w-4 h-4"></i>
@@ -213,21 +213,21 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </span>
                 <?php else: ?>
                 <!-- Promotion Items Page Link -->
-                <a href="promotions.php" class="px-2 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white text-[10px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-rose-600/20">
-                    <i data-lucide="flame" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                    <span data-i18n="nav.promotions">Promotions</span>
+                <a href="promotions.php" title="Promotions" class="p-2 sm:px-3.5 sm:py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white text-[10px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-rose-600/20">
+                    <i data-lucide="flame" class="w-4 h-4"></i>
+                    <span data-i18n="nav.promotions" class="hidden sm:inline">Promotions</span>
                 </a>
                 <?php endif; ?>
 
                 <!-- Community Social Network Link -->
-                <a href="community.php" class="px-2 sm:px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-[10px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-purple-600/20" title="Customer Community &amp; Chat">
-                    <i data-lucide="users" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-                    <span class="hidden md:inline">Community</span>
+                <a href="community.php" class="hidden md:flex px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold transition items-center gap-1.5 shadow-md shadow-purple-600/20" title="Customer Community &amp; Chat">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Community</span>
                 </a>
 
                 <!-- Customer Guide Link -->
-                <a href="guide.php" class="px-2 sm:px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[10px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-teal-600/20" title="Customer လမ်းညွှန်">
-                    <i data-lucide="book-open" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                <a href="guide.php" class="hidden md:flex px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold transition items-center gap-1.5 shadow-md shadow-teal-600/20" title="Customer လမ်းညွှန်">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
                     <span class="hidden lg:inline">customer လမ်းညွှန်</span>
                 </a>
 
@@ -305,7 +305,7 @@ $seo = buildStorefrontSeoContext($pdo, [
     </header>
 
     <!-- Main Content Area (Full-Screen Width) -->
-    <main class="relative z-10 flex-1 w-full mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 py-6 space-y-8">
+    <main class="relative z-10 flex-1 w-full mx-auto px-3 sm:px-6 lg:px-10 xl:px-12 py-4 sm:py-6 pb-20 sm:pb-8 space-y-6 sm:space-y-8">
 
         <?php if ($isPromoPage): ?>
         <!-- Promotion Hero Banner -->
@@ -373,18 +373,18 @@ $seo = buildStorefrontSeoContext($pdo, [
                             <i data-lucide="shield-check" class="w-3 h-3 text-amber-400"></i> <span data-i18n="hero.pillPayment">KPay / Wave / COD</span>
                         </span>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <a href="promotions.php" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-xs font-extrabold shadow-md transition">
-                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> <span data-i18n="hero.ctaPromos">Promotion ပစ္စည်းများ</span>
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
+                        <a href="promotions.php" class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white text-[11px] sm:text-xs font-extrabold shadow-md transition">
+                            <i data-lucide="flame" class="w-3.5 h-3.5 shrink-0"></i> <span data-i18n="hero.ctaPromos" class="truncate">Promotion ပစ္စည်းများ</span>
                         </a>
-                        <a href="#bestSellersSection" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold backdrop-blur-xs transition">
-                            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300"></i> <span data-i18n="hero.ctaBestSellers">အရောင်းရဆုံးများ</span>
+                        <a href="#bestSellersSection" class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-[11px] sm:text-xs font-bold backdrop-blur-xs transition">
+                            <i data-lucide="award" class="w-3.5 h-3.5 text-amber-300 shrink-0"></i> <span data-i18n="hero.ctaBestSellers" class="truncate">အရောင်းရဆုံးများ</span>
                         </a>
-                        <a href="downloads/pontpont-bag-shop-v1.0.2.apk" download="PontPontBagShop-v1.0.2.apk" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition">
-                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> <span data-i18n="hero.ctaAndroidApk">Android App (APK)</span>
+                        <a href="downloads/pontpont-bag-shop-v1.0.2.apk" download="PontPontBagShop-v1.0.2.apk" class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-extrabold shadow-md transition">
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i> <span data-i18n="hero.ctaAndroidApk" class="truncate">Android App (APK)</span>
                         </a>
-                        <a href="downloads/PontPontShop-Windows-v1.0.2.zip" download="PontPontShop-Windows-v1.0.2.zip" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow-md transition">
-                            <i data-lucide="monitor" class="w-3.5 h-3.5"></i> <span data-i18n="hero.ctaWindowsApp">Windows App (ZIP)</span>
+                        <a href="downloads/PontPontShop-Windows-v1.0.2.zip" download="PontPontShop-Windows-v1.0.2.zip" class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] sm:text-xs font-extrabold shadow-md transition">
+                            <i data-lucide="monitor" class="w-3.5 h-3.5 shrink-0"></i> <span data-i18n="hero.ctaWindowsApp" class="truncate">Windows App (ZIP)</span>
                         </a>
                     </div>
                 </div>
@@ -443,6 +443,10 @@ $seo = buildStorefrontSeoContext($pdo, [
                             <i data-lucide="users" class="w-3.5 h-3.5 text-purple-600"></i>
                             <span>Community</span>
                         </a>
+                        <a href="guide.php" data-menu-key="guide" class="hero-menu-item bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200/80 px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0">
+                            <i data-lucide="book-open" class="w-3.5 h-3.5 text-teal-600"></i>
+                            <span>customer လမ်းညွှန်</span>
+                        </a>
                         <button type="button" onclick="navigateHeroMenu('announcements')" data-menu-key="announcements" class="hero-menu-item bg-stone-100/80 hover:bg-stone-200/80 text-stone-700 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition inline-flex items-center gap-1.5 shrink-0 cursor-pointer">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i>
                             <span data-i18n="menu.announcements">သတင်းနှင့် အစီအစဉ်</span>
@@ -477,7 +481,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             </div>
 
             <!-- Categories Dropdown Panel (Not clipped by horizontal scroll container) -->
-            <div id="menuCategoriesDropdown" class="hidden absolute left-0 right-0 sm:right-auto sm:w-[460px] top-full mt-2 z-40 bg-white rounded-2xl border border-stone-200 shadow-2xl p-3">
+            <div id="menuCategoriesDropdown" class="hidden absolute left-0 right-0 sm:right-auto w-[calc(100vw-1.5rem)] sm:w-[460px] max-w-full top-full mt-2 z-40 bg-white rounded-2xl border border-stone-200 shadow-2xl p-3">
                 <div id="menuCategoriesList" class="grid grid-cols-2 gap-1.5 max-h-72 overflow-y-auto">
                     <!-- Dynamic categories injected by renderMenuCategories() -->
                 </div>
@@ -623,7 +627,7 @@ $seo = buildStorefrontSeoContext($pdo, [
 
         <!-- Products Grid -->
         <div>
-            <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
                 <!-- Dynamically filled products -->
             </div>
             <div id="productsPagination" class="hidden mt-8 flex flex-col items-center gap-3"></div>
@@ -1693,13 +1697,13 @@ $seo = buildStorefrontSeoContext($pdo, [
     <script src="assets/js/storefront.js?v=<?php echo filemtime(__DIR__ . '/assets/js/storefront.js'); ?>"></script>
 
     <!-- Floating Social Media Contact Box Trigger -->
-    <button id="socialContactToggleBtn" type="button" onclick="toggleSocialContactPopup()" aria-expanded="false" class="hidden fixed bottom-4 left-4 sm:bottom-6 sm:left-5 z-40 group flex items-center gap-2 bg-gradient-to-r from-purple-700 via-fuchsia-600 to-amber-600 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-purple-300/40 select-none" title="Viber နှင့် Social Media များမှ ဆက်သွယ်ရန်">
-        <span class="relative flex h-2.5 w-2.5">
+    <button id="socialContactToggleBtn" type="button" onclick="toggleSocialContactPopup()" aria-expanded="false" class="hidden fixed bottom-3 left-3 sm:bottom-6 sm:left-5 z-40 group flex items-center gap-1.5 sm:gap-2 bg-gradient-to-r from-purple-700 via-fuchsia-600 to-amber-600 text-white px-3 py-2 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-purple-300/40 select-none" title="Viber နှင့် Social Media များမှ ဆက်သွယ်ရန်">
+        <span class="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-300"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-amber-300"></span>
         </span>
-        <i data-lucide="share-2" class="w-4 h-4 text-white"></i>
-        <span class="text-xs font-bold tracking-wide">ဆက်သွယ်ရန်</span>
+        <i data-lucide="share-2" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white"></i>
+        <span class="text-[11px] sm:text-xs font-bold tracking-wide">ဆက်သွယ်ရန်</span>
     </button>
 
     <!-- Social Media Contact Box Pop-up -->
@@ -1725,13 +1729,13 @@ $seo = buildStorefrontSeoContext($pdo, [
     </div>
 
     <!-- Floating Live Chat Toggle Button (Draggable) -->
-    <button id="chatbotToggleBtn" data-i18n-title="chat.toggleTitle" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-5 z-50 group flex items-center gap-2 sm:gap-2.5 bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-amber-300/40 cursor-grab active:cursor-grabbing select-none" title="Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)">
-        <span class="relative flex h-3 w-3">
+    <button id="chatbotToggleBtn" data-i18n-title="chat.toggleTitle" class="fixed bottom-3 right-3 sm:bottom-6 sm:right-5 z-50 group flex items-center gap-1.5 sm:gap-2.5 bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-3 py-2 sm:px-4 sm:py-3 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-150 border border-amber-300/40 cursor-grab active:cursor-grabbing select-none" title="Live Chat ဖွင့်ရန် နှိပ်ပါ (မောက်စ်ဖြင့် ဖိဆွဲ၍ နေရာရွှေ့နိုင်ပါသည်)">
+        <span class="relative flex h-2.5 w-2.5 sm:h-3 sm:w-3">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-emerald-400"></span>
         </span>
-        <i data-lucide="message-circle" class="w-4 h-4 text-white"></i>
-        <span class="text-xs font-bold tracking-wide">Live Chat</span>
+        <i data-lucide="message-circle" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white"></i>
+        <span class="text-[11px] sm:text-xs font-bold tracking-wide">Live Chat</span>
     </button>
 
     <!-- Chatbot Window (Draggable Header) -->

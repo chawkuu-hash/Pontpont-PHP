@@ -1522,7 +1522,7 @@
 
         function buildProductCard(p, options = {}) {
             const card = document.createElement('div');
-            card.className = 'group bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between';
+            card.className = 'group min-w-0 bg-white rounded-2xl border border-stone-200/80 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between';
 
             const lang = window.pontPontI18n ? window.pontPontI18n.getLang() : 'my';
             const colorsArr = Array.isArray(p.colors) ? p.colors : [];
@@ -1560,7 +1560,7 @@
             card.innerHTML = `
                 <div>
                     <!-- Image Container -->
-                    <div class="card-media-box relative h-44 sm:h-48 lg:h-52 xl:h-56 w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
+                    <div class="card-media-box relative h-36 sm:h-48 lg:h-52 xl:h-56 w-full bg-stone-50 overflow-hidden cursor-pointer flex items-center justify-center" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">
                         <img src="${escapeHtml(initialImg)}" alt="${escapeHtml(p.nameEn)}${p.nameMm ? ' - ' + escapeHtml(p.nameMm) : ''}" loading="lazy" class="card-main-img w-full h-full object-contain p-1.5 group-hover:scale-105 transition duration-500 ${isOutOfStock ? 'opacity-65 grayscale-[25%]' : ''}">
                         ${hoverVideoUrl ? `<video class="card-hover-video absolute inset-0 w-full h-full object-contain p-1.5 bg-stone-50 opacity-0 pointer-events-none transition-opacity duration-300" muted loop playsinline preload="none" data-hover-video-src="${escapeHtml(hoverVideoUrl)}"></video>` : ''}
                         ${rankTag}
@@ -1577,15 +1577,15 @@
                     </div>
 
                     <!-- Content -->
-                    <div class="p-2.5 sm:p-3 space-y-1.5">
-                        <div class="flex items-center justify-between gap-1.5">
+                    <div class="p-2 sm:p-3 space-y-1 sm:space-y-1.5 min-w-0">
+                        <div class="flex items-center justify-between gap-1">
                             <div class="flex items-center gap-1 flex-wrap">${colorsDots}</div>
                             ${options.showSalesCount && p.salesCount > 0 ? `<span class="text-[9px] sm:text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-full">🔥 ${escapeHtml(t('best.soldCount', { count: p.salesCount }))}</span>` : ''}
                         </div>
-                        <div>
-                            <div class="flex items-center gap-1">
-                                ${initialCode ? `<span class="card-product-code text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 py-0.5 rounded flex-shrink-0">${escapeHtml(initialCode)}</span>` : ''}
-                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1 min-w-0">
+                                ${initialCode ? `<span class="card-product-code text-[9px] sm:text-[10px] font-mono font-bold text-stone-700 bg-stone-100 px-1 py-0.5 rounded flex-shrink-0 max-w-[45%] truncate">${escapeHtml(initialCode)}</span>` : ''}
+                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm line-clamp-1 min-w-0 group-hover:text-amber-700 transition cursor-pointer" onclick="openProductModal('${escapeHtml(p.id)}', this.closest('.group')?.dataset?.activeColor || null)">${escapeHtml(p.nameEn)}</h3>
                             </div>
                             <p class="text-[11px] sm:text-xs text-stone-500 line-clamp-1 font-medium mt-0.5">${escapeHtml(subTitle)}</p>
                         </div>
@@ -1600,7 +1600,7 @@
                 </div>
 
                 <!-- Footer Action -->
-                <div class="card-footer-action p-2.5 sm:p-3 pt-0">
+                <div class="card-footer-action p-2 sm:p-3 pt-0">
                     ${isOutOfStock ? `
                         <button disabled class="w-full py-2 px-3 rounded-xl bg-stone-200 text-stone-500 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-not-allowed">
                             <i data-lucide="ban" class="w-3.5 h-3.5"></i>
