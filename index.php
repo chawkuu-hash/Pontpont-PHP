@@ -1162,7 +1162,7 @@ $seo = buildStorefrontSeoContext($pdo, [
                 </div>
                 <div class="relative flex items-center justify-center pt-1">
                     <div class="border-t border-stone-200 w-full"></div>
-                    <span data-i18n="auth.fbOrEmail" class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ်ဖြင့်</span>
+                    <span data-i18n="auth.fbOrEmail" class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ် / ဖုန်းဖြင့်</span>
                     <div class="border-t border-stone-200 w-full"></div>
                 </div>
             </div>
@@ -1170,8 +1170,8 @@ $seo = buildStorefrontSeoContext($pdo, [
             <!-- Login Form -->
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
-                    <label data-i18n="auth.email" class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Email)</label>
-                    <input type="email" id="loginEmail" required placeholder="name@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <label data-i18n="auth.email" class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် သို့မဟုတ် ဖုန်းနံပါတ် (Email / Phone)</label>
+                    <input type="text" id="loginEmail" required autocomplete="username" placeholder="name@gmail.com / 09xxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
                     <label data-i18n="auth.password" class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>

@@ -40,8 +40,8 @@ require_once __DIR__ . '/config/db.php';
 
             <form onsubmit="handleAdminLogin(event)" class="space-y-4 text-left">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Admin Email)</label>
-                    <input type="email" id="loginEmail" required placeholder="admin@pontpont.com" autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် သို့မဟုတ် ဖုန်းနံပါတ် (Email / Phone)</label>
+                    <input type="text" id="loginEmail" required placeholder="admin@pontpont.com / 09xxxxxxxxx" autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>

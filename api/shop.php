@@ -1130,9 +1130,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 3. LOGIN
+    // 3. LOGIN (Email or Phone Number)
     if ($action === 'LOGIN') {
-        $email = strtolower(trim($body['email'] ?? ''));
+        $identifier = trim((string)($body['identifier'] ?? $body['email'] ?? $body['phone'] ?? ''));
+        $email = strtolower($identifier);
         $password = (string)($body['password'] ?? '');
 
         // Database-backed rate limiting per IP to prevent session-clearing bypass
@@ -1158,20 +1159,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } catch (Exception $e) {}
 
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1");
-        $stmt->execute([$email]);
-        $foundUser = $stmt->fetch();
+        $candidates = [];
+        if ($identifier !== '') {
+            if (strpos($identifier, '@') !== false) {
+                $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ? LIMIT 5");
+                $stmt->execute([$email]);
+                $candidates = $stmt->fetchAll();
+            } else {
+                $digitsOnly = preg_replace('/[^0-9]/', '', $identifier);
+                $phoneVariants = [];
+                if ($digitsOnly !== '') {
+                    $phoneVariants[] = $digitsOnly;
+                    if (strpos($digitsOnly, '959') === 0) {
+                        $phoneVariants[] = '09' . substr($digitsOnly, 3);
+                    } elseif (strpos($digitsOnly, '09') === 0) {
+                        $phoneVariants[] = '959' . substr($digitsOnly, 2);
+                    }
+                    $phoneVariants = array_values(array_unique($phoneVariants));
+                }
 
+                if (!empty($phoneVariants)) {
+                    $placeholders = implode(',', array_fill(0, count($phoneVariants), '?'));
+                    $normExpr = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '+', ''), '(', ''), ')', '')";
+                    $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ? OR $normExpr IN ($placeholders) LIMIT 10");
+                    $stmt->execute(array_merge([$email], $phoneVariants));
+                    $candidates = $stmt->fetchAll();
+                } else {
+                    $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ? LIMIT 5");
+                    $stmt->execute([$email]);
+                    $candidates = $stmt->fetchAll();
+                }
+            }
+        }
+
+        $foundUser = null;
         $valid = false;
-        if ($foundUser) {
-            $stored = $foundUser['password'];
+        foreach ($candidates as $cand) {
+            $stored = $cand['password'];
             if (password_verify($password, $stored)) {
+                $foundUser = $cand;
                 $valid = true;
+                break;
             } elseif ($stored === $password) { // plaintext fallback & auto-upgrade
+                $foundUser = $cand;
                 $valid = true;
                 $newHash = password_hash($password, PASSWORD_BCRYPT);
                 $upd = $pdo->prepare("UPDATE users SET password = ? WHERE id = ?");
-                $upd->execute([$newHash, $foundUser['id']]);
+                $upd->execute([$newHash, $cand['id']]);
+                break;
             }
         }
 
@@ -1183,7 +1218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } catch (Exception $e) {}
 
             http_response_code(401);
-            echo json_encode(['error' => 'အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။ အကောင့်မရှိသေးပါက Sign Up လုပ်ပေးပါ။'], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['error' => 'အီးမေးလ်/ဖုန်းနံပါတ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။ အကောင့်မရှိသေးပါက Sign Up လုပ်ပေးပါ။'], JSON_UNESCAPED_UNICODE);
             exit;
         }
 

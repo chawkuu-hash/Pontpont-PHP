@@ -158,15 +158,15 @@ try {
                 </div>
                 <div class="relative flex items-center justify-center">
                     <div class="border-t border-stone-200 w-full"></div>
-                    <span class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ်ဖြင့်</span>
+                    <span class="bg-white px-3 text-[11px] font-semibold text-stone-400 whitespace-nowrap">သို့မဟုတ် အီးမေးလ် / ဖုန်းဖြင့်</span>
                     <div class="border-t border-stone-200 w-full"></div>
                 </div>
             </div>
 
             <form id="commLoginForm" onsubmit="handleCommLogin(event)" class="space-y-3.5">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Email)</label>
-                    <input type="email" id="commLoginEmail" required placeholder="name@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် သို့မဟုတ် ဖုန်းနံပါတ် (Email / Phone)</label>
+                    <input type="text" id="commLoginEmail" required autocomplete="username" placeholder="name@gmail.com / 09xxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>
