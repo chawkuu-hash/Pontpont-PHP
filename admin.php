@@ -207,6 +207,10 @@ require_once __DIR__ . '/config/db.php';
 
         <!-- Bottom Actions -->
         <div class="p-3 border-t border-stone-800 space-y-1 text-xs font-bold">
+            <a href="admin-guide.php" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-teal-300 hover:bg-stone-800 hover:text-teal-200 transition">
+                <i data-lucide="book-open" class="w-4 h-4 text-teal-400"></i>
+                <span>admin လမ်းညွှန်</span>
+            </a>
             <a href="index.php" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-stone-400 hover:bg-stone-800 hover:text-white transition">
                 <i data-lucide="store" class="w-4 h-4 text-amber-400"></i>
                 <span>စတိုးဆိုင်သို့ သွားမည်</span>
@@ -234,6 +238,10 @@ require_once __DIR__ . '/config/db.php';
                 </div>
             </div>
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <a href="admin-guide.php" title="Admin လမ်းညွှန်" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">admin လမ်းညွှန်</span>
+                </a>
                 <button onclick="loadData(true)" title="Data ပြန်လည် Refresh လုပ်မည်" class="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold transition flex items-center gap-1.5">
                     <i data-lucide="refresh-cw" class="w-4 h-4" id="refreshIcon"></i>
                     <span class="hidden sm:inline">Refresh</span>
