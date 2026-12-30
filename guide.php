@@ -107,7 +107,7 @@ try {
                 <li>အောက်ပါ အချက်အလက်များကို ဖြည့်စွက်ပါ (<strong>*</strong> ပါသော အကွက်များ မဖြစ်မနေ ဖြည့်ရပါမည်)-
                     <ul class="list-disc pl-5 mt-1.5 space-y-1 text-stone-600">
                         <li><strong>အမည် (Full Name) *</strong> — ဥပမာ: မပုံ့ပုံ့</li>
-                        <li><strong>အီးမေးလ် (Email) *</strong> — ဥပမာ: name@gmail.com</li>
+                        <li><strong>အီးမေးလ် (Email)</strong> — ဥပမာ: name@gmail.com (မထည့်လည်းရပါသည်)</li>
                         <li><strong>စကားဝှက် (Password) *</strong> — အနည်းဆုံး ၆ လုံး ထည့်ပါ</li>
                         <li><strong>ဖုန်းနံပါတ် (Phone Number) *</strong> — ဥပမာ: 09xxxxxxxxx</li>
                         <li><strong>မြို့ (City)</strong> နှင့် <strong>လိပ်စာ (Address)</strong> — ပစ္စည်းပို့ပေးရမည့် လိပ်စာ (မဖြည့်လည်းရပါသည်)</li>

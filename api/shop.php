@@ -1049,7 +1049,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    // 2. REGISTER
+    // 2. REGISTER (Email is optional; Name, Phone, Password required)
     if ($action === 'REGISTER') {
         $name = trim($body['name'] ?? '');
         $email = strtolower(trim($body['email'] ?? ''));
@@ -1058,9 +1058,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $city = trim($body['city'] ?? 'Mandalay (မန္တလေး - မြို့တွင်း)');
         $address = trim($body['address'] ?? ($city ?: ''));
 
-        if (!$name || !$email || !$password || !$phone) {
+        if (!$name || !$password || !$phone) {
         http_response_code(400);
-            echo json_encode(['error' => 'လိုအပ်သော အချက်အလက်များ အားလုံး ဖြည့်စွက်ပေးပါ။'], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['error' => 'အမည်၊ ဖုန်းနံပါတ်နှင့် စကားဝှက်တို့ကို ဖြည့်စွက်ပေးပါ။'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'အီးမေးလ် ပုံစံ မှန်ကန်မှု မရှိပါ။'], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
@@ -1070,13 +1076,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        // Check if email already registered
-        $stmt = $pdo->prepare("SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1");
-        $stmt->execute([$email]);
-        if ($stmt->fetch()) {
-        http_response_code(400);
-            echo json_encode(['error' => 'ဤအီးမေးလ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား ဖြစ်ပါသည်။ အကောင့်ဝင်ရန် (Login) ကို နှိပ်ပါ။'], JSON_UNESCAPED_UNICODE);
-            exit;
+        // Check if email already registered (when provided)
+        if ($email !== '') {
+            $stmt = $pdo->prepare("SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1");
+            $stmt->execute([$email]);
+            if ($stmt->fetch()) {
+                http_response_code(400);
+                echo json_encode(['error' => 'ဤအီးမေးလ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား ဖြစ်ပါသည်။ အကောင့်ဝင်ရန် (Login) ကို နှိပ်ပါ။'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+        }
+
+        // Check if phone already registered
+        $digitsOnly = preg_replace('/[^0-9]/', '', $phone);
+        if ($digitsOnly !== '') {
+            $phoneVariants = [$digitsOnly];
+            if (strpos($digitsOnly, '959') === 0) {
+                $phoneVariants[] = '09' . substr($digitsOnly, 3);
+            } elseif (strpos($digitsOnly, '09') === 0) {
+                $phoneVariants[] = '959' . substr($digitsOnly, 2);
+            }
+            $phoneVariants = array_values(array_unique($phoneVariants));
+            $placeholders = implode(',', array_fill(0, count($phoneVariants), '?'));
+            $normExpr = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '+', ''), '(', ''), ')', '')";
+            $pStmt = $pdo->prepare("SELECT id FROM users WHERE $normExpr IN ($placeholders) LIMIT 1");
+            $pStmt->execute($phoneVariants);
+            if ($pStmt->fetch()) {
+                http_response_code(400);
+                echo json_encode(['error' => 'ဤဖုန်းနံပါတ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား ဖြစ်ပါသည်။ အကောင့်ဝင်ရန် (Login) ကို နှိပ်ပါ။'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
         }
 
         // First registered user is automatically admin
@@ -1087,12 +1116,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $userId = 'usr-' . round(microtime(true) * 1000);
         $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
         $createdAt = gmdate('Y-m-d\TH:i:s\Z');
+        $emailDb = ($email !== '') ? mb_substr($email, 0, 120) : null;
 
         $ins = $pdo->prepare("INSERT INTO users (id, name, email, password, phone, city, address, role, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
         $ins->execute([
             $userId,
             mb_substr($name, 0, 80),
-            mb_substr($email, 0, 120),
+            $emailDb,
             $hashedPassword,
             mb_substr($phone, 0, 30),
             $city,
@@ -1104,7 +1134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $newUser = [
             'id' => $userId,
             'name' => $name,
-            'email' => $email,
+            'email' => $emailDb ?? '',
             'phone' => $phone,
             'city' => $city,
             'address' => $address,
