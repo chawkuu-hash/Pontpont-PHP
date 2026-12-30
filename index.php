@@ -225,6 +225,12 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <span class="hidden md:inline">Community</span>
                 </a>
 
+                <!-- Customer Guide Link -->
+                <a href="guide.php" class="px-2 sm:px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[10px] sm:text-xs font-extrabold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-teal-600/20" title="Customer လမ်းညွှန်">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                    <span class="hidden lg:inline">customer လမ်းညွှန်</span>
+                </a>
+
                 <!-- Admin Dashboard Button (shown when admin logged in) -->
                 <a id="adminBtn" href="admin.php" class="hidden p-2 sm:px-3.5 sm:py-2 rounded-xl bg-stone-900 hover:bg-black text-amber-400 text-xs font-bold transition flex items-center gap-1.5 shadow-xs" title="Admin Dashboard">
                     <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -750,6 +756,7 @@ $seo = buildStorefrontSeoContext($pdo, [
             <div class="mt-12 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-3">
                 <p data-i18n="footer.copyright">© 2027 Pont Pont bag Shop (မန္တလေး). All rights reserved.</p>
                 <div class="flex flex-wrap items-center gap-4">
+                    <a href="guide.php" class="text-stone-400 hover:text-amber-300 transition">customer လမ်းညွှန်</a>
                     <a href="privacy-policy.php" data-i18n="footer.privacy" class="text-stone-400 hover:text-amber-300 transition">Privacy Policy</a>
                     <a href="data-deletion.php" data-i18n="footer.dataDeletion" class="text-stone-400 hover:text-amber-300 transition">User Data Deletion</a>
                     <span>Designed By ZML</span>
@@ -809,6 +816,10 @@ $seo = buildStorefrontSeoContext($pdo, [
                     <a href="community.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-purple-800 bg-purple-50 hover:bg-purple-100 transition">
                         <i data-lucide="users" class="w-4 h-4 text-purple-600 shrink-0"></i>
                         <span>Community (Group &amp; Private Chat)</span>
+                    </a>
+                    <a href="guide.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-teal-800 bg-teal-50 hover:bg-teal-100 transition">
+                        <i data-lucide="book-open" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                        <span>customer လမ်းညွှန်</span>
                     </a>
                     <button type="button" onclick="sideMenuGo('announcements')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold text-stone-800 hover:bg-stone-100 transition text-left cursor-pointer">
                         <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i>
