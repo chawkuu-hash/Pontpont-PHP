@@ -85,6 +85,7 @@ try {
         $backupProducts[] = [
             'id'               => (string)$p['id'],
             'productCode'      => !empty($p['productCode']) ? (string)$p['productCode'] : null,
+            'newProductCode'   => !empty($p['newProductCode']) ? (string)$p['newProductCode'] : null,
             'nameEn'           => (string)($p['nameEn'] ?? ''),
             'nameMm'           => (string)($p['nameMm'] ?? ''),
             'category'         => (string)($p['category'] ?? ''),

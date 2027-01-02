@@ -578,6 +578,7 @@ function buildScopedResponse($pdo, $sessionUser) {
         $products[] = [
             'id'             => (string)$p['id'],
             'productCode'    => !empty($p['productCode']) ? (string)$p['productCode'] : null,
+            'newProductCode' => !empty($p['newProductCode']) ? (string)$p['newProductCode'] : null,
             'nameEn'         => (string)$p['nameEn'],
             'nameMm'         => (string)$p['nameMm'],
             'category'       => (string)$p['category'],
@@ -2359,10 +2360,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $normalized = [];
         foreach ($rawColors as $c) {
             if (!is_array($c)) continue;
-            $name = trim((string)($c['name'] ?? ''));
-            $hex  = trim((string)($c['hex'] ?? '#9C5B34'));
-            $img  = trim((string)($c['image'] ?? ''));
-            $code = trim((string)($c['code'] ?? ''));
+            $name    = trim((string)($c['name'] ?? ''));
+            $hex     = trim((string)($c['hex'] ?? '#9C5B34'));
+            $img     = trim((string)($c['image'] ?? ''));
+            $code    = trim((string)($c['code'] ?? ''));
+            $newCode = trim((string)($c['newCode'] ?? ''));
             if ($name === '') continue;
             if (!preg_match('/^#[0-9A-Fa-f]{3,8}$/', $hex)) {
                 $hex = '#9C5B34';
@@ -2370,6 +2372,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $item = ['name' => mb_substr($name, 0, 50), 'hex' => $hex, 'outOfStock' => !empty($c['outOfStock'])];
             if ($code !== '') {
                 $item['code'] = mb_substr($code, 0, 50);
+            }
+            if ($newCode !== '') {
+                $item['newCode'] = mb_substr($newCode, 0, 80);
             }
             if ($img !== '') {
                 $item['image'] = $img;
@@ -2411,10 +2416,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $codes = array_values(array_unique($codes));
         if (!empty($codes)) {
-            return mb_substr(implode(', ', $codes), 0, 100);
+            return mb_substr(implode(', ', $codes), 0, 500);
         }
         $single = trim((string)($p['productCode'] ?? ''));
-        return $single !== '' ? mb_substr($single, 0, 100) : null;
+        return $single !== '' ? mb_substr($single, 0, 500) : null;
+    }
+
+    function deriveSummaryNewProductCode(array $p, array $normalizedColors): ?string {
+        $codes = [];
+        foreach ($normalizedColors as $c) {
+            if (!empty($c['newCode'])) {
+                $codes[] = trim((string)$c['newCode']);
+            }
+        }
+        $codes = array_values(array_unique($codes));
+        if (!empty($codes)) {
+            return implode(', ', $codes);
+        }
+        $single = trim((string)($p['newProductCode'] ?? ''));
+        return $single !== '' ? $single : null;
     }
 
     // 7. ADD_PRODUCT
@@ -2430,6 +2450,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $id = !empty($p['id']) ? trim($p['id']) : ('pp-bag-' . time());
         $productCode = deriveSummaryProductCode($p, $normalizedColors);
+        $newProductCode = deriveSummaryNewProductCode($p, $normalizedColors);
         $nameEn = trim($p['nameEn'] ?? 'New Pont Pont Handbag');
         $nameMm = trim($p['nameMm'] ?? 'ပုံ့ပုံ့ ဒီဇိုင်းသစ် အိတ်');
         $category = trim($p['category'] ?? 'Tote');
@@ -2471,9 +2492,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
         $actorName = trim((string)($sessionUser['name'] ?? ($sessionUser['email'] ?? 'Admin')));
 
-        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder, createdAt, updatedAt, updatedBy, lastAction) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'added')");
+        $insProd = $pdo->prepare("INSERT INTO products (id, productCode, newProductCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder, createdAt, updatedAt, updatedBy, lastAction) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 'added')");
         $insProd->execute([
-            $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price,
+            $id, $productCode, $newProductCode, $nameEn, $nameMm, $category, $categoryMm, $price,
             $image, $hoverVideo, $colorsJson, $rating, $reviewsCount,
             $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm,
             $nowIso, $nowIso, $actorName
@@ -2512,6 +2533,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $productCode = deriveSummaryProductCode($p, $normalizedColors);
+            $newProductCode = deriveSummaryNewProductCode($p, $normalizedColors);
             $nameEn = trim($p['nameEn'] ?? '');
             $nameMm = trim($p['nameMm'] ?? '');
             $category = trim($p['category'] ?? '');
@@ -2552,9 +2574,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nowIso = gmdate('Y-m-d\TH:i:s\Z');
             $actorName = trim((string)($sessionUser['name'] ?? ($sessionUser['email'] ?? 'Admin')));
 
-            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, image = ?, hoverVideo = ?, colorsJson = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, hidePrice = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ?, createdAt = COALESCE(createdAt, ?), updatedAt = ?, updatedBy = ?, lastAction = 'edited' WHERE id = ?");
+            $updProd = $pdo->prepare("UPDATE products SET productCode = ?, newProductCode = ?, nameEn = ?, nameMm = ?, category = ?, categoryMm = ?, price = ?, image = ?, hoverVideo = ?, colorsJson = ?, rating = ?, reviewsCount = ?, stock = ?, outOfStock = ?, isPromotion = ?, promotionEndDate = ?, hidePrice = ?, material = ?, dimensions = ?, descriptionEn = ?, descriptionMm = ?, createdAt = COALESCE(createdAt, ?), updatedAt = ?, updatedBy = ?, lastAction = 'edited' WHERE id = ?");
             $updProd->execute([
-                $productCode, $nameEn, $nameMm, $category, $categoryMm, $price,
+                $productCode, $newProductCode, $nameEn, $nameMm, $category, $categoryMm, $price,
                 $image, $hoverVideo, $colorsJson, $rating, $reviewsCount,
                 $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions, $descriptionEn, $descriptionMm,
                 $nowIso, $nowIso, $actorName, $id
@@ -2926,10 +2948,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $upsert = $pdo->prepare("
-                INSERT INTO products (id, productCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder, createdAt, updatedAt, updatedBy, lastAction)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO products (id, productCode, newProductCode, nameEn, nameMm, category, categoryMm, price, image, hoverVideo, colorsJson, rating, reviewsCount, stock, outOfStock, isPromotion, promotionEndDate, hidePrice, material, dimensions, descriptionEn, descriptionMm, sortOrder, createdAt, updatedAt, updatedBy, lastAction)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     productCode = VALUES(productCode),
+                    newProductCode = COALESCE(VALUES(newProductCode), newProductCode),
                     nameEn = VALUES(nameEn),
                     nameMm = VALUES(nameMm),
                     category = VALUES(category),
@@ -2991,12 +3014,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $cItem = ['name' => $cName, 'hex' => $cHex, 'outOfStock' => !empty($c['outOfStock'])];
                     $cCode = mb_substr(trim((string)($c['code'] ?? '')), 0, 50);
                     if ($cCode !== '') $cItem['code'] = $cCode;
+                    $cNewCode = mb_substr(trim((string)($c['newCode'] ?? '')), 0, 80);
+                    if ($cNewCode !== '') $cItem['newCode'] = $cNewCode;
                     $cImg = trim((string)($c['image'] ?? ''));
                     if ($cImg !== '') $cItem['image'] = $cImg;
                     $safeColors[] = $cItem;
                 }
 
                 $productCode = deriveSummaryProductCode($rawProd, $safeColors);
+                $newProductCode = deriveSummaryNewProductCode($rawProd, $safeColors);
                 $category = mb_substr(trim((string)($rawProd['category'] ?? 'Tote')), 0, 50) ?: 'Tote';
                 $categoryMm = mb_substr(trim((string)($rawProd['categoryMm'] ?? $category)), 0, 100);
                 $price = max(0, (int)($rawProd['price'] ?? 0));
@@ -3030,7 +3056,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $isExisting = isset($existingIds[$id]);
                 $upsert->execute([
-                    $id, $productCode, $nameEn, $nameMm, $category, $categoryMm, $price,
+                    $id, $productCode, $newProductCode, $nameEn, $nameMm, $category, $categoryMm, $price,
                     $image, $hoverVideo, $colorsJson, $rating, $reviewsCount,
                     $stock, $outOfStock, $isPromotion, $promotionEndDate, $hidePrice, $material, $dimensions,
                     $descriptionEn, $descriptionMm, $sortOrder, $createdAt, $updatedAt, $updatedBy, $lastAction

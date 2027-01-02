@@ -200,6 +200,15 @@ if (!function_exists('normalizeProductRowForAI')) {
                 }
             }
         }
+        $rawNewProductCode = trim((string)($p['newProductCode'] ?? ''));
+        if ($rawNewProductCode !== '') {
+            foreach (explode(',', $rawNewProductCode) as $part) {
+                $cTrim = trim($part);
+                if ($cTrim !== '' && !in_array($cTrim, $allCodes, true)) {
+                    $allCodes[] = $cTrim;
+                }
+            }
+        }
 
         $colorsDetail = [];
         $firstColorPhoto = '';
@@ -210,12 +219,16 @@ if (!function_exists('normalizeProductRowForAI')) {
             if (!is_array($c)) continue;
             $cName = trim((string)($c['name'] ?? ''));
             $cCode = trim((string)($c['code'] ?? ''));
+            $cNewCode = trim((string)($c['newCode'] ?? ''));
             $cOos  = !empty($c['outOfStock']);
             $cImgRaw = trim((string)($c['image'] ?? ''));
             $cRealImg = !isPlaceholderProductImage($cImgRaw) ? $cImgRaw : '';
 
             if ($cCode !== '' && !in_array($cCode, $allCodes, true)) {
                 $allCodes[] = $cCode;
+            }
+            if ($cNewCode !== '' && !in_array($cNewCode, $allCodes, true)) {
+                $allCodes[] = $cNewCode;
             }
             if ($cRealImg !== '' && $firstColorPhoto === '') {
                 $firstColorPhoto = $cRealImg;
@@ -229,6 +242,7 @@ if (!function_exists('normalizeProductRowForAI')) {
                 'name'       => $cName !== '' ? $cName : 'Standard',
                 'hex'        => trim((string)($c['hex'] ?? '')),
                 'code'       => $cCode !== '' ? $cCode : null,
+                'newCode'    => $cNewCode !== '' ? $cNewCode : null,
                 'outOfStock' => $cOos,
                 'image'      => $cRealImg !== '' ? $cRealImg : null,
                 'hasPhoto'   => ($cRealImg !== ''),
@@ -260,6 +274,7 @@ if (!function_exists('normalizeProductRowForAI')) {
         return [
             'id'               => (string)($p['id'] ?? ''),
             'productCode'      => $displayCode,
+            'newProductCode'   => $rawNewProductCode !== '' ? $rawNewProductCode : null,
             'code'             => $displayCode,
             'allCodes'         => $allCodes,
             'nameEn'           => trim((string)($p['nameEn'] ?? '')),
@@ -298,7 +313,7 @@ if (!function_exists('loadAllNormalizedProductsForAI')) {
         if (!$pdo) return [];
         $rows = [];
         try {
-            $stmt = $pdo->query("SELECT id, productCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, hidePrice, isPromotion, promotionEndDate, colorsJson, stock, outOfStock, material, dimensions, descriptionEn, descriptionMm, image, hoverVideo, sortOrder FROM products ORDER BY sortOrder ASC");
+            $stmt = $pdo->query("SELECT id, productCode, newProductCode, nameEn, nameMm, category, categoryMm, badge, price, originalPrice, wholesalePrice, hidePrice, isPromotion, promotionEndDate, colorsJson, stock, outOfStock, material, dimensions, descriptionEn, descriptionMm, image, hoverVideo, sortOrder FROM products ORDER BY sortOrder ASC");
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (\Throwable $e) {
             try {
@@ -330,7 +345,7 @@ if (!function_exists('searchDatabaseProductsForChat')) {
 
         // 1. Extract explicit ID code candidates (e.g. 700062, 700062-1, PP-001, pp-item-700062, pp-bag-01)
         $codeCandidates = [];
-        if (preg_match_all('/\b(?:pp-(?:item|bag)-[a-z0-9\-]+|[a-z]{1,6}[-_]\d{2,8}(?:-\d{1,4})?|\d{4,10}(?:-\d{1,4})?)\b/iu', $normMsg, $cMatches)) {
+        if (preg_match_all('/\b(?:pp-(?:item|bag)-[a-z0-9\-]+|\d{4}-[a-z0-9&]{1,5}-[a-z0-9&]{1,6}-[a-z0-9]{2,12}(?:-\d{1,3})?|[a-z]{1,6}[-_]\d{2,8}(?:-\d{1,4})?|\d{4,10}(?:-\d{1,4})?)\b/iu', $normMsg, $cMatches)) {
             foreach ($cMatches[0] as $cand) {
                 $candTrim = trim($cand);
                 // Skip numbers immediately followed by currency/price markers (e.g. "45000 ကျပ်", "50000 တန်")

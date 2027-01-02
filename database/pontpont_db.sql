@@ -26,7 +26,8 @@ CREATE TABLE `categories` (
 DROP TABLE IF EXISTS `products`;
 CREATE TABLE `products` (
   `id` VARCHAR(50) NOT NULL PRIMARY KEY,
-  `productCode` VARCHAR(100) DEFAULT NULL,
+  `productCode` VARCHAR(500) DEFAULT NULL,
+  `newProductCode` TEXT DEFAULT NULL,
   `nameEn` VARCHAR(255) NOT NULL,
   `nameMm` VARCHAR(255) NOT NULL,
   `category` VARCHAR(50) NOT NULL,

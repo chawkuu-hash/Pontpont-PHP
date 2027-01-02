@@ -712,10 +712,14 @@ require_once __DIR__ . '/config/db.php';
 
                     <form onsubmit="handleSaveProduct(event)" class="space-y-4">
                         <input type="hidden" id="pFormId">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div id="pFormProductCodeBlock">
                                 <label class="block font-bold mb-1">Product ID Code</label>
-                                <input type="text" id="pFormProductCode" placeholder="ဥပမာ - PP-001" class="w-full px-3 py-2 rounded-xl border border-stone-300 font-mono">
+                                <input type="text" id="pFormProductCode" placeholder="ဥပမာ - 700113" class="w-full px-3 py-2 rounded-xl border border-stone-300 font-mono">
+                            </div>
+                            <div id="pFormNewProductCodeBlock">
+                                <label class="block font-bold mb-1 text-teal-800">New Product Code</label>
+                                <input type="text" id="pFormNewProductCode" placeholder="ဥပမာ - 0106-OL-C&K-N0113" class="w-full px-3 py-2 rounded-xl border border-teal-300 bg-teal-50/40 font-mono">
                             </div>
                             <div>
                                 <label class="block font-bold mb-1">အင်္ဂလိပ် အမည် (Name En) *</label>
@@ -865,7 +869,7 @@ require_once __DIR__ . '/config/db.php';
                         <!-- Search Bar -->
                         <div class="relative flex-1">
                             <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400"></i>
-                            <input type="text" id="adminProductSearch" oninput="handleAdminProductFilter()" placeholder="အိတ်အမည်၊ အမျိုးအစား၊ ID ဖြင့် ရှာဖွေရန်..." class="w-full pl-9 pr-9 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs transition">
+                            <input type="text" id="adminProductSearch" oninput="handleAdminProductFilter()" placeholder="အိတ်အမည်၊ အမျိုးအစား၊ Code / New Product Code ဖြင့် ရှာဖွေရန်..." class="w-full pl-9 pr-9 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500 text-xs transition">
                             <button type="button" id="clearAdminProductSearch" onclick="clearAdminProductSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700">
                                 <i data-lucide="x" class="w-4 h-4"></i>
                             </button>

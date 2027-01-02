@@ -2210,7 +2210,8 @@
                     p.descriptionMm.toLowerCase().includes(searchQuery) ||
                     p.category.toLowerCase().includes(searchQuery) ||
                     (p.productCode && p.productCode.toLowerCase().includes(searchQuery)) ||
-                    (Array.isArray(p.colors) && p.colors.some(c => c.code && c.code.toLowerCase().includes(searchQuery))) ||
+                    (p.newProductCode && p.newProductCode.toLowerCase().includes(searchQuery)) ||
+                    (Array.isArray(p.colors) && p.colors.some(c => (c.code && c.code.toLowerCase().includes(searchQuery)) || (c.newCode && c.newCode.toLowerCase().includes(searchQuery)))) ||
                     (p.badge && p.badge.toLowerCase().includes(searchQuery))
                 );
             }
@@ -5018,11 +5019,11 @@ Store Information:
             const allProds = shopData.products || [];
 
             // 1. Exact ID Code / Product Name lookup in shopData.products
-            const codeMatches = q.match(/\b(?:pp-(?:item|bag)-[a-z0-9\-]+|[a-z]{1,6}[-_]\d{2,8}(?:-\d{1,4})?|\d{4,10}(?:-\d{1,4})?)\b/gi) || [];
+            const codeMatches = q.match(/\b(?:pp-(?:item|bag)-[a-z0-9\-]+|\d{4}-[a-z0-9&]{1,5}-[a-z0-9&]{1,6}-[a-z0-9]{2,12}(?:-\d{1,3})?|[a-z]{1,6}[-_]\d{2,8}(?:-\d{1,4})?|\d{4,10}(?:-\d{1,4})?)\b/gi) || [];
             const validCodeCands = codeMatches.filter(c => !/^09\d{7,9}$/.test(c));
             if (validCodeCands.length > 0) {
                 const codeFound = allProds.filter(p => {
-                    const pCodes = [p.id, p.productCode, ...((p.colors || []).map(c => c && c.code))].filter(Boolean).join(',').toLowerCase();
+                    const pCodes = [p.id, p.productCode, p.newProductCode, ...((p.colors || []).flatMap(c => c ? [c.code, c.newCode] : []))].filter(Boolean).join(',').toLowerCase();
                     return validCodeCands.some(cand => pCodes.includes(cand.toLowerCase()));
                 });
                 if (codeFound.length === 0) {

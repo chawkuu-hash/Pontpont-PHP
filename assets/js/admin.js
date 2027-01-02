@@ -1025,6 +1025,7 @@
             const mainBlock = document.getElementById('pFormMainImageBlock');
             const mainInput = document.getElementById('pFormImage');
             const codeBlock = document.getElementById('pFormProductCodeBlock');
+            const newCodeBlock = document.getElementById('pFormNewProductCodeBlock');
             const total = productColorVariants.length;
             const filledImgs = productColorVariants.filter(c => (c.image || '').trim() !== '').length;
             const filledCodes = productColorVariants.filter(c => (c.code || '').trim() !== '').length;
@@ -1042,6 +1043,10 @@
             if (codeBlock) {
                 if (total > 0) codeBlock.classList.add('hidden');
                 else codeBlock.classList.remove('hidden');
+            }
+            if (newCodeBlock) {
+                if (total > 0) newCodeBlock.classList.add('hidden');
+                else newCodeBlock.classList.remove('hidden');
             }
 
             if (!statusEl) return;
@@ -1094,6 +1099,7 @@
                                     <input type="color" value="${escapeHtml(c.hex || '#9C5B34')}" oninput="updateColorVariantField(${idx}, 'hex', this.value)" class="w-8 h-8 p-0.5 rounded-lg border border-stone-300 cursor-pointer shrink-0">
                                     <input type="text" value="${escapeHtml(c.name)}" oninput="updateColorVariantField(${idx}, 'name', this.value)" placeholder="အရောင်အမည်" class="w-32 px-2.5 py-1.5 rounded-xl border border-stone-300 text-xs font-bold ${isColorOut ? 'line-through text-stone-400' : ''}">
                                     <input type="text" id="colorVariantCodeInput_${idx}" value="${escapeHtml(c.code || '')}" oninput="updateColorVariantField(${idx}, 'code', this.value)" placeholder="ID Code ${idx + 1} *" class="w-28 px-2.5 py-1.5 rounded-xl border ${hasCode ? 'border-stone-300' : 'border-amber-400 bg-amber-50'} text-xs font-mono font-bold">
+                                    <input type="text" id="colorVariantNewCodeInput_${idx}" value="${escapeHtml(c.newCode || '')}" oninput="updateColorVariantField(${idx}, 'newCode', this.value)" placeholder="New Code (Optional)" title="New Product Code" class="w-36 px-2.5 py-1.5 rounded-xl border border-teal-300 bg-teal-50/40 text-teal-900 text-xs font-mono font-semibold">
                                 </div>
                                 <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-1 min-w-0">
                                     <img id="colorVariantPreview_${idx}" src="${escapeHtml(c.image || '')}" class="w-11 h-11 rounded-xl object-cover border border-stone-200 shrink-0 ${hasImg ? '' : 'hidden'} ${isColorOut ? 'opacity-50 grayscale' : ''}" alt="${escapeHtml(c.name)}">
@@ -1239,6 +1245,7 @@
             populateProductBadgeDropdown('');
             document.getElementById('pFormId').value = '';
             document.getElementById('pFormProductCode').value = '';
+            if (document.getElementById('pFormNewProductCode')) document.getElementById('pFormNewProductCode').value = '';
             document.getElementById('pFormNameEn').value = '';
             document.getElementById('pFormNameMm').value = '';
             document.getElementById('pFormPrice').value = '';
@@ -1273,6 +1280,7 @@
             populateProductBadgeDropdown(p.badge || '');
             document.getElementById('pFormId').value = p.id;
             document.getElementById('pFormProductCode').value = p.productCode || '';
+            if (document.getElementById('pFormNewProductCode')) document.getElementById('pFormNewProductCode').value = p.newProductCode || '';
             document.getElementById('pFormNameEn').value = p.nameEn;
             document.getElementById('pFormNameMm').value = p.nameMm;
             document.getElementById('pFormCategory').value = p.category;
@@ -1300,6 +1308,7 @@
                     name: c.name || `Color ${idx + 1}`,
                     hex: c.hex || '#9C5B34',
                     code: c.code || (idx === 0 ? (p.productCode ? String(p.productCode).split(',')[0].trim() : '') : ''),
+                    newCode: c.newCode || '',
                     image: c.image || (idx === 0 ? (p.image || '') : ''),
                     outOfStock: Boolean(c.outOfStock)
                 }))
@@ -1338,6 +1347,7 @@
             let finalColors = [];
             let finalMainImage = document.getElementById('pFormImage').value.trim();
             let finalProductCode = document.getElementById('pFormProductCode').value.trim() || null;
+            let finalNewProductCode = (document.getElementById('pFormNewProductCode')?.value.trim() || '') || null;
 
             if (productColorVariants.length > 0) {
                 const count = productColorVariants.length;
@@ -1362,22 +1372,32 @@
                     if (targetInput) targetInput.focus();
                     return;
                 }
-                finalColors = productColorVariants.map(c => ({
-                    name: c.name.trim(),
-                    hex: c.hex || '#9C5B34',
-                    code: c.code.trim(),
-                    image: c.image.trim(),
-                    outOfStock: Boolean(c.outOfStock)
-                }));
+                finalColors = productColorVariants.map(c => {
+                    const item = {
+                        name: c.name.trim(),
+                        hex: c.hex || '#9C5B34',
+                        code: c.code.trim(),
+                        image: c.image.trim(),
+                        outOfStock: Boolean(c.outOfStock)
+                    };
+                    if ((c.newCode || '').trim() !== '') {
+                        item.newCode = c.newCode.trim();
+                    }
+                    return item;
+                });
                 finalMainImage = finalColors[0].image;
-                finalProductCode = finalColors.map(c => c.code).join(', ').slice(0, 100);
+                finalProductCode = finalColors.map(c => c.code).join(', ').slice(0, 500);
+                const newCodesList = [...new Set(finalColors.map(c => c.newCode).filter(Boolean))];
+                finalNewProductCode = newCodesList.length > 0 ? newCodesList.join(', ') : finalNewProductCode;
             } else {
                 if (!finalMainImage) {
                     alert('ကုန်ပစ္စည်း ဓာတ်ပုံ ထည့်သွင်းပေးပါရှင်။');
                     document.getElementById('pFormImage').focus();
                     return;
                 }
-                finalColors = [{ name: 'Default', hex: '#9C5B34', code: finalProductCode || '', image: finalMainImage }];
+                const defColor = { name: 'Default', hex: '#9C5B34', code: finalProductCode || '', image: finalMainImage };
+                if (finalNewProductCode) defColor.newCode = finalNewProductCode;
+                finalColors = [defColor];
             }
 
             const hasValidPromoPrice = isPromoChecked && promoPriceVal !== null && promoPriceVal > 0 && (regularPrice <= 0 || promoPriceVal < regularPrice);
@@ -1387,6 +1407,7 @@
             const product = {
                 id: id || ('pp-bag-' + Date.now()),
                 productCode: finalProductCode,
+                newProductCode: finalNewProductCode,
                 nameEn: document.getElementById('pFormNameEn').value.trim(),
                 nameMm: document.getElementById('pFormNameMm').value.trim(),
                 category: selectedCat,
@@ -1726,7 +1747,8 @@
                                         (p.categoryMm && p.categoryMm.toLowerCase().includes(q)) ||
                                         (p.id && p.id.toLowerCase().includes(q)) ||
                                         (p.productCode && p.productCode.toLowerCase().includes(q)) ||
-                                        (Array.isArray(p.colors) && p.colors.some(c => c.code && c.code.toLowerCase().includes(q))) ||
+                                        (p.newProductCode && p.newProductCode.toLowerCase().includes(q)) ||
+                                        (Array.isArray(p.colors) && p.colors.some(c => (c.code && c.code.toLowerCase().includes(q)) || (c.newCode && c.newCode.toLowerCase().includes(q)))) ||
                                         (p.material && p.material.toLowerCase().includes(q)) ||
                                         (p.badge && p.badge.toLowerCase().includes(q)) ||
                                         (p.price && p.price.toString().includes(q));
@@ -1776,7 +1798,8 @@
                     <img src="${escapeHtml(p.image)}" class="w-14 h-14 rounded-2xl object-cover border border-stone-200 flex-shrink-0" onerror="this.src='https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=200'">
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                            ${p.productCode ? `<span class="bg-stone-900 text-amber-300 font-mono font-bold px-2 py-0.5 rounded text-[10px]">${escapeHtml(p.productCode)}</span>` : ''}
+                            ${p.productCode ? `<span class="bg-stone-900 text-amber-300 font-mono font-bold px-2 py-0.5 rounded text-[10px]" title="Product Code">${escapeHtml(p.productCode)}</span>` : ''}
+                            ${p.newProductCode ? `<span class="bg-teal-900 text-teal-200 font-mono font-bold px-2 py-0.5 rounded text-[10px]" title="New Product Code">NEW: ${escapeHtml(p.newProductCode)}</span>` : ''}
                             <h5 class="font-extrabold text-stone-900 text-sm truncate">${escapeHtml(p.nameEn)}</h5>
                             ${hasImg
                                 ? `<span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded text-[10px]">📷 ပုံတင်ပြီး</span>`
@@ -1796,7 +1819,8 @@
                             <span>ဈေးနှုန်း: <strong class="text-amber-700">${p.price.toLocaleString()} Ks</strong>${(p.originalPrice && p.originalPrice > p.price) ? ` <span class="text-stone-400 line-through text-[11px]">${p.originalPrice.toLocaleString()} Ks</span>` : ''}${p.hidePrice ? ` <span class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full text-[10px] font-bold ml-1">🙈 Hide Price</span>` : ''}</span>
                             ${(p.colors && p.colors.length > 0 && !(p.colors.length === 1 && String(p.colors[0].name || '').toLowerCase() === 'default')) ? `<span class="inline-flex items-center gap-1.5 flex-wrap bg-stone-50 border border-stone-200 px-2 py-1 rounded-xl text-[10px]">${p.colors.map((c, cIdx) => {
                                 const cOut = Boolean(c.outOfStock);
-                                return `<button type="button" onclick="toggleColorOutOfStock('${escapeHtml(p.id)}', ${cIdx}, ${!cOut})" title="${escapeHtml(c.name)} — နှိပ်၍ ${cOut ? 'In Stock' : 'Out of Stock'} ပြောင်းမည်" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border transition ${cOut ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-stone-200 text-stone-700 hover:border-amber-400'}"><span class="w-2.5 h-2.5 rounded-full border border-black/20 ${cOut ? 'opacity-45' : ''}" style="background-color:${escapeHtml(c.hex || '#9C5B34')}"></span>${c.code ? `<span class="font-mono font-bold ${cOut ? 'line-through' : ''}">${escapeHtml(c.code)}</span>` : `<span class="${cOut ? 'line-through' : ''}">${escapeHtml(c.name)}</span>`}${cOut ? `<span class="text-[9px] font-black text-red-600">Out</span>` : ''}</button>`;
+                                const newCodeTip = c.newCode ? ` | New: ${c.newCode}` : '';
+                                return `<button type="button" onclick="toggleColorOutOfStock('${escapeHtml(p.id)}', ${cIdx}, ${!cOut})" title="${escapeHtml(c.name)}${escapeHtml(newCodeTip)} — နှိပ်၍ ${cOut ? 'In Stock' : 'Out of Stock'} ပြောင်းမည်" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border transition ${cOut ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-stone-200 text-stone-700 hover:border-amber-400'}"><span class="w-2.5 h-2.5 rounded-full border border-black/20 ${cOut ? 'opacity-45' : ''}" style="background-color:${escapeHtml(c.hex || '#9C5B34')}"></span>${c.code ? `<span class="font-mono font-bold ${cOut ? 'line-through' : ''}">${escapeHtml(c.code)}</span>` : `<span class="${cOut ? 'line-through' : ''}">${escapeHtml(c.name)}</span>`}${c.newCode ? `<span class="font-mono text-teal-700 font-bold ${cOut ? 'line-through' : ''}">(${escapeHtml(c.newCode)})</span>` : ''}${cOut ? `<span class="text-[9px] font-black text-red-600">Out</span>` : ''}</button>`;
                             }).join('')}<span>(${p.colors.length} ရောင်)</span></span>` : ''}
                             ${p.salesCount > 0 ? `<span>ရောင်းရ: <strong class="text-stone-900">${p.salesCount} လုံး</strong></span>` : ''}
                             ${p.outOfStock

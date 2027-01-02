@@ -112,10 +112,16 @@ function ensureSchemaUpdated($pdo) {
             $pdo->exec("ALTER TABLE `users` ADD COLUMN `mutedUntil` VARCHAR(40) DEFAULT NULL AFTER `bannedAt`");
         }
 
-        // 1c. Ensure productCode, outOfStock and isPromotion columns exist in products table
-        $colProdCode = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'productCode'");
-        if (!$colProdCode->fetch()) {
-            $pdo->exec("ALTER TABLE `products` ADD COLUMN `productCode` VARCHAR(100) DEFAULT NULL AFTER `id`");
+        // 1c. Ensure productCode, newProductCode, outOfStock and isPromotion columns exist in products table
+        $colProdCode = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'productCode'")->fetch();
+        if (!$colProdCode) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `productCode` VARCHAR(500) DEFAULT NULL AFTER `id`");
+        } elseif (stripos((string)($colProdCode['Type'] ?? ''), 'varchar(100)') !== false || stripos((string)($colProdCode['Type'] ?? ''), 'varchar(255)') !== false) {
+            $pdo->exec("ALTER TABLE `products` MODIFY COLUMN `productCode` VARCHAR(500) DEFAULT NULL");
+        }
+        $colNewProdCode = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'newProductCode'");
+        if (!$colNewProdCode->fetch()) {
+            $pdo->exec("ALTER TABLE `products` ADD COLUMN `newProductCode` TEXT DEFAULT NULL AFTER `productCode`");
         }
         $colOutOfStock = $pdo->query("SHOW COLUMNS FROM `products` LIKE 'outOfStock'");
         if (!$colOutOfStock->fetch()) {
