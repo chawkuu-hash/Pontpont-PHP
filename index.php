@@ -845,6 +845,20 @@ $seo = buildStorefrontSeoContext($pdo, [
                         <i data-lucide="monitor" class="w-4 h-4 text-sky-600 shrink-0"></i>
                         <span>Windows App (v1.0.2)</span>
                     </a>
+                    <div id="sideMenuAdminGroup" class="hidden pt-2 mt-2 border-t border-stone-200 space-y-1.5">
+                        <a href="admin.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-300 bg-stone-900 hover:bg-black transition">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                            <span>Admin Dashboard</span>
+                        </a>
+                        <a href="admin-guide.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition">
+                            <i data-lucide="book-open" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                            <span>admin လမ်းညွှန် (အသေးစိတ်)</span>
+                        </a>
+                        <a href="editphoto.php" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition">
+                            <i data-lucide="scissors" class="w-4 h-4 text-amber-700 shrink-0"></i>
+                            <span>ပုံနောက်ခံဖြတ် Studio</span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Categories Section -->

@@ -22,8 +22,45 @@
         };
 
         let currentTab = 'overview';
+        let initialTabResolved = false;
         let currentOrderFilter = 'ALL';
         let orderSearchQuery = '';
+
+        const VALID_ADMIN_TABS = [
+            'overview', 'orders', 'reports', 'products', 'product-records',
+            'categories', 'announcements', 'chat-history', 'users', 'coupons',
+            'payments', 'theme', 'settings', 'chatbot', 'marketing', 'community'
+        ];
+
+        const TAB_GUIDE_SECTIONS = {
+            'overview': 'sec-2',
+            'orders': 'sec-3',
+            'reports': 'sec-4',
+            'products': 'sec-5',
+            'product-records': 'sec-6',
+            'categories': 'sec-8',
+            'announcements': 'sec-8',
+            'coupons': 'sec-9',
+            'payments': 'sec-9',
+            'users': 'sec-10',
+            'theme': 'sec-11',
+            'settings': 'sec-11',
+            'chatbot': 'sec-12',
+            'chat-history': 'sec-13',
+            'marketing': 'sec-14',
+            'community': 'sec-15'
+        };
+
+        function getRequestedTabFromUrl() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const qTab = (params.get('tab') || '').trim();
+                if (VALID_ADMIN_TABS.includes(qTab)) return qTab;
+                const hTab = (window.location.hash || '').replace(/^#/, '').trim();
+                if (VALID_ADMIN_TABS.includes(hTab)) return hTab;
+            } catch (e) {}
+            return null;
+        }
 
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', () => {
@@ -47,6 +84,13 @@
                     document.getElementById('adminUserName').innerText = shopData.currentUser.name || 'Admin';
                     document.getElementById('adminUserEmail').innerText = shopData.currentUser.email || '';
                     renderAll();
+                    if (!initialTabResolved) {
+                        initialTabResolved = true;
+                        const requestedTab = getRequestedTabFromUrl();
+                        if (requestedTab) {
+                            switchTab(requestedTab);
+                        }
+                    }
                 }
             } catch (err) {
                 console.error("Failed to load admin data:", err);
@@ -164,13 +208,34 @@
         }
 
         function switchTab(tab) {
+            if (!VALID_ADMIN_TABS.includes(tab)) {
+                tab = 'overview';
+            }
             if (!isMainAdmin() && MAIN_ADMIN_ONLY_TABS.includes(tab)) {
                 tab = 'overview';
             }
             currentTab = tab;
             toggleAdminSidebar(false);
             document.querySelectorAll('.pane').forEach(el => el.classList.add('hidden'));
-            document.getElementById('pane-' + tab).classList.remove('hidden');
+            const targetPane = document.getElementById('pane-' + tab);
+            if (targetPane) targetPane.classList.remove('hidden');
+
+            // Update context-sensitive Admin Guide link & clean URL query param
+            const guideLink = document.getElementById('topAdminGuideLink');
+            if (guideLink) {
+                const guideSec = TAB_GUIDE_SECTIONS[tab] || 'sec-1';
+                guideLink.setAttribute('href', 'admin-guide.php#' + guideSec);
+            }
+            try {
+                const url = new URL(window.location.href);
+                if (tab === 'overview') {
+                    url.searchParams.delete('tab');
+                } else {
+                    url.searchParams.set('tab', tab);
+                }
+                url.hash = '';
+                window.history.replaceState({}, '', url.pathname + url.search);
+            } catch (e) {}
 
             // Nav active states
             document.querySelectorAll('.nav-btn').forEach(btn => {

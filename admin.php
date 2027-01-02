@@ -53,11 +53,13 @@ require_once __DIR__ . '/config/db.php';
                 </button>
             </form>
 
-            <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs">
+            <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs gap-2">
                 <a href="index.php" class="text-stone-500 hover:text-stone-900 flex items-center gap-1 font-semibold">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> စတိုးဆိုင်သို့ ပြန်သွားမည်
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> စတိုးဆိုင်သို့
                 </a>
-                <span class="text-stone-400">Protected Admin Portal</span>
+                <a href="admin-guide.php" class="text-teal-700 hover:text-teal-800 flex items-center gap-1 font-bold">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i> admin လမ်းညွှန်
+                </a>
             </div>
         </div>
     </div>
@@ -207,10 +209,20 @@ require_once __DIR__ . '/config/db.php';
 
         <!-- Bottom Actions -->
         <div class="p-3 border-t border-stone-800 space-y-1 text-xs font-bold">
-            <a href="admin-guide.php" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-teal-300 hover:bg-stone-800 hover:text-teal-200 transition">
-                <i data-lucide="book-open" class="w-4 h-4 text-teal-400"></i>
-                <span>admin လမ်းညွှန်</span>
+            <a href="editphoto.php" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-amber-300 hover:bg-stone-800 hover:text-amber-200 transition">
+                <i data-lucide="scissors" class="w-4 h-4 text-amber-400"></i>
+                <span>ပုံနောက်ခံဖြတ် Studio</span>
             </a>
+            <div class="flex items-center gap-1">
+                <a href="admin-guide.php" class="flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-teal-300 hover:bg-stone-800 hover:text-teal-200 transition min-w-0">
+                    <i data-lucide="book-open" class="w-4 h-4 text-teal-400 shrink-0"></i>
+                    <span class="truncate">admin လမ်းညွှန်</span>
+                </a>
+                <a href="PontPont_Admin_Guide.pdf" download="PontPont_Admin_Guide.pdf" title="Admin လမ်းညွှန် PDF ဒေါင်းလုဒ်" class="px-2.5 py-2.5 rounded-xl bg-stone-800 hover:bg-amber-600 text-amber-300 hover:text-white transition shrink-0 flex items-center gap-1 text-[10px] font-extrabold">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    <span>PDF</span>
+                </a>
+            </div>
             <a href="index.php" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-stone-400 hover:bg-stone-800 hover:text-white transition">
                 <i data-lucide="store" class="w-4 h-4 text-amber-400"></i>
                 <span>စတိုးဆိုင်သို့ သွားမည်</span>
@@ -238,7 +250,7 @@ require_once __DIR__ . '/config/db.php';
                 </div>
             </div>
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                <a href="admin-guide.php" title="Admin လမ်းညွှန်" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+                <a id="topAdminGuideLink" href="admin-guide.php#sec-2" title="ယခုကဏ္ဍ အသုံးပြုနည်း လမ်းညွှန် ဖတ်ရှုရန်" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
                     <i data-lucide="book-open" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">admin လမ်းညွှန်</span>
                 </a>
@@ -668,6 +680,9 @@ require_once __DIR__ . '/config/db.php';
                         <button type="button" onclick="openProductsRestoreModal()" class="bg-stone-800 hover:bg-stone-900 text-white font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
                             <i data-lucide="upload" class="w-4 h-4"></i> Restore (.zip / .json)
                         </button>
+                        <a href="editphoto.php" target="_blank" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                            <i data-lucide="scissors" class="w-4 h-4 text-amber-700"></i> ပုံနောက်ခံဖြတ် Studio
+                        </a>
                         <button type="button" onclick="switchTab('product-records')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
                             <i data-lucide="calendar-check" class="w-4 h-4"></i> ယနေ့တင်သော Record
                         </button>
@@ -784,7 +799,12 @@ require_once __DIR__ . '/config/db.php';
                         </div>
 
                         <div id="pFormMainImageBlock">
-                            <label class="block font-bold mb-1">ဓာတ်ပုံ (Product Image) *</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block font-bold">ဓာတ်ပုံ (Product Image) *</label>
+                                <a href="editphoto.php" target="_blank" class="text-amber-700 hover:underline text-[11px] font-bold inline-flex items-center gap-1">
+                                    <i data-lucide="scissors" class="w-3 h-3"></i> ပုံနောက်ခံဖြတ်ရန် (Photo Studio) ↗
+                                </a>
+                            </div>
                             <div class="flex gap-2">
                                 <input type="text" id="pFormImage" required placeholder="https://... သို့မဟုတ် Upload ပုံတင်ပါ" class="flex-1 px-3 py-2 rounded-xl border border-stone-300" oninput="updateProductImagePreview(this.value)">
                                 <label class="bg-stone-800 hover:bg-stone-900 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap">

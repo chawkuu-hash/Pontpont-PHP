@@ -24,6 +24,8 @@ done
 if [[ ${#FILES[@]} -eq 0 ]]; then
   FILES=(
     index.php promotions.php community.php admin.php profile.php install.php
+    guide.php admin-guide.php editphoto.php
+    PontPont_User_Guide.pdf PontPont_Admin_Guide.pdf
     privacy-policy.php data-deletion.php sitemap.php robots.txt .htaccess
     config api database assets
   )

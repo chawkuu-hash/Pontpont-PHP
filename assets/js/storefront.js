@@ -3313,6 +3313,7 @@
             const btnText = document.getElementById('userBtnText');
             const sideUserText = document.getElementById('sideMenuUserText');
             const adminBtn = document.getElementById('adminBtn');
+            const sideMenuAdminGroup = document.getElementById('sideMenuAdminGroup');
             const avatarImg = document.getElementById('userBtnAvatar');
             const avatarIcon = document.getElementById('userBtnIcon');
 
@@ -3329,8 +3330,10 @@
                 }
                 if (shopData.currentUser.role === 'admin' || shopData.currentUser.role === 'sale_admin') {
                     adminBtn.classList.remove('hidden');
+                    if (sideMenuAdminGroup) sideMenuAdminGroup.classList.remove('hidden');
                 } else {
                     adminBtn.classList.add('hidden');
+                    if (sideMenuAdminGroup) sideMenuAdminGroup.classList.add('hidden');
                 }
             } else {
                 btnText.innerText = t('nav.login');
@@ -3340,6 +3343,7 @@
                     avatarIcon.classList.remove('hidden');
                 }
                 adminBtn.classList.add('hidden');
+                if (sideMenuAdminGroup) sideMenuAdminGroup.classList.add('hidden');
             }
         }
 

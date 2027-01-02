@@ -725,8 +725,8 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
 
             <form onsubmit="handleGateLogin(event)" class="space-y-4 text-left">
                 <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် (Admin Email)</label>
-                    <input type="email" id="gateEmail" required placeholder="admin@pontpont.com" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <label class="block text-xs font-bold text-stone-700 mb-1">အီးမေးလ် သို့မဟုတ် ဖုန်းနံပါတ် (Email / Phone)</label>
+                    <input type="text" id="gateEmail" required placeholder="admin@pontpont.com / 09xxxxxxxxx" autocomplete="username" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-stone-700 mb-1">စကားဝှက် (Password)</label>
@@ -736,8 +736,10 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                     ဝင်ရောက်မည် (Login)
                 </button>
             </form>
-            <div class="mt-4 pt-4 border-t border-stone-100 flex items-center justify-center gap-4 text-xs">
+            <div class="mt-4 pt-4 border-t border-stone-100 flex items-center justify-center gap-3 text-xs flex-wrap">
                 <a href="admin.php" class="text-amber-700 font-bold hover:underline">Admin Dashboard</a>
+                <span class="text-stone-300">|</span>
+                <a href="admin-guide.php#sec-7" class="text-teal-700 font-bold hover:underline">admin လမ်းညွှန်</a>
                 <span class="text-stone-300">|</span>
                 <a href="index.php" class="text-stone-500 font-semibold hover:underline">Storefront</a>
             </div>
@@ -791,7 +793,11 @@ $gdSupported = function_exists('imagecreatefromstring') && function_exists('imag
                     <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
                     PHP GD: <?php echo $gdSupported ? 'Ready' : 'Browser Fallback'; ?>
                 </span>
-                <a href="admin.php" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold transition flex items-center gap-1.5">
+                <a href="admin-guide.php#sec-7" title="ပုံနောက်ခံဖြတ် Studio အသုံးပြုနည်း လမ်းညွှန်" class="px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">admin လမ်းညွှန်</span>
+                </a>
+                <a href="admin.php?tab=products" class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold transition flex items-center gap-1.5">
                     <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">Admin</span>
                 </a>
